@@ -2,7 +2,7 @@
 export const pagePanel = "ui-panel ui-page animate-fade-in min-w-0 flex-1";
 export const pageWrapper = `${pagePanel} w-full px-4 pt-1 pb-6 md:px-8 md:py-6`;
 
-// The System pages: a centred column
+// Audit, Connectivity and Security: a centred column
 export const pageInner = "mx-auto w-full max-w-5xl";
 
 // Every other page uses the whole width. Cards keep their size: a wider screen fits more of them in a row, it never stretches them

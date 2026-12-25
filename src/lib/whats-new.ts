@@ -599,4 +599,10 @@ export const WHATS_NEW: WhatsNewEntry[] = [
     description: "Settings, under Configuration, has three tabs. Visual: System, Light or Dark. Notifications: turn them on for your iPhone, once it has Tiberius on its Home Screen, or for any other device, and choose what for: flows, alarms, people arriving and leaving, doors left open, devices that go offline, low batteries and more, with quiet hours. Backup: export and import, moved here from Management.",
     image: "configuration-settings",
   },
+  {
+    date: "2026-12-25",
+    title: "Everything in one place: no more Admin Area",
+    description: "All settings are now in Configuration, in the same menu as everything else. Everyone picks their own style under Settings → Visual. Audit, Connectivity, Security, the colours, the name and the timezone are there for administrators only. Old addresses lead to the new ones.",
+    image: "one-area",
+  },
 ];

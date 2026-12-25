@@ -71,16 +71,16 @@ export async function unsubscribeThisDevice(): Promise<boolean> {
   }
 }
 
-// A test notification to one device, or to every device that's on (url: System's own or the user's); the result is a toast. Returns whether devices
-// changed on the server (expired ones are removed), so the caller can reload them.
-export async function sendTestNotification(deviceId?: number, url = "/api/admin/settings/notifications/test"): Promise<boolean> {
+// A test notification to every device of the user that's on; the result is a toast. Returns whether devices changed on the
+// server (expired ones are removed), so the caller can reload them.
+export async function sendTestNotification(): Promise<boolean> {
   try {
-    const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(deviceId === undefined ? {} : { deviceId }) });
+    const r = await fetch("/api/configuration/notifications/test", { method: "POST" });
     const d = await r.json().catch(() => ({}));
     if (!r.ok) { toast.error(d.error ?? "Test failed", { duration: 15000, closeButton: true }); return !!d.expired; }
     const devices = `${d.sent} device${d.sent === 1 ? "" : "s"}`;
     if (d.failed > 0) { toast.success(`Test sent to ${devices}. ${d.failed} failed: turn notifications off and on again on those devices.`); return true; }
-    toast.success(deviceId === undefined ? `Test notification sent to ${devices}` : "Test notification sent");
+    toast.success(`Test notification sent to ${devices}`);
     return false;
   } catch {
     toast.error("Couldn't send the test notification");

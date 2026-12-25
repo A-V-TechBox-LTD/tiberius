@@ -1,6 +1,6 @@
 "use client";
 
-// Desktop: the Setup Guide button and dialog in the Microsoft 365 tab (a phone opens /admin/connectivity/m365/setup-guide)
+// Desktop: the Setup Guide button and dialog in the Microsoft 365 tab (a phone opens /user/configuration/connectivity/m365/setup-guide)
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { M365SetupSteps } from "@/components/m365/M365SetupSteps";

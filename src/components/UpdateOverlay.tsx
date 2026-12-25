@@ -11,7 +11,7 @@ import { dispatchLive } from "@/lib/live-client";
 //
 // One live stream per browser: the tabs elect one holder with the Web Locks API and pass its messages to the others
 // over a BroadcastChannel (browsers allow only 6 connections per site over HTTP/1.1, so one per tab could stall the app).
-// The same stream carries device changes to the Admin Area's pages (live-client.ts).
+// The same stream carries device changes to the pages that show devices (live-client.ts).
 // The stream's `hello` says which server process answers; a different `boot` than this page's means the page came from
 // an older server (code out of date), so it reloads.
 //

@@ -7,9 +7,9 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { TabBody } from "@/components/ui/tab-card";
 import { SettingRow } from "@/components/ui/setting-row";
-import { SecretInput } from "@/components/admin/SecretInput";
+import { SecretInput } from "@/components/ui/SecretInput";
 import { rowList, rowControl, formFooter } from "@/lib/ui-conventions";
-import { EnvBadge } from "@/components/admin/EnvBadge";
+import { EnvBadge } from "@/components/ui/EnvBadge";
 import { LoadFailed, useLoad } from "@/components/ui/load";
 import { RowsSkeleton } from "@/components/ui/skeleton";
 import { save } from "@/lib/instant-save";
@@ -17,7 +17,7 @@ import type { EmailSettings } from "@/lib/email-settings";
 import { testConnection } from "@/lib/test-connection";
 
 type FormState = { enabled: boolean; host: string; port: string; ssl: boolean; user: string; password: string; fromName: string; fromEmail: string };
-const URL = "/api/admin/settings/email";
+const URL = "/api/configuration/email";
 
 // Email Settings from md: one form with Save and Test Connection (a phone gets PhoneEmail: instant saves)
 export function DesktopEmail() {

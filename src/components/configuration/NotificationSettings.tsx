@@ -109,7 +109,7 @@ function Devices({ devices, refresh, formatDate }: { devices: PushDevice[]; refr
   };
   async function test() {
     setTesting(true);
-    if (await sendTestNotification(undefined, `${API}/test`)) refresh();
+    if (await sendTestNotification()) refresh();
     setTesting(false);
   }
 

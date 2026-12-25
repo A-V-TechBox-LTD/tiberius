@@ -1,6 +1,6 @@
 "use client";
 
-// System → Security: who can sign in (Users) and what they can open (Groups), local ones and those of Entra ID in one
+// Configuration → Security: who can sign in (Users) and what they are (Groups), local ones and those of Entra ID in one
 // list each. From md a person or group is edited in a dialog; on a phone it has its own page, and swiping a row removes it.
 import { useState } from "react";
 import { useRouter } from "next/navigation";

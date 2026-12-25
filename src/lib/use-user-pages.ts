@@ -27,7 +27,7 @@ export function useUserPages(initial: UserPage) {
   const skipFirst = useRef(true);
 
   const get = useCallback(async (q: string, offset: number): Promise<UserPage | null> => {
-    const r = await fetch(`/api/admin/users?${new URLSearchParams({ q, offset: String(offset) })}`).catch(() => null);
+    const r = await fetch(`/api/configuration/users?${new URLSearchParams({ q, offset: String(offset) })}`).catch(() => null);
     if (!r?.ok) { toast.error("Couldn't load users"); return null; }
     return r.json();
   }, []);

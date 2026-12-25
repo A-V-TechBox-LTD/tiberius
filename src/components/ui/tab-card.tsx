@@ -9,7 +9,7 @@ const Bar = createContext<HTMLElement | null>(null);
 
 export interface CardTab { value: string; label: string; content: React.ReactNode }
 
-// A card whose first row holds its tabs (the System pages). The open tab puts its own actions on that row's right with
+// A card whose first row holds its tabs (Connectivity, Security). The open tab puts its own actions on that row's right with
 // TabActions. A tab once opened stays as it was left, so what was typed there isn't lost: Radix shows every force-mounted
 // tab, so the closed ones are hidden here. The tab is in the address (?tab=), so a link, Back and a reload keep it. On a
 // phone the tabs fill the row.

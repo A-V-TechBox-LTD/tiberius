@@ -35,7 +35,7 @@ export async function setUserGroups(userId: number, groupIds: number[]): Promise
   });
 }
 
-// Whether somebody could still open the Admin Area after a change of one user (their groups, turned off or removed) or
+// Whether somebody would still be an administrator after a change of one user (their groups, turned off or removed) or
 // one group (its permissions, or removed). Without anyone nobody could undo it.
 export async function keepsAdministrator(change: { user: number; groupIds?: number[]; gone?: boolean } | { group: number; permissions?: string[] }): Promise<boolean> {
   const [groups, members] = await Promise.all([
@@ -49,7 +49,7 @@ export async function keepsAdministrator(change: { user: number; groupIds?: numb
   const entra = new Set(groups.filter(g => g.oid).map(g => g.id));
   return (chosen ? [...own.filter(id => entra.has(id)), ...chosen.filter(id => !entra.has(id))] : own).some(id => admin.has(id));
 }
-export const LAST_ADMIN = "Nobody could open the Admin Area any more. Give it to someone else first";
+export const LAST_ADMIN = "Nobody would be an administrator any more. Make someone else one first";
 
 export async function getGroupNames(groupIds: number[]): Promise<string[]> {
   if (groupIds.length === 0) return [];

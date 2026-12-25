@@ -60,7 +60,7 @@ export function bigSwitches(d: Device) {
   return d.online && !d.media && (d.kind === "plug" || switches.length > 1) ? switches : [];
 }
 
-// How a card reaches its device: from the User Area (the defaults), or from a dashboard on a wall screen (its kiosk API)
+// How a card reaches its device: from Tiberius's own pages (the defaults), or from a dashboard on a wall screen (its kiosk API)
 export type CardAccess = {
   run: (d: Device, key: string, label: string, value?: boolean | number | string, valueLabel?: string) => Promise<boolean>;
   picture: (d: Device) => string;

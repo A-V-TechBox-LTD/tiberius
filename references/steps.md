@@ -1375,3 +1375,11 @@ Check: `docker buildx build --platform linux/amd64,linux/arm64 .` without binfmt
 - X-Forwarded-For is ignored when the connection itself comes from the internet. A visitor on the own network can still invent one: a proxy there looks the same.
 - Documentation packages: the fixed versions of css-select, css-what and domutils are forced with `overrides` in `docs/package.json` until Starlight's own packages ask for them.
 - Test pitfalls: port 8028 may be another Tiberius of the same machine, and `scan-pages.mjs` deletes rows, so point `base` at your own. Without Docker, `apk add --root /tmp/x --usermode mariadb mosquitto` gives both on Alpine.
+
+## One area: the Admin Area is gone (v0.1.233)
+
+- Asked for by the user: every setting moved from the Admin Area to the User Area and the Admin Area removed. Name, Timezone, Connectivity, Security and Audit are under Configuration for administrators only; themes are for everyone; the administrators' copy of Notifications is removed. See conventions, "Routes", "Sessions" and "Sidebar Sections".
+- One session cookie instead of two; the administrators' former cookie is still read, or every administrator would have been signed out by the update.
+- The menu grew to 13 rows for an administrator, 59 px too tall at 1280×720. Closer rows on low screens fixed it; the text size stayed.
+- In a style that is dark by itself (Spatial), pressing Dark saved nothing, so the next style was light again. It is saved now.
+- After moving pages, delete `.next/types` before `tsc`: it still names the old ones.

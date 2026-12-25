@@ -15,7 +15,7 @@ export const emailOf = (u: DirectoryUser) => u.mail ?? u.userPrincipalName;
 // Throws when Microsoft 365 isn't set up or Microsoft refuses the app's credentials
 export async function getGraphToken(): Promise<string> {
   const [clientId, clientSecret, tenantId] = await Promise.all([getSetting("m365_clientId"), getSetting("m365_clientSecret"), getSetting("m365_tenantId")]);
-  if (!clientId || !clientSecret || !tenantId) throw new Error("Set up Microsoft 365 first (System → Connectivity)");
+  if (!clientId || !clientSecret || !tenantId) throw new Error("Set up Microsoft 365 first (Configuration → Connectivity)");
   const app = new ConfidentialClientApplication({ auth: { clientId, clientSecret, authority: `https://login.microsoftonline.com/${tenantId}` } });
   const token = await app.acquireTokenByClientCredential({ scopes: ["https://graph.microsoft.com/.default"] });
   if (!token?.accessToken) throw new Error("Microsoft gave no access token");

@@ -1,7 +1,8 @@
-// What a group can open. Fixed: a group picks from these
+// What the people of a group are. Fixed: a group picks from these. An administrator also has Audit, Connectivity, Security,
+// and in Settings the name, the colours and the timezone
 export const TIBERIUS_PERMISSIONS = [
-  { key: "administrator", label: "Admin area" },
-  { key: "user", label: "User area" },
+  { key: "administrator", label: "Administrator" },
+  { key: "user", label: "User" },
 ] as const;
 
 export type WebappPermissionKey = typeof TIBERIUS_PERMISSIONS[number]["key"];

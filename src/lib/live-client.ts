@@ -6,7 +6,7 @@ import type { PeopleNow } from "@/lib/dashboards/people";
 import type { Device, IntegrationSummary } from "@/lib/integrations/types";
 
 // Device changes and graph values from the browser's live stream (held by one tab, see UpdateOverlay, and passed to the
-// others), for the pages that show devices. Sent only to a browser signed in to the Admin Area.
+// others), for the pages that show devices. Sent only to a browser that is signed in.
 export interface LiveDevices { integration: IntegrationSummary; devices: Device[]; error?: string; searching?: boolean }
 export interface LiveSamples { rows: { key: string; at: number; value: number }[] }
 // The user's theme, and the page it was changed on

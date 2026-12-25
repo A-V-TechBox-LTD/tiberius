@@ -65,11 +65,6 @@ function subscribe(onChange: () => void) {
   return () => observer.disconnect();
 }
 
-// The active theme, kept in sync wherever it is changed (account menu, command palette)
-export function useTheme(): Theme {
-  return useSyncExternalStore(subscribe, painted, () => "system");
-}
-
 // Whether Light / Dark / System makes the page dark here, whatever the design theme says
 const darkScheme = "(prefers-color-scheme: dark)";
 export function usePageDark(): boolean {

@@ -16,6 +16,7 @@
 
 export const SECURITY_CONVENTIONS = {
   maxQueryLimit: 100,
-  sessionCookies: { admin: "webapp-admin-session", user: "webapp-user-session" },
+  sessionCookie: "webapp-user-session",
+  formerAdminCookie: "webapp-admin-session",   // administrators had their own until v0.1.232: still read, so nobody is signed out by the update
   loginRateLimit: { limit: 10, windowMs: 60_000 },
 } as const;

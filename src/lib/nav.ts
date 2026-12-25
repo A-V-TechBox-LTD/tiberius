@@ -1,21 +1,15 @@
-import { Bell, ClipboardList, DatabaseBackup, Cpu, House, LayoutDashboard, MonitorSmartphone, MapPin, Palette, PlugZap, Settings, ShieldCheck, SlidersHorizontal, SunMoon, UsersRound, Workflow } from "lucide-react";
+import { Bell, Cable, ClipboardList, Clock, DatabaseBackup, Cpu, House, LayoutDashboard, MonitorSmartphone, MapPin, Palette, PlugZap, Settings, ShieldCheck, SunMoon, Type, UsersRound, Workflow } from "lucide-react";
 
-export interface NavItem { href: string; label: string; icon: React.ElementType; exact?: boolean }
+export interface NavItem { href: string; label: string; icon: React.ElementType; exact?: boolean; admin?: boolean }   // admin: only administrators see it, and its page lets in nobody else
 
-// System pages (admin area), A to Z: the desktop sidebar's System section and the System tab's list on a phone
-export const SYSTEM_ITEMS: NavItem[] = [
-  { href: "/admin/audit", label: "Audit", icon: ClipboardList },
-  { href: "/admin/connectivity", label: "Connectivity", icon: PlugZap },
-  { href: "/admin/security", label: "Security", icon: ShieldCheck },
-  { href: "/admin/settings", label: "Settings", icon: SlidersHorizontal },
-];
-
-// The User Area's first page: the house as it is now
+// The first page: the house as it is now
 export const HOME: NavItem = { href: "/user", label: "Home", icon: LayoutDashboard, exact: true };
 
-// The User Area's sections: the desktop sidebar's Management, Automations, Location and Configuration, and the Management tab's
-// grouped list on a phone
-export const HOME_SECTIONS: { title: string; items: NavItem[] }[] = [
+const shownTo = (admin: boolean) => (item: NavItem) => admin || !item.admin;
+
+// The sections of the desktop sidebar, and of the Management tab's grouped list on a phone
+export const sectionsFor = (admin: boolean) => SECTIONS.map(s => ({ ...s, items: s.items.filter(shownTo(admin)) }));
+const SECTIONS: { title: string; items: NavItem[] }[] = [
   {
     title: "Management", items: [
       { href: "/user/management/devices", label: "Devices", icon: Cpu },
@@ -36,14 +30,24 @@ export const HOME_SECTIONS: { title: string; items: NavItem[] }[] = [
       { href: "/user/location/people", label: "People", icon: UsersRound },
     ],
   },
-  { title: "Configuration", items: [{ href: "/user/configuration/settings", label: "Settings", icon: Settings }] },
+  {
+    title: "Configuration", items: [
+      { href: "/user/configuration/audit", label: "Audit", icon: ClipboardList, admin: true },
+      { href: "/user/configuration/connectivity", label: "Connectivity", icon: Cable, admin: true },
+      { href: "/user/configuration/security", label: "Security", icon: ShieldCheck, admin: true },
+      { href: "/user/configuration/settings", label: "Settings", icon: Settings },
+    ],
+  },
 ];
 
-// Configuration → Settings: a tab each, a page each on a phone
-export const SETTINGS_TABS: NavItem[] = [
+// Configuration → Settings: a tab each, a page each on a phone. First one's own, then what is the same for everyone
+export const settingsFor = (admin: boolean) => SETTINGS.filter(shownTo(admin));
+const SETTINGS: NavItem[] = [
   { href: "/user/configuration/settings/visual", label: "Visual", icon: SunMoon },
   { href: "/user/configuration/settings/notifications", label: "Notifications", icon: Bell },
   { href: "/user/configuration/settings/backup", label: "Backup", icon: DatabaseBackup },
+  { href: "/user/configuration/settings/name", label: "Name", icon: Type, admin: true },
+  { href: "/user/configuration/settings/timezone", label: "Timezone", icon: Clock, admin: true },
 ];
 
 // The paths of the pages under the phone's Management tab
@@ -60,15 +64,13 @@ export const PAGE_TITLES: Record<string, string> = {
   "/user/location/zones": "Zones",
   "/user/location/people": "People",
   "/user/configuration/settings": "Settings",
-  "/admin/settings": "Settings",
-  "/admin/settings/timezone": "Timezone",
-  "/admin/settings/notifications": "Notifications",
-  "/admin/connectivity": "Connectivity",
-  "/admin/connectivity/m365": "Microsoft 365",
+  "/user/configuration/settings/timezone": "Timezone",
+  "/user/configuration/connectivity": "Connectivity",
+  "/user/configuration/connectivity/m365": "Microsoft 365",
 };
 
 // A person's and a group's page go back to the tab of Security they are listed in
 export const PAGE_PARENTS: Record<string, { href: string; label: string }> = {
-  "/admin/security/users": { href: "/admin/security", label: "Security" },
-  "/admin/security/groups": { href: "/admin/security?tab=groups", label: "Security" },
+  "/user/configuration/security/users": { href: "/user/configuration/security", label: "Security" },
+  "/user/configuration/security/groups": { href: "/user/configuration/security?tab=groups", label: "Security" },
 };

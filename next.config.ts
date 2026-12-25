@@ -7,24 +7,32 @@ const nextConfig: NextConfig = {
   // stays out of the standalone output; the arm64 image then carries no amd64-only binary
   images: { unoptimized: true },
   outputFileTracingExcludes: { "*": ["node_modules/sharp/**", "node_modules/@img/**"] },
-  // There is no landing page: the site root opens the login screen. The smart-home pages were in the Admin Area until v0.1.174
+  // There is no landing page: the site root opens the login screen
   async redirects() {
+    const to = (source: string, destination: string, has?: { type: "query"; key: string; value: string }[]) => ({ source, destination, permanent: false, ...(has ? { has } : {}) });
+    const C = "/user/configuration", tab = (value: string) => [{ type: "query" as const, key: "tab", value }];
     return [
-      { source: "/", destination: "/login", permanent: false },
-      { source: "/admin/:section(management|automations|location)/:path*", destination: "/user/:section/:path*", permanent: false },
-      // The System pages' addresses before v0.1.191 (bookmarks, installed apps); the first match counts
-      { source: "/admin/settings/general", destination: "/admin/settings/name", permanent: false },
-      { source: "/admin/settings/appearance", destination: "/admin/settings/themes", permanent: false },
-      { source: "/admin/settings/date-time/:path*", destination: "/admin/settings/timezone/:path*", permanent: false },
-      { source: "/admin/settings/permissions", destination: "/admin/security?tab=groups", permanent: false },
-      { source: "/admin/settings/permissions/:id", destination: "/admin/security/groups/:id", permanent: false },
-      { source: "/admin/notifications/:path*", destination: "/admin/settings/notifications/:path*", permanent: false },
-      { source: "/admin/users/:source/:id", destination: "/admin/security/users/:id", permanent: false },
-      { source: "/admin/users/:path*", destination: "/admin/security", permanent: false },
-      { source: "/admin/m365/:path*", destination: "/admin/connectivity/m365/:path*", permanent: false },
-      { source: "/admin/email", destination: "/admin/connectivity/email", permanent: false },
-      // Connectivity was called Integrations until v0.1.211
-      { source: "/admin/integrations/:path*", destination: "/admin/connectivity/:path*", permanent: false },
+      to("/", "/login"),
+      // The Admin Area, there until v0.1.232, and the addresses its pages had before (bookmarks, installed apps); the first
+      // match counts
+      to("/admin/:section(management|automations|location)/:path*", "/user/:section/:path*"),
+      to("/admin/settings", `${C}/settings/visual`, tab("themes")),
+      to("/admin/settings", `${C}/settings/:tab`, tab("(?<tab>name|timezone|notifications)")),
+      to("/admin/settings/(general|name)", `${C}/settings/name`),
+      to("/admin/settings/(appearance|themes)", `${C}/settings/visual`),
+      to("/admin/settings/(date-time|timezone)/:path*", `${C}/settings/timezone/:path*`),
+      to("/admin/settings/permissions", `${C}/security?tab=groups`),
+      to("/admin/settings/permissions/:id", `${C}/security/groups/:id`),
+      to("/admin/(settings/notifications|notifications)/:path*", `${C}/settings/notifications`),
+      to("/admin/users/:source/:id", `${C}/security/users/:id`),
+      to("/admin/users/:path*", `${C}/security`),
+      to("/admin/m365/:path*", `${C}/connectivity/m365/:path*`),
+      to("/admin/email", `${C}/connectivity/email`),
+      to("/admin/integrations/:path*", `${C}/connectivity/:path*`),
+      to("/admin/:page(audit|connectivity|security)/:path*", `${C}/:page/:path*`),
+      to("/admin/:page(account|whats-new)", "/user/:page"),
+      to("/admin/system", "/user/management"),
+      to("/admin/:path*", `${C}/settings`),
     ];
   },
   async headers() {

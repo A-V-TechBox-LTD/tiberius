@@ -500,7 +500,7 @@ export async function register() {
         const sent = await sendMail(reminderEmail, `Action required: M365 client secret expires in ${dayLabel}`, [
           `Your Microsoft 365 client secret for ${webapp.name} expires on ${expiryShown} (${dayLabel} remaining).`,
           "",
-          "Please renew the secret in the Microsoft Entra admin center and update it under System → Connectivity → Microsoft 365.",
+          "Please renew the secret in the Microsoft Entra admin center and update it under Configuration → Connectivity → Microsoft 365.",
           "",
           `Webapp: ${webapp.name}`,
           `Expiry date: ${expiryShown}`,

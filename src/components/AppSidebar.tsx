@@ -2,9 +2,9 @@
 
 import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { UserRound, Search, Sparkles, ShieldCheck } from "lucide-react";
+import { Search, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { HOME, HOME_SECTIONS, SYSTEM_ITEMS, type NavItem } from "@/lib/nav";
+import { HOME, sectionsFor, type NavItem } from "@/lib/nav";
 import { useNavPath } from "@/lib/use-nav-path";
 import type { WebappInfo } from "@/lib/webapp";
 import { WebappBrandText } from "@/components/WebappBrandText";
@@ -12,28 +12,22 @@ import { BrandMark } from "@/components/BrandMark";
 import { AccountMenu } from "@/components/AccountMenu";
 import { CommandPalette, type PaletteItem } from "@/components/CommandPalette";
 import { MobileShell } from "@/components/MobileShell";
-import type { Area } from "@/lib/auth";
 
 interface Props {
-  area: Area;
-  user: { email: string; displayName?: string | null };
+  user: { email: string; displayName?: string | null; isAdmin: boolean };
   webapp: WebappInfo;
-  adminAccess: boolean;
 }
 
-// One shell for both areas. Desktop: sidebar with brand and search at the top, navigation, account menu at the bottom.
+// Desktop: sidebar with brand and search at the top, navigation, account menu at the bottom.
 // Phone: MobileShell (title bar and floating tab bar)
-export default function AppSidebar({ area, user, webapp, adminAccess }: Props) {
+export default function AppSidebar({ user, webapp }: Props) {
   const { path, press } = useNavPath();
   const [paletteOpen, setPaletteOpen] = useState(false);
   const isMac = useSyncExternalStore(() => () => {}, () => /Mac|iPhone|iPad/.test(navigator.platform), () => false);
 
-  // Switching areas lives in the account menu
-  const otherArea = area === "admin"
-    ? { href: "/user", label: "User Area", icon: UserRound }
-    : { href: "/admin/settings", label: "Admin Area", icon: ShieldCheck };
-  const sections = area === "user" ? HOME_SECTIONS : [{ title: "System", items: SYSTEM_ITEMS }];
+  const sections = sectionsFor(user.isAdmin);
 
+  // On a low screen the rows sit closer, so that the whole menu shows without scrolling
   const navLink = (item: NavItem) => {
     const active = item.exact ? path === item.href : path.startsWith(item.href);
     return (
@@ -42,7 +36,7 @@ export default function AppSidebar({ area, user, webapp, adminAccess }: Props) {
         href={item.href}
         onClick={press(item.href)}
         className={cn(
-          "ui-nav-item group flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm transition-colors",
+          "ui-nav-item group flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm transition-colors [@media(max-height:48rem)]:py-1",
           active ? "nav-active font-medium" : "text-muted-foreground hover:bg-accent hover:text-foreground"
         )}
       >
@@ -54,9 +48,9 @@ export default function AppSidebar({ area, user, webapp, adminAccess }: Props) {
 
   const navList = () => (
     <>
-      {area === "user" && navLink(HOME)}
+      {navLink(HOME)}
       {sections.map(section => (
-        <div key={section.title} className="mt-4 first:mt-1">
+        <div key={section.title} className="mt-4 [@media(max-height:48rem)]:mt-3">
           <p className="ui-nav-section px-2.5 pb-1 text-[0.6875rem] font-medium uppercase tracking-wider text-muted-foreground">{section.title}</p>
           <div className="flex flex-col gap-px">
             {section.items.map(item => navLink(item))}
@@ -67,9 +61,9 @@ export default function AppSidebar({ area, user, webapp, adminAccess }: Props) {
   );
 
   const paletteItems: PaletteItem[] = [
-    ...(area === "user" ? [{ group: "Pages", ...HOME }] : []),
+    { group: "Pages", ...HOME },
     ...sections.flatMap(section => section.items.map(item => ({ group: section.title, ...item }))),
-    ...(adminAccess ? [{ group: "Account", ...otherArea }, { group: "Account", href: "/admin/whats-new", label: "What's New", icon: Sparkles }] : []),
+    ...(user.isAdmin ? [{ group: "Account", href: "/user/whats-new", label: "What's New", icon: Sparkles }] : []),
   ];
 
   return (
@@ -98,11 +92,11 @@ export default function AppSidebar({ area, user, webapp, adminAccess }: Props) {
         </nav>
 
         <div className="ui-sidebar-footer shrink-0 border-t p-2">
-          <AccountMenu user={user} adminAccess={adminAccess} otherArea={otherArea} />
+          <AccountMenu user={user} />
         </div>
       </aside>
 
-      <MobileShell area={area} webapp={webapp} />
+      <MobileShell webapp={webapp} />
 
       <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} pages={paletteItems} />
     </>

@@ -1,6 +1,6 @@
 "use client";
 
-// Email Settings on a phone (/admin/connectivity/email), grouped like an iOS Mail account: each change saved as you leave the field,
+// Email Settings on a phone (/user/configuration/connectivity/email), grouped like an iOS Mail account: each change saved as you leave the field,
 // no Save button. A field set by an environment variable shows the variable instead of a control.
 import { useState } from "react";
 import { toast } from "sonner";
@@ -14,7 +14,7 @@ type Values = { enabled: boolean; host: string; port: string; ssl: boolean; user
 type Text = "host" | "port" | "user" | "fromName" | "fromEmail";
 
 // The API takes the whole form; an empty password keeps the saved one
-const send = async (v: Values, password = "") => !!await save("/api/admin/settings/email", { ...v, password });
+const send = async (v: Values, password = "") => !!await save("/api/configuration/email", { ...v, password });
 
 export function PhoneEmail({ initial }: { initial: EmailSettings }) {
   const { env, passwordSet: initialPasswordSet, ...values } = initial;
@@ -71,7 +71,7 @@ export function PhoneEmail({ initial }: { initial: EmailSettings }) {
         {field("fromEmail", "From Email", "Required", { type: "email", inputMode: "email" })}
       </ListSection>
 
-      <TestConnectionRow url="/api/admin/settings/email/test" success="SMTP connection OK" />
+      <TestConnectionRow url="/api/configuration/email/test" success="SMTP connection OK" />
     </>
   );
 }

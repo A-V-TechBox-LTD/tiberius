@@ -12,7 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { SecretInput } from "@/components/admin/SecretInput";
+import { SecretInput } from "@/components/ui/SecretInput";
 import { MethodChoice } from "@/components/integrations/MethodChoice";
 import { ProviderTiles } from "@/components/integrations/ProviderTiles";
 import { TUYA_REGIONS, providerInfo, splitStream, spotifyRedirect, type IntegrationDevices, type IntegrationSummary, type ProviderKey } from "@/lib/integrations/types";

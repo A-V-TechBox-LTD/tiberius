@@ -28,7 +28,7 @@ export function UsersTab({ users: list, groups, selfId, add, onChanged }: { user
 
   async function allow(u: PagedUser, on: boolean) {
     list.update(u.id, { disabled: !on });
-    if (!await save("/api/admin/users", { id: u.id, disabled: !on }, "PUT")) list.update(u.id, { disabled: on });
+    if (!await save("/api/configuration/users", { id: u.id, disabled: !on }, "PUT")) list.update(u.id, { disabled: on });
   }
 
   return (
@@ -47,7 +47,7 @@ export function UsersTab({ users: list, groups, selfId, add, onChanged }: { user
           {list.users.map(u => {
             const names = groupsOf(u, groups).map(g => g.name);
             return (
-              <SecurityRow key={u.id} noun="user" name={nameOf(u)} line={u.source === "azure" ? u.email : u.username ?? u.email} page={`/admin/security/users/${u.number}`} faded={u.disabled}
+              <SecurityRow key={u.id} noun="user" name={nameOf(u)} line={u.source === "azure" ? u.email : u.username ?? u.email} page={`/user/configuration/security/users/${u.number}`} faded={u.disabled}
                 // The first two groups, then how many more, so a row stays short with any number
                 chips={<><SourceChip entra={u.source === "azure"} />{names.slice(0, 2).map(n => <Chip key={n}>{n}</Chip>)}{names.length > 2 && <Chip title={names.slice(2).join(", ")}>+{names.length - 2}</Chip>}</>}
                 control={<Switch checked={!u.disabled} onCheckedChange={on => allow(u, on)} disabled={u.id === selfId} aria-label={`${nameOf(u)} can sign in`} title={u.disabled ? "Can't sign in" : "Can sign in"} />}
@@ -85,7 +85,7 @@ export function UserDialog({ user, groups, onClose, onDone }: { user?: PagedUser
 
   async function submit() {
     setBusy(true);
-    const ok = await save("/api/admin/users", {
+    const ok = await save("/api/configuration/users", {
       ...(user ? { id: user.id } : {}), groupIds: form.groupIds,
       ...(entra ? {} : { username: form.username.trim(), displayName: form.displayName.trim() || (user ? "" : undefined), ...(form.password ? { password: form.password } : {}) }),
     }, user ? "PUT" : "POST");
@@ -136,7 +136,7 @@ export function RemoveUserDialog({ user: removing, groups, onClose, onRemoved }:
   async function remove() {
     if (!user) return;
     setBusy(true);
-    const ok = await save(`/api/admin/users?id=${user.id}`, undefined, "DELETE");
+    const ok = await save(`/api/configuration/users?id=${user.id}`, undefined, "DELETE");
     setBusy(false);
     if (!ok) return;
     onClose();

@@ -3,7 +3,7 @@ import { describeError } from "@/lib/errors";
 import { roborockMap } from "./roborock";
 import type { Integration } from "./store";
 
-// A vacuum's map, fetched through Tiberius for the User Area and for dashboards' wall screens: the SVG, or with
+// A vacuum's map, fetched through Tiberius for the device's page and for dashboards' wall screens: the SVG, or with
 // info its rooms (name and colour on the map), the room the vacuum is in and when the map was read
 export async function vacuumMapResponse(i: Integration | null, device: string, info: boolean): Promise<Response> {
   if (!i || i.config.provider !== "roborock") return NextResponse.json({ error: "Not found" }, { status: 404 });

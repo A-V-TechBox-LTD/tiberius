@@ -6,13 +6,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { TabBody, TabActions } from "@/components/ui/tab-card";
 import { SettingRow } from "@/components/ui/setting-row";
-import { SecretInput } from "@/components/admin/SecretInput";
+import { SecretInput } from "@/components/ui/SecretInput";
 import { Switch } from "@/components/ui/switch";
 import { useDateTime } from "@/components/DateTimeProvider";
 import { parseStoredDate, toStoredDate } from "@/lib/datetime";
 import { rowList, rowControl, formFooter } from "@/lib/ui-conventions";
 import { M365SetupGuide } from "@/components/m365/M365SetupGuide";
-import { EnvBadge } from "@/components/admin/EnvBadge";
+import { EnvBadge } from "@/components/ui/EnvBadge";
 import { LoadFailed, useLoad } from "@/components/ui/load";
 import { RowsSkeleton } from "@/components/ui/skeleton";
 import { save } from "@/lib/instant-save";
@@ -20,7 +20,7 @@ import type { M365Settings } from "@/lib/m365-settings";
 import { testConnection } from "@/lib/test-connection";
 
 type FormState = { enabled: boolean; clientId: string; clientSecret: string; tenantId: string; expiryDate: string; reminderDays: string; reminderEmail: string };
-const URL = "/api/admin/settings/m365";
+const URL = "/api/configuration/m365";
 
 // Microsoft 365 from md: one form with Save and Test Connection (a phone gets PhoneM365: instant saves, a page for the guide)
 export function DesktopM365() {

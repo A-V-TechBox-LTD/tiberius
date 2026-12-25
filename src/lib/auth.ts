@@ -10,29 +10,28 @@ import { and, eq, lt, notInArray } from "drizzle-orm";
 import crypto from "crypto";
 import { SECURITY_CONVENTIONS } from "./security-conventions";
 
-export type Area = "admin" | "user";
-
 const SESSION_MAX_AGE = 7 * 24 * 60 * 60;
 
-// Both are kept for the page being rendered (React's cache): the layout, the page and its parts each check the
-// session, which costs one lookup per page instead of one per check. API routes look up afresh.
-const getSession = cache(async (area: Area) => {
+const { sessionCookie, formerAdminCookie } = SECURITY_CONVENTIONS;
+const COOKIES = [sessionCookie, formerAdminCookie];
+
+// Kept for the page being rendered (React's cache): the layout, the page and its parts each check the session, which
+// costs one lookup per page instead of one per check. API routes look up afresh.
+const getSession = cache(async () => {
   const cookieStore = await cookies();
-  const token = cookieStore.get(SECURITY_CONVENTIONS.sessionCookies[area])?.value;
-  if (!token) return null;
-
-  const [session] = await db
-    .select({ id: sessions.id, userId: sessions.userId, expiresAt: sessions.expiresAt })
-    .from(sessions)
-    .where(eq(sessions.id, token))
-    .limit(1);
-
-  if (!session || session.expiresAt < new Date()) return null;
-  return session;
+  for (const name of COOKIES) {
+    const token = cookieStore.get(name)?.value;
+    if (!token) continue;
+    const [session] = await db.select({ userId: sessions.userId, expiresAt: sessions.expiresAt }).from(sessions).where(eq(sessions.id, token)).limit(1);
+    if (session && session.expiresAt >= new Date()) return session;
+  }
+  return null;
 });
 
-const getUser = cache(async (area: Area) => {
-  const session = await getSession(area);
+// Who is signed in on this browser, and may be here; null when nobody is. What they may do is looked up each time, so a
+// change of their groups counts at once
+export const currentUser = cache(async () => {
+  const session = await getSession();
   if (!session) return null;
 
   const [row] = await db
@@ -54,47 +53,29 @@ const getUser = cache(async (area: Area) => {
 
   if (!row || row.disabled) return null;
   const { permissions } = await getUserPermissions(row.id);
-  return { id: row.id, email: row.username ?? row.email, displayName: row.displayName, theme: ownTheme(row), isAdmin: permissions.includes("administrator"), isUser: permissions.includes("user") };
+  const isAdmin = permissions.includes("administrator");
+  if (!isAdmin && !permissions.includes("user")) return null;
+  return { id: row.id, email: row.username ?? row.email, displayName: row.displayName, theme: ownTheme(row), isAdmin };
 });
 
-// Where someone without a session goes: the login page (API routes use api-auth.ts, which answers 401).
-// The admin area is closed while the browser holds a user session: a logged-in user never reaches it
-export async function requireAdmin(signedOut = "/login") {
-  if (await getSession("user")) redirect(signedOut);
-  const user = await getUser("admin");
-  if (!user || !user.isAdmin) redirect(signedOut);
-  return user;
-}
-
-// The user area accepts a user session with the "user" permission, or an admin session (admins can open the User Area).
-// `area` says which session is in use; only an admin session gets the "Admin Area" item in the account menu.
+// Where someone who isn't signed in goes: the login page (API routes use api-auth.ts, which answers 401)
 export async function requireUser(signedOut = "/login") {
-  const user = await getUser("user");
-  if (user?.isUser) return { ...user, area: "user" as Area };
-  const admin = await getUser("admin");
-  if (admin?.isAdmin) return { ...admin, area: "admin" as Area };
-  redirect(signedOut);
+  return await currentUser() ?? redirect(signedOut);
 }
 
-// Who is signed in on this browser, with a session that can open the User Area; null when nobody is
-export async function currentUser() {
-  const user = await getUser("user");
-  if (user?.isUser) return user;
-  const admin = await getUser("admin");
-  return admin?.isAdmin ? admin : null;
+// The administrators' pages in Configuration, and everything they save. Every such page and API asks this itself: leaving
+// them out of the menu protects nothing. A user who isn't one is sent to Home
+export async function requireAdmin(signedOut = "/login", notAdmin = "/user") {
+  const user = await requireUser(signedOut);
+  return user.isAdmin ? user : redirect(notAdmin);
 }
 
-// The login page sends such a browser on
-export const hasUserAreaSession = async () => !!await currentUser();
-
-// One session per browser: a login ends any session of either area, so a user never inherits an earlier admin login
-export async function startSession(req: NextRequest, res: NextResponse, area: Area, userId: number) {
+// One session per browser: a login ends the one before
+export async function startSession(req: NextRequest, res: NextResponse, userId: number) {
   await endSessions(req, res);
-  const cookieName = SECURITY_CONVENTIONS.sessionCookies[area];
-
   const id = crypto.randomBytes(32).toString("hex");
   await db.insert(sessions).values({ id, userId, expiresAt: new Date(Date.now() + SESSION_MAX_AGE * 1000) });
-  res.cookies.set(cookieName, id, {
+  res.cookies.set(sessionCookie, id, {
     httpOnly: true,
     secure: req.headers.get("x-forwarded-proto") === "https",
     sameSite: "lax",
@@ -103,7 +84,7 @@ export async function startSession(req: NextRequest, res: NextResponse, area: Ar
   });
 }
 
-const tokensOf = (req: NextRequest) => Object.values(SECURITY_CONVENTIONS.sessionCookies).map(name => req.cookies.get(name)?.value).filter(t => t !== undefined);
+const tokensOf = (req: NextRequest) => COOKIES.map(name => req.cookies.get(name)?.value).filter(t => t !== undefined);
 
 // A new password: whoever is signed in with the old one is signed out, except the browser it was changed in
 export async function endOtherSessions(req: NextRequest, userId: number) {
@@ -114,11 +95,8 @@ export async function endOtherSessions(req: NextRequest, userId: number) {
 // Once a day: those that are over
 export const deleteEndedSessions = () => db.delete(sessions).where(lt(sessions.expiresAt, new Date()));
 
-// Delete both areas' sessions held by this browser and clear their cookies
+// Ends what this browser is signed in with and clears its cookies
 export async function endSessions(req: NextRequest, res: NextResponse) {
-  for (const cookieName of Object.values(SECURITY_CONVENTIONS.sessionCookies)) {
-    const token = req.cookies.get(cookieName)?.value;
-    if (token) await db.delete(sessions).where(eq(sessions.id, token));
-    res.cookies.delete(cookieName);
-  }
+  for (const token of tokensOf(req)) await db.delete(sessions).where(eq(sessions.id, token));
+  for (const name of COOKIES) res.cookies.delete(name);
 }

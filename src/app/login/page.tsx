@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { hasUserAreaSession } from "@/lib/auth";
+import { currentUser } from "@/lib/auth";
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { BrandMark } from "@/components/BrandMark";
@@ -14,11 +14,11 @@ import { LoginForm } from "./LoginForm";
 import { Spinner } from "@/components/ui/spinner";
 
 // Rendered on the server so the name, icon and Microsoft button are right on first paint. Anyone already signed in
-// (user or admin) goes to the User Area, like every login. A screen on the internal network gets the dashboards instead of
+// goes to Home, like every login. A screen on the internal network gets the dashboards instead of
 // the form. `dashboard`: the number of the one that asked for the sign-in, opened after it
 export default async function LoginPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const query = await searchParams;
-  if (await hasUserAreaSession()) redirect(afterLogin(query.dashboard));
+  if (await currentUser()) redirect(afterLogin(query.dashboard));
   const dashboards = Object.keys(query).length ? null : await openDashboards(await headers());
   const [webapp, microsoftLogin, localAccounts] = await Promise.all([getWebappInfo(), isMicrosoftLoginAvailable(), isLocalLoginAvailable()]);
   const localLogin = localAccounts || !microsoftLogin;

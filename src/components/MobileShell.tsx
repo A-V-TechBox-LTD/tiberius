@@ -3,9 +3,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { ChevronLeft, Briefcase, ShieldCheck, CircleUserRound } from "lucide-react";
+import { ChevronLeft, Briefcase, CircleUserRound } from "lucide-react";
 import { cn } from "@/lib/utils";
-import type { Area } from "@/lib/auth";
 import type { WebappInfo } from "@/lib/webapp";
 import { BrandMark } from "@/components/BrandMark";
 import { WebappBrandText } from "@/components/WebappBrandText";
@@ -36,22 +35,23 @@ const INTEGRATIONS = "/user/management/integrations";
 // the large title has scrolled away (with a back button on pages below a tab or a page), and a floating glass tab bar that shrinks
 // to the current tab while scrolling down. Pages slide in when going deeper and back when going up; tab switches are
 // instant, as on iOS. Hidden from md (globals.css), where the sidebar takes over.
-export function MobileShell({ area, webapp }: { area: Area; webapp: WebappInfo }) {
+export function MobileShell({ webapp }: { webapp: WebappInfo }) {
   const path = usePathname();
   const router = useRouter();
   const nav = useNavPath();
   const tabs: Tab[] = [
-    ...(area === "user" ? [HOME, { href: "/user/management", label: "Management", icon: Briefcase }] : [{ href: "/admin/system", label: "System", icon: ShieldCheck }]),
-    { href: `/${area}/account`, label: "Account", icon: CircleUserRound },
+    HOME,
+    { href: "/user/management", label: "Management", icon: Briefcase },
+    { href: "/user/account", label: "Account", icon: CircleUserRound },
   ];
-  // Pages below a tab: Management, Automations, Location and Configuration pages under Management, System pages under System, What's New under Account;
+  // Pages below a tab: Management, Automations, Location and Configuration pages under Management, What's New under Account;
   // anything else under the first one
   const isTab = tabs.some(t => t.href === path);
   const tab = isTab ? tabs.find(t => t.href === path)!
-    : area === "user" && HOME_PREFIXES.some(p => path.startsWith(p)) ? tabs[1]
-    : path === "/admin/whats-new" ? tabs[tabs.length - 1]
+    : HOME_PREFIXES.some(p => path.startsWith(p)) ? tabs[1]
+    : path === "/user/whats-new" ? tabs[tabs.length - 1]
     : tabs[0];
-  // The back button goes one level up: to the page above when it has a title (Settings → Notifications → a device), else to the tab. A device
+  // The back button goes one level up: to the page above when it has a title (Security → a person), else to the tab. A device
   // opened from the Integrations page or from an integration goes back there
   const [trail, setTrail] = useState({ path, from: "" });
   if (trail.path !== path) setTrail({ path, from: trail.path });

@@ -59,7 +59,7 @@ async function playMp4(view: HTMLVideoElement, url: string, signal: AbortSignal)
 // A camera's live video: the FLV stream through Tiberius, played with mpegts.js, or fragmented MP4 (mp4). Where that can't play (RTMP off on the
 // camera, a browser without Media Source, or a stream with no picture in it), the picture is fetched again as soon as the last one arrives (about once a
 // second), so the view stays live either way.
-// live / picture: the stream's and the picture's addresses (User Area, or a dashboard's kiosk API)
+// live / picture: the stream's and the picture's addresses (the device's page, or a dashboard's kiosk API)
 // Nothing is fetched while the page isn't on screen (another tab, a phone put away). After a video that played well has failed
 // (the camera started again), it is tried again now and then
 // large: a sharper stream to play instead, while the view is large; when it doesn't play, the usual one does

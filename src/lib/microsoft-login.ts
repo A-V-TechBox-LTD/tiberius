@@ -3,7 +3,7 @@ import { db } from "./db";
 import { entra_groups, users } from "./db/schema";
 import { getSetting } from "./encryption";
 
-// Off in System → Connectivity → Microsoft 365: nobody signs in with it, groups aren't read, no reminder is sent
+// Off in Configuration → Connectivity → Microsoft 365: nobody signs in with it, groups aren't read, no reminder is sent
 export const isMicrosoftOn = async () => await getSetting("m365_enabled") !== "false";
 
 // "Sign in with Microsoft" is offered once M365 is configured and enabled and at least one active Entra ID user, or an Entra ID group (it lets its

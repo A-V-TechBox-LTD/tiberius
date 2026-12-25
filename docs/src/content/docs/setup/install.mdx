@@ -16,19 +16,13 @@ You need a Linux server with [Docker](https://docs.docker.com/engine/install/) o
 
    Only the first lines are needed to start. Remove the integrations you don't have, or add them later. [What each setting does](../settings/)
 
-2. **Sign in to the image registry.** On GitHub, open **Settings → Developer settings → Personal access tokens → Tokens (classic)** and create a token with `read:packages`. The account must be allowed to read the image while it is private. Use it as the password:
-
-   ```bash
-   docker login ghcr.io -u username
-   ```
-
-3. **Start it.**
+2. **Start it.**
 
    ```bash
    docker compose up -d
    ```
 
-4. **Open** `http://your-server:8028` and sign in with the admin username and password.
+3. **Open** `http://your-server:8028` and sign in with the admin username and password.
 
 </Steps>
 

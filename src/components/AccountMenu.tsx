@@ -9,13 +9,11 @@ import { menuContent, menuItem } from "@/lib/ui-conventions";
 import { cn } from "@/lib/utils";
 
 interface Props {
-  user: { email: string; displayName?: string | null };
-  adminAccess: boolean;
-  otherArea: { href: string; label: string; icon: React.ElementType }; // shown to admin sessions
+  user: { email: string; displayName?: string | null; isAdmin: boolean };
 }
 
-// Account button at the bottom of the sidebar (both areas): the other area and What's New (admins), Log out
-export function AccountMenu({ user, adminAccess, otherArea }: Props) {
+// Account button at the bottom of the sidebar : What's New (administrators), Log out
+export function AccountMenu({ user }: Props) {
   const name = user.displayName || user.email;
 
   return (
@@ -39,14 +37,10 @@ export function AccountMenu({ user, adminAccess, otherArea }: Props) {
           collisionPadding={16}
           className={cn(menuContent, "w-[var(--radix-dropdown-menu-trigger-width)] min-w-52")}
         >
-          {adminAccess && (
+          {user.isAdmin && (
             <>
               <DropdownMenuPrimitive.Item asChild className={menuItem}>
-                <Link href="/admin/whats-new"><Sparkles className="h-4 w-4 text-muted-foreground" />What&apos;s New</Link>
-              </DropdownMenuPrimitive.Item>
-              <DropdownMenuPrimitive.Separator className="my-1 h-px bg-border" />
-              <DropdownMenuPrimitive.Item asChild className={menuItem}>
-                <Link href={otherArea.href}><otherArea.icon className="h-4 w-4 text-muted-foreground" />{otherArea.label}</Link>
+                <Link href="/user/whats-new"><Sparkles className="h-4 w-4 text-muted-foreground" />What&apos;s New</Link>
               </DropdownMenuPrimitive.Item>
               <DropdownMenuPrimitive.Separator className="my-1 h-px bg-border" />
             </>

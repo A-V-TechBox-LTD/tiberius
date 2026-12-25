@@ -12,7 +12,7 @@ import type { Integration } from "./store";
 // Failures answer 424, never 502 or 504: proxies in front of Tiberius (Cloudflare) replace those with their own page,
 // and the reason is lost.
 // A camera's picture and live video, fetched through Tiberius (the browser can't reach the camera or its login).
-// Used by the User Area and by dashboards' wall screens. device: the camera's device id (Reolink: its channel;
+// Used by the devices' pages and by dashboards' wall screens. device: the camera's device id (Reolink: its channel;
 // Frigate: its name; Tuya: its id; a camera by its address: its id). A Shelly Wall Display's picture is its screen; it has no video.
 
 function camera(i: Integration | null, device: string) {

@@ -7,8 +7,8 @@ import { BackupSettings } from "@/components/configuration/BackupSettings";
 export const dynamic = "force-dynamic";
 
 export default async function Page() {
-  await requireUser();
+  const { isAdmin } = await requireUser();
   const all = await everything();
   const items = Object.fromEntries(KINDS.map(k => [k, all[k].map(({ id, name }) => ({ id, name }))])) as Record<Kind, { id: number; name: string }[]>;
-  return <div className={pageWrapper}><BackupSettings items={items} /></div>;
+  return <div className={pageWrapper}><BackupSettings items={items} admin={isAdmin} /></div>;
 }

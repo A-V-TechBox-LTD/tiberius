@@ -9,7 +9,7 @@ import type { Integration } from "./store";
 const point = z.number().int().min(0).max(10_000);
 const schema = z.object({ x: point, y: point, toX: point.optional(), toY: point.optional() });
 
-// A touch on a wall display's screen, from the User Area or a wall screen: a tap, or a swipe to (toX, toY), in the
+// A touch on a wall display's screen, from the device's page or a wall screen: a tap, or a swipe to (toX, toY), in the
 // picture's own pixels. The audit log says who controls it, once per 10 minutes, not every touch
 const said = shared("screen touches said", () => new Map<string, number>());
 export async function touchScreen(i: Integration | null, device: string, body: unknown, by: string, ip?: string): Promise<Response> {

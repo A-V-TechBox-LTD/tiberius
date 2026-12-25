@@ -36,7 +36,7 @@ async function send(body: object) {
 
 // Configuration → Settings → Backup: the zones, areas, scenes, flows and dashboards in one file, and from such a file into
 // another Tiberius. Both show the same lists to choose from
-export function BackupSettings({ items: here }: { items: Lists }) {
+export function BackupSettings({ items: here, admin }: { items: Lists; admin: boolean }) {
   const router = useRouter();
   const { formatDateTime } = useDateTime();
   const [side, setSide] = useState<"export" | "import">(KINDS.some(k => here[k].length) ? "export" : "import");
@@ -81,7 +81,7 @@ export function BackupSettings({ items: here }: { items: Lists }) {
       onDragOver={e => { if (side === "import" && e.dataTransfer.types.includes("Files")) { e.preventDefault(); setOver(true); } }}
       onDragLeave={e => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(false); }}
       onDrop={e => { if (side !== "import") return; e.preventDefault(); setOver(false); void open(e.dataTransfer.files[0]); }}>
-      <SettingsHeader tab="Backup">
+      <SettingsHeader admin={admin} tab="Backup">
         <Segmented value={side} onChange={setSide} options={[{ value: "export", label: "Export" }, { value: "import", label: "Import" }]} />
         <p className="min-w-0 flex-1 basis-32 text-sm wrap-break-word text-muted-foreground lg:basis-0">
           {side === "export" ? "Without passwords or tokens" : file ? <>{file.name}{file.preview.exported && !Number.isNaN(Date.parse(file.preview.exported)) && ` · exported ${formatDateTime(file.preview.exported)}`}</> : "From a file exported here or in another Tiberius"}

@@ -1,6 +1,6 @@
 "use client";
 
-// A group on a phone (/admin/security/groups/[id]): every change is saved the moment it is made. From md it is edited in
+// A group on a phone (/user/configuration/security/groups/[id]): every change is saved the moment it is made. From md it is edited in
 // a dialog (GroupDialog)
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -18,7 +18,7 @@ export function GroupSettings({ group }: { group: Group }) {
   async function put(next: typeof form) {
     setForm(next);
     const body = { name: next.name, description: next.description, permissions: next.permissions };
-    if (await save(`/api/admin/groups?id=${group.id}`, body, "PUT")) { saved.current = next; router.refresh(); }
+    if (await save(`/api/configuration/groups?id=${group.id}`, body, "PUT")) { saved.current = next; router.refresh(); }
     else setForm(saved.current);
   }
 
@@ -35,7 +35,7 @@ export function GroupSettings({ group }: { group: Group }) {
         {group.entra ? <ListRow label="Name" value={group.name} /> : <ListField label="Name" maxLength={255} value={form.name} onChange={v => setForm(f => ({ ...f, name: v }))} onCommit={() => commitText("name")} />}
         <ListField label="Description" maxLength={500} placeholder="Optional" value={form.description} onChange={v => setForm(f => ({ ...f, description: v }))} onCommit={() => commitText("description")} />
       </ListSection>
-      <ListSection header="Opens">
+      <ListSection header="Role">
         {TIBERIUS_PERMISSIONS.map(p => (
           <ListRow key={p.key} label={p.label} checked={form.permissions.includes(p.key)} onClick={() => put({ ...form, permissions: toggled(form.permissions, p.key) })} />
         ))}
@@ -43,7 +43,7 @@ export function GroupSettings({ group }: { group: Group }) {
       <ListSection>
         <ListRow label={<span className="block text-center">Remove Group</span>} tone="destructive" onClick={() => setRemoving(true)} />
       </ListSection>
-      <RemoveGroupDialog group={removing ? group : null} onClose={() => setRemoving(false)} onRemoved={() => goUp(router, "/admin/security?tab=groups")} />
+      <RemoveGroupDialog group={removing ? group : null} onClose={() => setRemoving(false)} onRemoved={() => goUp(router, "/user/configuration/security?tab=groups")} />
     </>
   );
 }

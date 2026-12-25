@@ -11,7 +11,7 @@ export default async function Page() {
   const [devices, prefs] = await Promise.all([listPushDevices(user.id), notifyPrefs(user.id)]);
   return (
     <div className={pageWrapper}>
-      <SettingsHeader tab="Notifications" />
+      <SettingsHeader tab="Notifications" admin={user.isAdmin} />
       <NotificationSettings devices={devices} initial={prefs} />
     </div>
   );

@@ -3,19 +3,19 @@ import { eq } from "drizzle-orm";
 import webpush from "web-push";
 import { db } from "./db";
 import { push_subscriptions } from "./db/schema";
-import { withNumbers } from "./numbers";
 import { getRawSetting, getSetting, setRawSetting, setSetting } from "./encryption";
 
 // A device that gets one user's push notifications. Its endpoint stays on the server: endpointId, a hash of it,
 // is enough for the browser to recognise "this device".
-export interface PushDevice { id: number; number: number; label: string; enabled: boolean; endpointId: string; createdAt: string | null }
+export interface PushDevice { id: number; label: string; enabled: boolean; endpointId: string; createdAt: string | null }
 
 export async function listPushDevices(userId: number): Promise<PushDevice[]> {
   const rows = await db
     .select({ id: push_subscriptions.id, label: push_subscriptions.label, enabled: push_subscriptions.enabled, endpoint: push_subscriptions.endpoint, createdAt: push_subscriptions.createdAt })
     .from(push_subscriptions)
-    .where(eq(push_subscriptions.userId, userId));
-  return withNumbers(rows).map(r => ({ id: r.id, number: r.number, label: r.label ?? "Unknown device", enabled: r.enabled, endpointId: crypto.createHash("sha256").update(r.endpoint ?? "").digest("hex"), createdAt: r.createdAt ? r.createdAt.toISOString() : null }));
+    .where(eq(push_subscriptions.userId, userId))
+    .orderBy(push_subscriptions.id);
+  return rows.map(r => ({ id: r.id, label: r.label ?? "Unknown device", enabled: r.enabled, endpointId: crypto.createHash("sha256").update(r.endpoint ?? "").digest("hex"), createdAt: r.createdAt ? r.createdAt.toISOString() : null }));
 }
 
 // The VAPID keys push needs. The private one is kept encrypted; until v0.1.194 it was kept as it is, which is put right

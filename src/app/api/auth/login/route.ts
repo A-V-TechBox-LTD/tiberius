@@ -60,19 +60,15 @@ export async function POST(req: NextRequest) {
   const valid = await bcrypt.compare(password, user.passwordHash);
   if (!valid) return NextResponse.json({ error: "Invalid credentials" }, { status: 401 });
 
-  // The session type comes from the combined permissions of all the user's groups
   const { permissions } = await getUserPermissions(user.id);
-  const isAdmin = permissions.includes("administrator");
-  const isUser = permissions.includes("user");
-  if (!isAdmin && !isUser) {
+  if (!permissions.includes("administrator") && !permissions.includes("user")) {
     return NextResponse.json({ error: "Your account does not have access to this webapp" }, { status: 403 });
   }
 
-  const area = isAdmin ? "admin" : "user";
-  await logAudit({ userEmail: user.username ?? user.email, action: "login", resource: "auth", detail: `area=${area}`, ip });
+  await logAudit({ userEmail: user.username ?? user.email, action: "login", resource: "auth", ip });
 
-  // Everyone starts in the User Area (or at the dashboard that asked for the login); an admin session opens it too and keeps "Admin Area" in the account menu
+  // Everyone starts at Home, or at the dashboard that asked for the login
   const res = NextResponse.json({ redirect: afterLogin(parsed.data.dashboard) });
-  await startSession(req, res, area, user.id);
+  await startSession(req, res, user.id);
   return res;
 }

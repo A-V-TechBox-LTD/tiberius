@@ -349,36 +349,32 @@ const editUser = async (p, name) => {
 const addFrom = async (p, what, from) => { await p.getByRole("button", { name: `Add ${what}` }).click(); await p.getByRole("menuitem", { name: from }).click(); };
 
 const scenes = [
-  { image: "iphone-navigation", path: "/api/health", admin: true, run: p => phones(p, ["/user", "/user/management", "/admin/system"]) },
+  { image: "iphone-navigation", path: "/api/health", admin: true, run: p => phones(p, ["/user", "/user/management", "/user/account"]) },
   { image: "iphone-native", path: "/api/health", admin: true, ...people, run: p => phones(p, [
-    "/admin/security",
-    { path: "/admin/security", run: page => addFrom(page, "User", "Local user") },
-    "/admin/connectivity/email",
+    "/user/configuration/security",
+    { path: "/user/configuration/security", run: page => addFrom(page, "User", "Local user") },
+    "/user/configuration/connectivity/email",
   ]) },
-  { image: "iphone-settings", path: "/api/health", admin: true, run: p => phones(p, ["/admin/settings", "/admin/settings/themes", "/admin/settings/timezone"]) },
-  { image: "iphone-notifications", path: "/api/health", admin: true,
-    before: () => sql("INSERT INTO webapp_push_subscriptions (user_id,endpoint,p256dh,auth,label,enabled,created_at) VALUES (1,'https://fcm.googleapis.com/fcm/send/shot1','k','a','Chrome on Windows',1,NOW()),(1,'https://web.push.apple.com/shot2','k','a','Safari on Mac',0,NOW())"),
-    after: () => sql("DELETE FROM webapp_push_subscriptions WHERE endpoint LIKE '%/shot_'"),
-    run: async p => { const id = sql("SELECT id FROM webapp_push_subscriptions WHERE endpoint LIKE '%/shot1'"); await phones(p, ["/admin/settings/notifications", `/admin/settings/notifications/${num("push_subscriptions", id)}`]); } },
+  { image: "iphone-settings", path: "/api/health", admin: true, run: p => phones(p, ["/user/configuration/settings", "/user/configuration/settings/visual", "/user/configuration/settings/timezone"]) },
   { image: "iphone-m365-email", path: "/api/health", admin: true,
     before: async () => {
-      await auth.request.post(base + "/api/admin/settings/m365", { data: { enabled: true, clientId: "11111111-2222-3333-4444-555555555555", clientSecret: "shot", tenantId: "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee", expiryDate: "31-12-2027", reminderDays: 60, reminderEmail: "ops@example.com" } });
-      await auth.request.post(base + "/api/admin/settings/email", { data: { enabled: true, host: "smtp.example.com", port: 465, ssl: true, user: "notify@example.com", password: "shot", fromName: "Webapp", fromEmail: "notify@example.com" } });
+      await auth.request.post(base + "/api/configuration/m365", { data: { enabled: true, clientId: "11111111-2222-3333-4444-555555555555", clientSecret: "shot", tenantId: "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee", expiryDate: "31-12-2027", reminderDays: 60, reminderEmail: "ops@example.com" } });
+      await auth.request.post(base + "/api/configuration/email", { data: { enabled: true, host: "smtp.example.com", port: 465, ssl: true, user: "notify@example.com", password: "shot", fromName: "Webapp", fromEmail: "notify@example.com" } });
     },
-    run: p => phones(p, ["/admin/connectivity/m365", "/admin/connectivity/m365/setup-guide", "/admin/connectivity/email"]) },
+    run: p => phones(p, ["/user/configuration/connectivity/m365", "/user/configuration/connectivity/m365/setup-guide", "/user/configuration/connectivity/email"]) },
   { image: "users-load-more", path: "/api/health", admin: true, before: () => addPeople(true), after: removePeople, run: p => phones(p, [
-    { path: "/admin/security", run: q => q.evaluate(() => scrollTo(0, document.body.scrollHeight)) },
-    { path: "/admin/security", run: q => q.getByLabel("Search users").fill("taylor") },
+    { path: "/user/configuration/security", run: q => q.evaluate(() => scrollTo(0, document.body.scrollHeight)) },
+    { path: "/user/configuration/security", run: q => q.getByLabel("Search users").fill("taylor") },
   ]) },
-  { image: "iphone-audit-account", path: "/api/health", admin: true, run: p => phones(p, ["/admin/audit", "/admin/account"]) },
+  { image: "iphone-audit-account", path: "/api/health", admin: true, run: p => phones(p, ["/user/configuration/audit", "/user/account"]) },
   { image: "iphone-users", path: "/api/health", admin: true, before() { addPeople(); this.id = sql("SELECT id FROM webapp_users WHERE username='alex.morgan'"); }, after: removePeople,
-    run(p) { return phones(p, ["/admin/security", "/admin/security?tab=groups", `/admin/security/users/${num("users", this.id)}`]); } },
-  // System → Security: groups, two of them from Entra ID
-  { image: "security", path: "/admin/security?tab=groups", admin: true, ...people, run: async () => {} },
+    run(p) { return phones(p, ["/user/configuration/security", "/user/configuration/security?tab=groups", `/user/configuration/security/users/${num("users", this.id)}`]); } },
+  // Configuration → Security: groups, two of them from Entra ID
+  { image: "security", path: "/user/configuration/security?tab=groups", admin: true, ...people, run: async () => {} },
   { image: "user-area-start", path: "/user", admin: true, run: p => p.getByRole("button", { name: "Account menu" }).click() },
-  { image: "account-menu", path: "/admin/settings", admin: true, run: p => p.getByRole("button", { name: "Account menu" }).click() },
-  { image: "command-palette", path: "/admin/settings", admin: true, run: p => p.keyboard.press("Control+k") },
-  { image: "multiple-groups", path: "/admin/security", admin: true, ...people, run: async p => {
+  { image: "account-menu", path: "/user/configuration/settings", admin: true, run: p => p.getByRole("button", { name: "Account menu" }).click() },
+  { image: "command-palette", path: "/user/configuration/settings", admin: true, run: p => p.keyboard.press("Control+k") },
+  { image: "multiple-groups", path: "/user/configuration/security", admin: true, ...people, run: async p => {
     await editUser(p, "Alex Morgan");
     await p.waitForTimeout(400);
     await p.evaluate(() => document.activeElement?.blur());
@@ -388,15 +384,15 @@ const scenes = [
     before: () => sql("INSERT IGNORE INTO webapp_users (email, display_name, source, azure_oid) VALUES ('shots@example.com','Shots','azure','oid-shots')"),
     after: () => sql("DELETE FROM webapp_users WHERE azure_oid='oid-shots'"),
     run: async () => {} },
-  { image: "accent-color", path: "/admin/settings", admin: true, run: async p => { await p.getByRole("tab", { name: "Themes" }).click(); await p.getByRole("button", { name: "Your own" }).click(); } },
-  { image: "themes-simple", path: "/admin/settings?tab=themes", admin: true, run: p => p.getByRole("button", { name: "Fine-tune" }).waitFor() },
-  { image: "sidebar-account-menu", path: "/admin/settings", admin: true, run: p => p.getByRole("button", { name: "Account menu" }).click() },
-  { image: "audit-search", path: "/admin/audit", admin: true, run: async p => {
+  { image: "accent-color", path: "/user/configuration/settings/visual", admin: true, run: async p => { await p.getByRole("button", { name: "Your own" }).click(); } },
+  { image: "themes-simple", path: "/user/configuration/settings/visual", admin: true, run: p => p.getByRole("button", { name: "Fine-tune" }).waitFor() },
+  { image: "sidebar-account-menu", path: "/user/configuration/settings", admin: true, run: p => p.getByRole("button", { name: "Account menu" }).click() },
+  { image: "audit-search", path: "/user/configuration/audit", admin: true, run: async p => {
     await p.getByRole("combobox", { name: "Event type" }).click();
     await p.getByRole("option", { name: "Sign-ins", exact: true }).click();
     await p.waitForTimeout(600);
   } },
-  { image: "update-screen", path: "/admin/settings", admin: true, run: async p => {
+  { image: "update-screen", path: "/user/configuration/settings", admin: true, run: async p => {
     // Pretend an update started: the live stream announces "stopping" and the health probe fails
     await p.route("**/api/health", r => r.abort());
     await p.route("**/api/live", r => r.fulfill({ status: 200, headers: { "content-type": "text/event-stream" }, body: "event: stopping\ndata: {}\n\n" }));
@@ -405,16 +401,16 @@ const scenes = [
     await p.getByText("Updating to a new version").waitFor();
     await p.waitForTimeout(3200);
   } },
-  { image: "group-picker", path: "/admin/security", admin: true, ...people, run: async p => {
+  { image: "group-picker", path: "/user/configuration/security", admin: true, ...people, run: async p => {
     await editUser(p, "Alex Morgan");
     await p.getByRole("combobox", { name: "Search groups" }).click();
     await p.keyboard.type("op");
     await p.waitForTimeout(300);
   } },
-  { image: "entra-wizard", path: "/admin/security", admin: true, ...people, run: async p => {
+  { image: "entra-wizard", path: "/user/configuration/security", admin: true, ...people, run: async p => {
     // Microsoft Graph is unreachable in a test app: answer the directory request with sample people
     const people = ["Sam Taylor", "Jordan Lee", "Casey Brown", "Riley Chen", "Jamie Patel", "Avery Clark"];
-    await p.route("**/api/admin/users/entra", r => r.fulfill({ json: { users: Array.from({ length: 247 }, (_, i) => ({ oid: `oid-${i}`, email: `user${i}@example.com`, displayName: people[i] ?? `Person ${i}`, userId: null })) } }));
+    await p.route("**/api/configuration/users/entra", r => r.fulfill({ json: { users: Array.from({ length: 247 }, (_, i) => ({ oid: `oid-${i}`, email: `user${i}@example.com`, displayName: people[i] ?? `Person ${i}`, userId: null })) } }));
     await addFrom(p, "User", "From Entra ID");
     const d = p.getByRole("dialog");
     await d.getByText("Sam Taylor").click();
@@ -425,7 +421,7 @@ const scenes = [
     await d.getByRole("option", { name: "Users", exact: true }).click();
     await p.evaluate(() => document.activeElement?.blur());
   } },
-  { image: "whats-new-search", path: "/admin/whats-new", admin: true, run: async p => {
+  { image: "whats-new-search", path: "/user/whats-new", admin: true, run: async p => {
     await p.getByRole("searchbox", { name: "Search What's New" }).fill("theme");
     await p.waitForTimeout(300);
   } },
@@ -441,7 +437,7 @@ const scenes = [
       sql("DELETE FROM webapp_users WHERE azure_oid='oid-shots'");
     },
     run: async () => {} },
-  { image: "remove-entra-user", path: "/admin/security", admin: true,
+  { image: "remove-entra-user", path: "/user/configuration/security", admin: true,
     before: () => sql("INSERT INTO webapp_users (email, display_name, source, azure_oid) VALUES ('casey.brown@example.com','Casey Brown','azure','shot-a'),('riley.chen@example.com','Riley Chen','azure','shot-e')"),
     after: removePeople,
     run: async p => {
@@ -729,7 +725,7 @@ const scenes = [
     async before() { this.ids = await addSampleIntegrations(); this.dash = await addSampleDashboard(this.ids); },
     after: () => { sql("DELETE FROM webapp_user_themes"); sql("DELETE FROM webapp_dashboards"); sql("DELETE FROM webapp_integration_links"); sql("DELETE FROM webapp_integrations"); },
     run(p) {
-      const theme = (page, value) => page.request.post(`${base}/api/admin/settings/design-theme`, { data: { designTheme: value } });
+      const theme = (page, value) => page.request.post(`${base}/api/theme`, { data: { design: value } });
       const answer = sampleDevices(this.ids);
       return phones(p, [
         { path: "/user/management/devices", run: async page => { await theme(page, "liquid"); await answer(page); } },
@@ -738,7 +734,7 @@ const scenes = [
           await page.goto(`${base}/kiosk/${numberOf(this.dash.token)}`, { waitUntil: "networkidle" });
           await answerKiosk(page, this.dash, answer.groups);
         } },
-        { path: "/admin/settings/themes", run: async page => {
+        { path: "/user/configuration/settings/visual", run: async page => {
           await theme(page, "expressive");
           await page.reload({ waitUntil: "networkidle" });
           await page.getByRole("heading", { name: "Colours" }).evaluate(e => { e.scrollIntoView({ block: "start" }); scrollBy(0, -innerHeight / 3); });
@@ -747,9 +743,9 @@ const scenes = [
     } },
   // One user's theme on two devices
   { image: "theme-everywhere", path: "/api/health", admin: true,
-    before: () => auth.request.post(`${base}/api/admin/settings/design-theme`, { data: { designTheme: "expressive" } }),
+    before: () => auth.request.post(`${base}/api/theme`, { data: { design: "expressive" } }),
     after: () => sql("DELETE FROM webapp_user_themes"),
-    run: p => phones(p, ["/admin/settings", "/admin/settings/themes"]) },
+    run: p => phones(p, ["/user/configuration/settings", "/user/configuration/settings/visual"]) },
   // Tuya's Search for Devices: the button on the integration's page, and what it found
   { image: "tuya-search", path: "/api/health", admin: true,
     async before() { this.ids = await addSampleIntegrations(); },
@@ -1513,11 +1509,17 @@ const scenes = [
       await p.getByRole("button", { name: "My phone" }).click();
       await p.getByText("they stay the same").waitFor();
     } },
-  { image: "theme-mode", path: "/admin/settings?tab=themes", admin: true,
+  { image: "one-area", path: "/user/configuration/settings/visual", admin: true,
     after: () => sql("DELETE FROM webapp_user_themes"),
     async run(p) {
       await p.setViewportSize({ width: 1280, height: 800 });
-      await p.getByRole("group", { name: "Mode" }).waitFor();
+      await p.getByRole("button", { name: "Fine-tune" }).waitFor();
+    } },
+  { image: "theme-mode", path: "/user/configuration/settings/visual", admin: true,
+    after: () => sql("DELETE FROM webapp_user_themes"),
+    async run(p) {
+      await p.setViewportSize({ width: 1280, height: 800 });
+      await p.getByRole("heading", { name: "Mode" }).waitFor();
     } },
   { image: "configuration-settings", path: "/api/health", admin: true,
     before: () => sql("INSERT INTO webapp_push_subscriptions (user_id,endpoint,p256dh,auth,label,enabled,created_at) VALUES (1,'https://web.push.apple.com/shot1','k','a','iPhone',1,NOW()); REPLACE INTO webapp_notification_prefs (user_id,prefs) VALUES (1,'{\\\"on\\\":{\\\"people\\\":true,\\\"doors\\\":true,\\\"battery\\\":true},\\\"quiet\\\":{\\\"on\\\":true,\\\"from\\\":1380,\\\"to\\\":420}}')"),
@@ -1536,8 +1538,7 @@ const scenes = [
       await p.getByRole("button", { name: "Copy local link of Hallway Panel" }).click();
       await p.getByText(/^http.*kiosk\/1$/).evaluate(e => { e.textContent = "http://192.0.2.10:8028/kiosk/1"; });
     } },
-  // The field is on the Name tab (the default tab)
-  { image: "browser-tab-title", path: "/admin/settings", admin: true, run: p => p.getByText("Browser tab title", { exact: true }).scrollIntoViewIfNeeded() },
+  { image: "browser-tab-title", path: "/user/configuration/settings/name", admin: true, run: p => p.getByText("Browser tab title", { exact: true }).scrollIntoViewIfNeeded() },
 ];
 
 const b = await chromium.launch({ executablePath: process.env.CHROMIUM ?? "/opt/pw-browsers/chromium" });

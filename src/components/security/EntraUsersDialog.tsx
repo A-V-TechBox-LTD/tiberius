@@ -36,7 +36,7 @@ export function EntraUsersDialog({ groups, onClose, onDone }: { groups: { id: nu
   useEffect(() => { close.current = onClose; });
   useEffect(() => {
     let live = true;
-    fetch("/api/admin/users/entra").catch(() => null).then(async r => {
+    fetch("/api/configuration/users/entra").catch(() => null).then(async r => {
       const d = await r?.json().catch(() => null);
       if (!live) return;
       if (!r?.ok || !d) { toast.error(d?.error ?? "Couldn't read the directory", { duration: 15000, closeButton: true }); close.current(); return; }
@@ -65,7 +65,7 @@ export function EntraUsersDialog({ groups, onClose, onDone }: { groups: { id: nu
     try {
       // The API takes up to 100 users per request
       for (let i = 0; i < toAdd.length; i += 100) {
-        const r = await fetch("/api/admin/users/entra", {
+        const r = await fetch("/api/configuration/users/entra", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -77,7 +77,7 @@ export function EntraUsersDialog({ groups, onClose, onDone }: { groups: { id: nu
       }
 
       for (const u of toRemove) {
-        const r = await fetch(`/api/admin/users?id=${u.userId}`, { method: "DELETE" }).catch(() => null);
+        const r = await fetch(`/api/configuration/users?id=${u.userId}`, { method: "DELETE" }).catch(() => null);
         if (!r?.ok) { failed((await r?.json().catch(() => null))?.error ?? `Couldn't remove ${u.email}`); return; }
       }
 

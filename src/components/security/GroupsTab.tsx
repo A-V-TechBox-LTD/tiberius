@@ -26,10 +26,10 @@ export function GroupsTab({ groups, add, onChanged }: { groups: Group[]; add: Re
   return (
     <>
       <TabActions><div className="max-md:hidden">{add}</div></TabActions>
-      {groups.length === 0 ? <div className="p-4"><EmptyState icon={ShieldCheck} title="No groups yet" description="A group opens the Admin or User area for the people in it." /></div> : (
+      {groups.length === 0 ? <div className="p-4"><EmptyState icon={ShieldCheck} title="No groups yet" description="A group says what the people in it are: administrators or users." /></div> : (
         <div className="divide-y">
           {groups.map(g => (
-            <SecurityRow key={g.id} noun="group" name={g.name} line={[members(g), g.description].filter(Boolean).join(" · ")} page={`/admin/security/groups/${g.number}`}
+            <SecurityRow key={g.id} noun="group" name={g.name} line={[members(g), g.description].filter(Boolean).join(" · ")} page={`/user/configuration/security/groups/${g.number}`}
               chips={<><SourceChip entra={g.entra} />{opens(g).map(p => <Chip key={p}>{p}</Chip>)}</>}
               onEdit={() => setEditing(g)} onRemove={() => setRemoving(g)} />
           ))}
@@ -41,11 +41,11 @@ export function GroupsTab({ groups, add, onChanged }: { groups: Group[]; add: Re
   );
 }
 
-// What a group opens: ticks for the areas
+// What a group's people are
 export function AreaChoice({ value, onChange }: { value: string[]; onChange: (keys: string[]) => void }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <Label>Opens</Label>
+      <Label>Role</Label>
       <div className="flex flex-wrap gap-x-6 gap-y-2">
         {TIBERIUS_PERMISSIONS.map(p => (
           <label key={p.key} className="flex cursor-pointer items-center gap-2 text-sm">
@@ -64,7 +64,7 @@ export function GroupDialog({ group, onClose, onDone }: { group?: Group; onClose
 
   async function submit() {
     setBusy(true);
-    const ok = await save(`/api/admin/groups${group ? `?id=${group.id}` : ""}`, { name: form.name.trim(), description: form.description.trim(), permissions: form.permissions }, group ? "PUT" : "POST");
+    const ok = await save(`/api/configuration/groups${group ? `?id=${group.id}` : ""}`, { name: form.name.trim(), description: form.description.trim(), permissions: form.permissions }, group ? "PUT" : "POST");
     setBusy(false);
     if (!ok) return;
     toast.success(group ? "Group updated" : "Group added");
@@ -99,7 +99,7 @@ export function RemoveGroupDialog({ group: removing, onClose, onRemoved }: { gro
   async function remove() {
     if (!group) return;
     setBusy(true);
-    const ok = await save(`/api/admin/groups?id=${group.id}`, undefined, "DELETE");
+    const ok = await save(`/api/configuration/groups?id=${group.id}`, undefined, "DELETE");
     setBusy(false);
     if (!ok) return;
     onClose();

@@ -22,7 +22,7 @@ export function EntraGroupsDialog({ onClose, onDone }: { onClose: () => void; on
   useEffect(() => { close.current = onClose; });
   useEffect(() => {
     let live = true;
-    fetch("/api/admin/groups/entra").catch(() => null).then(async r => {
+    fetch("/api/configuration/groups/entra").catch(() => null).then(async r => {
       const d = await r?.json().catch(() => null);
       if (!live) return;
       if (!r?.ok || !d) { toast.error(d?.error ?? "Couldn't read the groups", { duration: 15000, closeButton: true }); close.current(); return; }
@@ -37,7 +37,7 @@ export function EntraGroupsDialog({ onClose, onDone }: { onClose: () => void; on
     let count = 0, members = 0;
     // The API takes up to 50 groups per request. What was added before a failure stays, and shows in the list
     for (let i = 0; i < picked.length; i += 50) {
-      const r = await fetch("/api/admin/groups/entra", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ groups: picked.slice(i, i + 50), permissions }) }).catch(() => null);
+      const r = await fetch("/api/configuration/groups/entra", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ groups: picked.slice(i, i + 50), permissions }) }).catch(() => null);
       const d = await r?.json().catch(() => null);
       if (!r?.ok || !d) { toast.error(d?.error ?? "Couldn't add the groups", { duration: 15000, closeButton: true }); setBusy(false); onDone(); return; }
       count += d.count; members += d.members;

@@ -8,7 +8,7 @@ interface MapInfo { at: number; moving: boolean; room: string | null; rooms: { i
 
 // A vacuum's map with its rooms. Read again while the page is visible: every 30 s while the vacuum moves, every
 // 5 minutes otherwise (Tiberius keeps the map, so a read that comes early gets the same one).
-// src: the map's address (User Area, or a dashboard's kiosk API) with ?device=
+// src: the map's address (the device's page, or a dashboard's kiosk API) with ?device=
 export function VacuumMap({ src, name, className }: { src: string; name: string; className?: string }) {
   const { formatRecent } = useDateTime();
   const [info, setInfo] = useState<MapInfo | null>(null);

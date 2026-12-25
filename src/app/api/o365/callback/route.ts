@@ -95,14 +95,11 @@ export async function GET(req: NextRequest) {
     console.error(`[entra-sso] no_access: user=${user.email} perms=[${permissions.join(",")}] — missing user or administrator`);
     return fail("no_access");
   }
-  const isAdmin = permissions.includes("administrator");
+  await logAudit({ userEmail: user.email, action: "login", resource: "auth", detail: "azure_sso", ip: getClientIp(req) });
 
-  const area = isAdmin ? "admin" : "user";
-  await logAudit({ userEmail: user.email, action: "login", resource: "auth", detail: `azure_sso; area=${area}`, ip: getClientIp(req) });
-
-  // Everyone starts in the User Area (or at the dashboard that asked for the login); an admin session opens it too and keeps "Admin Area" in the account menu
+  // Everyone starts at Home, or at the dashboard that asked for the login
   const res = NextResponse.redirect(`${base}${afterLogin(state.split(".")[1])}`);
-  await startSession(req, res, area, user.id);
+  await startSession(req, res, user.id);
   res.cookies.delete("azure-oauth-state");
   return res;
 }

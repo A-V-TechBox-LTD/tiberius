@@ -209,7 +209,7 @@
 		"items": [
 			{
 				"name": "Users and groups",
-				"text": "A group opens the User Area, the Admin Area, or both."
+				"text": "A group makes people users or administrators. Only administrators see Audit, Connectivity, Security and the settings that are the same for everyone."
 			},
 			{
 				"name": "Microsoft 365",
