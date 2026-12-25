@@ -7,7 +7,7 @@ import { logout } from "@/lib/logout";
 export function LogoutRow() {
   return (
     <ListSection>
-      <ListRow label={<span className="block text-center">Log Out</span>} tone="destructive" onClick={logout} />
+      <ListRow label={<span className="block text-center">Log out</span>} tone="destructive" onClick={logout} />
     </ListSection>
   );
 }

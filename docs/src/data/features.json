@@ -103,7 +103,7 @@
 			},
 			{
 				"name": "Test and Runs",
-				"text": "Try a flow now, and see what each run did."
+				"text": "Try a flow now, and see what each run did. A flow that keeps starting itself is stopped."
 			},
 			{
 				"name": "Scenes",
@@ -179,7 +179,7 @@
 			},
 			{
 				"name": "Quiet hours",
-				"text": "Only alarms come through; the rest waits."
+				"text": "Alarms and your flows come through; other problems wait until they end."
 			}
 		]
 	},
@@ -217,7 +217,7 @@
 			},
 			{
 				"name": "Audit log",
-				"text": "Every sign-in and change, with search and filters."
+				"text": "Every sign-in and change of the last year, with search and filters."
 			},
 			{
 				"name": "Encryption",

@@ -1,12 +1,15 @@
 // Opens every page with long names and states at several widths and lists cut-off text, controls outside their card,
 // text over text, holes beside tiles and pages wider than the screen. Run it after every layout change.
-// Setup as in whats-new-shots.mjs (app on :8028, test database: its sample rows are DELETED), plus lib.mjs beside this file:
+// Setup as in whats-new-shots.mjs (app at BASE, test database: its sample rows are DELETED), plus lib.mjs beside this file:
 //   the part of whats-new-shots.mjs before `const scenes`, then its browser, `auth` and `adminState` lines, with everything exported.
 // Usage: JOBS=5 node scan-pages.mjs [widths, comma separated] [page name regex] [shots]   (shots: also saves s/<page>-<width>.png)
 // SPACE lines: how far each page (or a part of it) scrolls, and how much of the first screen holds something. Without `shots` the
 // glass effects are off, which is much faster.
 // "COULD NOT OPEN" means a click timed out on a busy machine: run that page again with a lower JOBS.
-import { b, adminState, auth, sql, base, sampleDevices, answerVacuumMap, mediaGroups, answerMedia, answerKiosk, num as place } from "./lib.mjs";
+import { b, adminState, auth, sql, base, sampleDevices, answerVacuumMap, mediaGroups, answerKiosk } from "./lib.mjs";
+
+// The number in an address: a dashboard's own, anything else its place among those there are (src/lib/numbers.ts)
+const place = (table, id) => sql(table === "dashboard_numbers" ? `SELECT number FROM webapp_dashboard_numbers WHERE dashboard_id=${id}` : `SELECT COUNT(*) FROM webapp_${table} WHERE id<=${id}`);
 
 // In the page: text cut off, a count ("2 pages · 5 cards") on two lines, text over text, and rows of tiles that leave a hole
 const probe = () => {
@@ -61,7 +64,6 @@ const net = (id, name, model, where, more = {}) => dev({ id, name, model, kind: 
 G.push({ integration: sum("unifi", "UniFi", "local"), devices: [...["Gateway and Internet Connection", "Office Switch", "Living Room Access Point"].map((n, i) => net("hw" + i, n, "UniFi Dream Machine Pro")),
   ...Array.from({ length: 40 }, (_, i) => net(`client-00:00:5e:00:53:${i + 10}`, i % 7 ? `Client ${i}` : `Bedroom Television and Sound System ${i}`, i % 3 ? "Network client" : "Sample Electronics Ltd", i % 4 ? "Living Room Access Point · Home Wi-Fi" : null, { ip: `192.0.2.${i + 10}`, ...(i % 4 ? {} : { seen: ago(i * 900) }) }))] });
 const all = G.flatMap(g => g.devices.map(d => ({ g, d })));
-const prov = Object.fromEntries(Object.entries(ids).map(([k, v]) => [v, k]));
 const dv = id => { const x = all.find(y => y.d.id === id); return `/user/management/devices/${place("integrations", x.g.integration.id)}-${encodeURIComponent(id)}`; };
 sql("INSERT INTO webapp_areas (name, icon) VALUES ('Living Room and Kitchen', 'living'), ('Entrance', 'hall')"); const areas = sql("SELECT id FROM webapp_areas").split("\n");
 const e = (i, d, k) => ({ integrationId: Number(ids[i]), deviceId: d, ...k });

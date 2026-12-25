@@ -170,9 +170,16 @@ export function Kiosk({ token, initial, embedded }: { token: string; initial: Ki
   // Full screen and an awake screen: browsers allow both only after a tap
   useEffect(() => {
     if (embedded) return;
-    let lock: { release(): Promise<void> } | null = null;
-    const nav = navigator as Navigator & { wakeLock?: { request(type: "screen"): Promise<{ release(): Promise<void> }> } };
-    const awake = async () => { if (document.visibilityState === "visible" && nav.wakeLock) lock = await nav.wakeLock.request("screen").catch(() => null); };
+    let lock: { released: boolean; release(): Promise<void> } | null = null, asking = false, over = false;
+    const nav = navigator as Navigator & { wakeLock?: { request(type: "screen"): Promise<{ released: boolean; release(): Promise<void> }> } };
+    // One at a time: the browser lets it go when the page is hidden
+    const awake = async () => {
+      if (document.visibilityState !== "visible" || !nav.wakeLock || asking || (lock && !lock.released)) return;
+      asking = true;
+      lock = await nav.wakeLock.request("screen").catch(() => null);
+      asking = false;
+      if (over) lock?.release().catch(() => {});
+    };
     const first = () => {
       if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
       awake();
@@ -180,7 +187,7 @@ export function Kiosk({ token, initial, embedded }: { token: string; initial: Ki
     awake();
     document.addEventListener("pointerdown", first);
     document.addEventListener("visibilitychange", awake);
-    return () => { document.removeEventListener("pointerdown", first); document.removeEventListener("visibilitychange", awake); lock?.release().catch(() => {}); };
+    return () => { over = true; document.removeEventListener("pointerdown", first); document.removeEventListener("visibilitychange", awake); lock?.release().catch(() => {}); };
   }, [embedded]);
 
   const dash: Dash = useMemo(() => ({

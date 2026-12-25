@@ -1,7 +1,7 @@
 services:
 
   tiberius:
-    image: ghcr.io/a-v-techbox-ltd/tiberius
+    image: ghcr.io/claudeailab/tiberius
     container_name: tiberius
     restart: unless-stopped
     user: "0"

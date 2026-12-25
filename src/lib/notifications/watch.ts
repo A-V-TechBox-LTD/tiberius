@@ -14,8 +14,8 @@ import { deliver, listeners, type Message } from "./push";
 
 // Watches what users can be notified about (kinds.ts), besides the flows' own notifications: every minute, and at once
 // when an alarm starts. Each thing is told once, while it lasts; what was told is kept in the database, so a restart
-// doesn't tell it again. In a user's quiet hours only alarms come through: the rest waits, and is sent after them if it
-// is still so
+// doesn't tell it again. In a user's quiet hours only alarms (and the flows' own) come through: the rest waits, and is sent
+// after them if it is still so; who arrives or leaves then isn't told
 
 const MINUTE = 60_000, HOUR = 60 * MINUTE;
 type Watched = Exclude<Kind, "flows" | "people">;
@@ -113,17 +113,18 @@ async function round() {
   const news = facts.filter(f => {
     if (!g.since.has(f.key)) g.since.set(f.key, now);
     if (f.key in told || now - g.since.get(f.key)! < LASTS[f.kind] + f.minutes * MINUTE) return false;
-    told[f.key] = 0;
     return true;
   });
   if (news.length || Object.keys(held).length) {
     const all = await listeners(), minutes = await minutesNow();
+    for (const f of news) told[f.key] = 0;   // only now: had the database failed above, the next round would tell it
     for (const id of Object.keys(held)) if (!all.some(l => String(l.userId) === id)) delete held[id];
     for (const { userId, prefs, devices } of all) {
       const wanted = (f: Fact) => prefs.on[f.kind] && (f.kind !== "doors" || f.minutes === prefs.doorMinutes), quiet = isQuiet(prefs, minutes);
       const mine = [...(held[userId] ?? []).filter(f => so.has(f.key)), ...news].filter(wanted);
       const later = mine.filter(f => quiet && f.kind !== "alarms"), send = mine.filter(f => !later.includes(f));
-      const results = await Promise.all(together(send).map(({ message, urgent }) => deliver(devices, message, urgent)));
+      const results = await Promise.all(together(send).map(({ message, urgent }) => deliver(devices, message, urgent)
+        .catch(err => { console.error(`[notifications] ${describeError(err)}`); return { sent: 0, unreachable: true }; })));   // tried again in the next round
       const waiting = results.some(r => r.unreachable) && results.every(r => !r.sent) ? mine : later;
       if (waiting.length) held[userId] = waiting; else delete held[userId];
     }

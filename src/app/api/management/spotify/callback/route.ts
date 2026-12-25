@@ -6,8 +6,8 @@ import { numberOf } from "@/lib/numbers";
 import { getBaseUrl } from "@/lib/base-url";
 import { getClientIp } from "@/lib/client-ip";
 import { describeError } from "@/lib/errors";
-import { getIntegration, setIntegrationStatus, updateIntegration } from "@/lib/integrations/store";
-import { exchangeSpotifyCode, SPOTIFY_STATE_COOKIE, spotifyAccount } from "@/lib/integrations/spotify";
+import { getIntegration, setIntegrationStatus } from "@/lib/integrations/store";
+import { exchangeSpotifyCode, saveSpotify, SPOTIFY_STATE_COOKIE, spotifyAccount } from "@/lib/integrations/spotify";
 import { spotifyRedirect } from "@/lib/integrations/types";
 import { loadDevices } from "@/lib/integrations";
 
@@ -31,7 +31,7 @@ export async function GET(req: NextRequest) {
   try {
     const tokens = await exchangeSpotifyCode(i.config.clientId, code, spotifyRedirect(base).uri, verifier);
     const who = await spotifyAccount(tokens.accessToken);
-    await updateIntegration(i.id, { config: { ...i.config, ...tokens, ...who, signedInAt: Date.now(), reminded: undefined, ...(i.config.reminderEmail === undefined && user.email.includes("@") ? { reminderEmail: user.email } : {}) } });
+    await saveSpotify(i, { ...tokens, ...who, signedInAt: Date.now(), reminded: undefined, ...(i.config.reminderEmail === undefined && user.email.includes("@") ? { reminderEmail: user.email } : {}) });
   } catch (err) {
     const message = describeError(err);
     console.error(`[integration:spotify] ${i.name} sign-in: ${message}`);

@@ -1363,3 +1363,15 @@ Check: `docker buildx build --platform linux/amd64,linux/arm64 .` without binfmt
 - docker-compose.yml lists every setting (`TIBERIUS_X: ${TIBERIUS_X}`), so a new one goes in both files. Checked with the Compose binary alone (`docker-compose config`, no Docker needed).
 - Check after a change: open every page of `docs/dist` at 360, 820, 1280 and 1920 wide: no broken link or anchor, nothing scrolling sideways.
 - Tasmota was named among what MQTT finds. Since its version 12 it announces itself under `tasmota/discovery` in its own format, which Tiberius doesn't read, so the name is gone from the texts.
+
+## Everything found in a full read of the code (v0.1.232)
+
+- Asked for by the user: read all of it, then fix everything, System included, in one push. Bugs first shown on the running old version next to the new one (two databases, one broker), then fixed.
+- A flow sending the MQTT message it waits for ran about 200 times a second. Mosquitto sends a message once per subscription it fits, so "home/#" next to "home/door" ran flows twice.
+- A phone's link that says it arrived somewhere left the person in the zone before as well. Zones far apart are left now; one inside another stays.
+- Import: the steps after the database's commit (people's zones, flows) could fail and say "Nothing was imported" although it was. They are only logged now. Home is matched whatever its name.
+- `'unsafe-eval'` is needed only by `next dev`; the built pages run without it.
+- Spotify publishes no checksum or signature for its player (every usual address answers 404), so it is only downloaded over HTTPS without following redirects.
+- X-Forwarded-For is ignored when the connection itself comes from the internet. A visitor on the own network can still invent one: a proxy there looks the same.
+- Documentation packages: the fixed versions of css-select, css-what and domutils are forced with `overrides` in `docs/package.json` until Starlight's own packages ask for them.
+- Test pitfalls: port 8028 may be another Tiberius of the same machine, and `scan-pages.mjs` deletes rows, so point `base` at your own. Without Docker, `apk add --root /tmp/x --usermode mariadb mosquitto` gives both on Alpine.

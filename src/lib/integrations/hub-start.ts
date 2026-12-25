@@ -64,7 +64,7 @@ export async function startDeviceHub() {
     if (c.changed.length) await trackDevices(c.integrationId, c.changed).catch(err => console.error(`[hub] history not saved: ${describeError(err)}`));
   });
   // Graph values: the latest of each, saved on the minute
-  subscribe(c => noteSamples(c.integrationId, c.changed));
+  subscribe(c => noteSamples(c.integrationId, c.changed, c.result.error === undefined ? c.result.devices : null));
   // Open pages and wall screens
   subscribe(c => {
     const { integration, error, searching } = c.result;

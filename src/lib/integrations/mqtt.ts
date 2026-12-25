@@ -21,6 +21,7 @@ interface Conn {
   topics: Map<string, Message>;
   index: { devices: Map<string, Entity[]>; topics: Map<string, Map<string, Entity[]>> } | null;   // worked out from configs
   subscribed: Set<string>;
+  told: Map<string, { text: string; at: number }>;   // by topic: what the flows were last told
   sent: Map<string, unknown>;           // "device key": what was last set on something that tells no state
   settled: Promise<void>;               // the first announcements are in
   listeners: Set<PushEmit>;
@@ -48,7 +49,7 @@ async function open(id: number, c: MqttConfig): Promise<Conn> {
   const client = connect(`${c.tls ? "mqtts" : "mqtt"}://${/:\d+$/.test(c.host) ? c.host : `${c.host}:${c.tls ? 8883 : 1883}`}`, options);
   let settle = () => {}, quiet: ReturnType<typeof setTimeout> | undefined;
   const conn: Conn = {
-    client, key: keyOf(c), connected: false, error: null, configs: new Map(), topics: new Map(), index: null, subscribed: new Set(), sent: new Map(),
+    client, key: keyOf(c), connected: false, error: null, configs: new Map(), topics: new Map(), index: null, subscribed: new Set(), told: new Map(), sent: new Map(),
     settled: new Promise(resolve => { settle = resolve; }), listeners: new Set(), pending: new Map(),
     // Values that end by themselves (a sensor that went quiet) are looked at every half minute
     tick: setInterval(() => { for (const [device, list] of devicesIn(conn)) if (list.some(e => e.config.expire_after || e.config.off_delay)) tell(conn, device); }, 30_000),
@@ -86,7 +87,7 @@ async function open(id: number, c: MqttConfig): Promise<Conn> {
       for (const l of conn.listeners) l.changed();
       return;
     }
-    if (!packet.retain && wanted.get(id)?.size) for (const f of listeners) f({ integrationId: id, topic, payload: text });
+    if (!packet.retain && wanted.get(id)?.size && !isCopy(conn, topic, text)) for (const f of listeners) f({ integrationId: id, topic, payload: text });
     const known = conn.topics.get(topic);
     conn.topics.set(topic, { text, at: Date.now(), retained: packet.retain });
     for (const [device, mine] of indexOf(conn).topics.get(topic) ?? []) {
@@ -100,8 +101,24 @@ async function open(id: number, c: MqttConfig): Promise<Conn> {
   return conn;
 }
 
+// A broker may send a message once for each subscription it fits ("home/#" and "home/door"), one right after the other:
+// flows hear of it once
+const COPY = 100;
+function isCopy(conn: Conn, topic: string, text: string): boolean {
+  let fits = 0;
+  for (const filter of conn.subscribed) if (topicMatches(filter, topic) && ++fits > 1) break;
+  if (fits < 2) return false;
+  const last = conn.told.get(topic), now = Date.now();
+  if (last?.text === text && now - last.at < COPY) return true;
+  conn.told.set(topic, { text, at: now });
+  return false;
+}
+
+// "#" only as the whole last part, "+" only as a whole part. One that isn't would make the client refuse all it is asked with
+const isTopic = (t: string) => t.length > 0 && t.split("/").every((part, n, all) => part === "+" || (part === "#" ? n === all.length - 1 : !/[+#]/.test(part)));
+
 function subscribe(conn: Conn, topics: string[]) {
-  const fresh = [...new Set(topics)].filter(t => !conn.subscribed.has(t));
+  const fresh = [...new Set(topics)].filter(t => isTopic(t) && !conn.subscribed.has(t));
   if (!fresh.length || !conn.connected) return;
   fresh.forEach(t => conn.subscribed.add(t));
   conn.client.subscribe(fresh, { qos: 0 }, err => { if (err) console.error(`[mqtt] not subscribed: ${describeError(err)}`); });

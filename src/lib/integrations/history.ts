@@ -1,4 +1,4 @@
-import { and, count, desc, eq } from "drizzle-orm";
+import { and, count, desc, eq, lt } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { device_events, device_states } from "@/lib/db/schema";
 import type { Device } from "./types";
@@ -139,6 +139,10 @@ export async function deviceEvents(integrationId: number, deviceId: string, page
     total,
   };
 }
+
+// Once a day: what is older than a year goes
+const KEEP_DAYS = 365;
+export const deleteOldEvents = () => db.delete(device_events).where(lt(device_events.createdAt, new Date(Date.now() - KEEP_DAYS * 86_400_000)));
 
 // An integration removed: its devices' history goes with it
 export async function forgetIntegration(integrationId: number) {

@@ -140,7 +140,9 @@ export async function register() {
         \`detail\` text,
         \`ip\` varchar(45),
         \`created_at\` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
-        PRIMARY KEY (\`id\`)
+        PRIMARY KEY (\`id\`),
+        KEY \`webapp_audit_logs_created\` (\`created_at\`),
+        KEY \`webapp_audit_logs_user\` (\`user_email\`)
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
       `CREATE TABLE IF NOT EXISTS \`webapp_integrations\` (
         \`id\` int NOT NULL AUTO_INCREMENT,
@@ -515,6 +517,10 @@ export async function register() {
     const cleanSessions = () => { import("./lib/auth").then(m => m.deleteEndedSessions()).catch(err => console.error("[auth] ended sessions not deleted:", err)); };
     setTimeout(cleanSessions, 60_000);
     setInterval(cleanSessions, MS_PER_DAY);
+    // The audit log and the devices' history: a year of each
+    const cleanLogs = () => { Promise.all([import("./lib/audit").then(m => m.deleteOldAudit()), import("./lib/integrations/history").then(m => m.deleteOldEvents())]).catch(err => console.error("[db] old entries not deleted:", err)); };
+    setTimeout(cleanLogs, 90_000);
+    setInterval(cleanLogs, MS_PER_DAY);
     // Spotify: its sign-ins end after 180 days
     const checkSpotify = () => { import("./lib/integrations/spotify-expiry").then(m => m.remindSpotify()).catch(err => console.error("[spotify] reminder:", err)); };
     setTimeout(checkSpotify, 60_000);

@@ -572,7 +572,7 @@ function Badge({ at, dash, rule }: { at: { entity: EntityRef; x: number; y: numb
   const alert = entityAlerting(at.entity, rule, dash.devices);
   return (
     <button type="button" disabled={!sw || !r.online} onClick={() => sw && setSwitch(dash, target(at.entity), sw, !sw.on)}
-      title={r.name}
+      title={r.name} aria-label={`${r.name}: ${r.entry && !r.online ? "Offline" : r.state}`}
       className={cn("absolute flex -translate-x-1/2 -translate-y-1/2 items-center gap-1 rounded-full border border-edge bg-card/90 px-2 py-0.5 text-[clamp(0.6875rem,2.5cqi,0.9375rem)] shadow-sm backdrop-blur disabled:cursor-default", alert && "ring-2 ring-warning")}
       style={{ left: `${at.x}%`, top: `${at.y}%` }}>
       <span style={{ color: color ?? "var(--color-muted-foreground)" }}><CardIcon resolved={r} className="h-[1.1em] w-[1.1em]" /></span>

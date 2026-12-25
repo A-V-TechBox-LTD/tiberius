@@ -105,8 +105,9 @@ export function AiDetail({ initial }: { initial: IntegrationDevices }) {
       const now = await fetch(signInUrl, { cache: "no-store" }).then(r => r.json() as Promise<{ state: string; error?: string }>).catch(() => null);
       if (!live) return;
       if (now?.state === "done") {
-        const g = await fetch(`/api/management/integrations/${id}/devices`, { cache: "no-store" }).then(r => r.json() as Promise<IntegrationDevices>).catch(() => null);
-        if (live && g) onSignedIn(g);
+        const g = await fetch(`/api/management/integrations/${id}/devices`, { cache: "no-store" }).then(r => r.ok ? r.json() as Promise<IntegrationDevices> : null).catch(() => null);
+        if (!live) return;
+        if (g) onSignedIn(g); else timer = setTimeout(ask, 2000);
       } else if (now?.state === "failed") { setDevice(null); failed(now.error ?? "The sign-in didn't complete"); }
       else timer = setTimeout(ask, 2000);
     };

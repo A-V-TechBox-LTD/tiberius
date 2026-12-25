@@ -21,9 +21,16 @@ permissions:
 # exporting a cache would cost more than it saves.
 jobs:
   docker:
+    if: github.ref == 'refs/heads/main'   # started by hand on another branch, it would publish that as :latest
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
+
+      # The version the image has; the tests run the TypeScript files as they are, which needs 22.18
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          package-manager-cache: false   # node_modules is cached below
 
       - name: Set image name, version and dependency hash
         id: vars
@@ -36,7 +43,7 @@ jobs:
       # node_modules itself: a hit skips npm install
       - name: Cache node_modules
         id: modules
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: node_modules
           key: modules-${{ runner.os }}-${{ steps.vars.outputs.deps }}
@@ -46,7 +53,7 @@ jobs:
         run: npm install --no-audit --no-fund
 
       - name: Cache Next.js build
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: .next/cache
           key: nextjs-${{ steps.vars.outputs.deps }}-${{ github.sha }}
@@ -54,14 +61,18 @@ jobs:
             nextjs-${{ steps.vars.outputs.deps }}-
             nextjs-
 
+      # The lint cache is in .next/cache: only the files that changed are read again
+      - name: Lint and test
+        run: npm run lint && npm test
+
       - name: Build
         run: npm run build
 
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
+        uses: docker/setup-buildx-action@v4
 
       - name: Login to GHCR
-        uses: docker/login-action@v3
+        uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.repository_owner }}
@@ -70,7 +81,7 @@ jobs:
       # The logs are public: without these two, the action prints the push event (with the pusher's email) and
       # uploads a build record
       - name: Build and push
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         env:
           BUILDX_METADATA_PROVENANCE: disabled
           DOCKER_BUILD_SUMMARY: false
@@ -86,7 +97,7 @@ jobs:
 
   # The documentation site (docs/), on GitHub Pages. In the same run, so a push still gives two runs
   docs:
-    if: ${{ !github.event.repository.private }}
+    if: ${{ github.ref == 'refs/heads/main' && !github.event.repository.private }}
     runs-on: ubuntu-latest
     permissions:
       contents: read

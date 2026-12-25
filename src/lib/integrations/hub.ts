@@ -197,6 +197,7 @@ export function refresh(integrationId: number, delay = DEBOUNCE) {
 }
 
 async function read(e: Entry) {
+  if (g.entries.get(e.id) !== e) return;
   clearTimeout(e.pending);
   e.pending = undefined;
   clearTimeout(e.timer);
@@ -211,6 +212,7 @@ async function read(e: Entry) {
   })();
   await e.reading;
   e.reading = null;
+  if (g.entries.get(e.id) !== e) return;   // started again meanwhile: the new one goes on, with its own polling
   e.readAt = Date.now();
   if (e.again) { e.again = false; refresh(e.id); }
   else schedule(e);
@@ -234,7 +236,7 @@ const coveredBy = (e: Entry, id: string) => [...e.sources.values()].some(s => s.
 function schedule(e: Entry) {
   clearTimeout(e.timer);
   e.timer = undefined;
-  if (!g.entries.has(e.id) || e.reading) return;
+  if (g.entries.get(e.id) !== e || e.reading) return;
   const ids = e.result?.devices.map(d => d.id) ?? [];
   const needsPoll = !e.result || e.result.error !== undefined || ids.some(id => !coveredBy(e, id));
   if (!needsPoll && !QUIET.has(e.provider)) return;

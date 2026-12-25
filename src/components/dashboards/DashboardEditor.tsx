@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { useDateTime } from "@/components/DateTimeProvider";
 import { deviceHref, runControl } from "@/components/integrations/device-ui";
 import type { PeopleNow } from "@/lib/dashboards/people";
-import { withPeople, type DeviceMap } from "@/lib/dashboards/entities";
+import { titleOf, withPeople, type DeviceMap } from "@/lib/dashboards/entities";
 import { noticesOf } from "@/lib/dashboards/notices";
 import { buttonSize, commonSize, COLS, MAX_CARDS, MAX_PAGES, entityKey, freePlace, graphRefs, isEmpty, newCard, refKey, type Card, type Draft, type EntityRef, type Layout } from "@/lib/dashboards/types";
 import { merge, type Named } from "@/lib/dashboards/merge";
@@ -270,7 +270,9 @@ export function DashboardEditor({ initial, said, ais }: { initial: { id: number;
                 {page.cards.map(c => (
                   <div key={c.id} data-card={c.id} data-fixed={touch && selected !== c.id ? "" : undefined} className={cn("cursor-grab rounded-xl outline-offset-2", selected === c.id ? CHOSEN : "hover:outline-2 hover:outline-primary/50 hover:[outline-style:solid]")}
                     // Not onClick: on a touch screen the grid takes the tap for the start of a drag, and no click follows
-                    onPointerUp={() => { if (!dragging.current) { setSelected(c.id); setSheet(true); } }}>
+                    onPointerUp={() => { if (!dragging.current) { setSelected(c.id); setSheet(true); } }}
+                    tabIndex={0} role="button" aria-label={`Card: ${titleOf(c, dash.devices)}`} aria-pressed={selected === c.id}
+                    onKeyDown={e => { if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); setSelected(c.id); setSheet(true); } }}>
                     <div inert className="h-full">
                       <DashCard card={c} />
                     </div>

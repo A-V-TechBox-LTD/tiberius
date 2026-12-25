@@ -315,6 +315,7 @@ export class TuyaLive {
         s = await Session.open(t.ip, t.key, t.version, 3000);
         if (this.stopped) { s.close(); return; }
         await s.negotiate(3000);
+        if (this.stopped) { s.close(); return; }
         this.session = s;
         const json = t.version === "3.3" ? { gwId: t.id, devId: t.id, uid: t.id, t: String(now()) } : {};
         s.send(t.version === "3.3" ? CMD.DP_QUERY : CMD.DP_QUERY_NEW, Buffer.from(JSON.stringify(json)));

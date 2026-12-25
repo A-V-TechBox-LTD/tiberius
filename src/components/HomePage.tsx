@@ -2,7 +2,7 @@
 
 import { createElement, useMemo, useState } from "react";
 import Link from "next/link";
-import { House, Lightbulb, TriangleAlert, Zap } from "lucide-react";
+import { CloudOff, House, Lightbulb, TriangleAlert, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -18,7 +18,7 @@ import { mediaStateText } from "@/lib/integrations/media";
 import { attentionOf, attentionText, isNetworkClient, isOn, powerSwitchesOf, stateText, trackedOf } from "@/lib/integrations/state";
 import { formatPower, type Device } from "@/lib/integrations/types";
 import { areaIcon, deviceKey, type Area } from "@/lib/location/area-types";
-import { useDeviceGroups } from "@/lib/use-device-groups";
+import { areaDevices, useDeviceGroups } from "@/lib/use-device-groups";
 import { Pack } from "@/components/Pack";
 import { HomePicker, type HomeChoice } from "@/components/HomePicker";
 import { pageTitle } from "@/lib/ui-conventions";
@@ -71,6 +71,7 @@ export function HomePage({ areas, scenes, choice }: { areas: Area[]; scenes: Sce
   const offline = all.filter(x => !x.device.online).length;
   const alert = [...(warnings.length > 2 ? [`${warnings.length} need a look`] : warnings.map(x => attentionText(x.device))), offline ? `${offline} offline` : null].filter(Boolean).join(" · ");
   const shown = areas.map(area => ({ area, items: area.devices.flatMap(k => items.get(k) ?? []) })).filter(a => a.items.length);
+  const silent = !shown.length && areas.some(a => areaDevices(a.devices, groups ?? []).missing.length > 0);   // there are rooms, but nothing in them answers
   const placed = new Set(areas.flatMap(a => a.devices));
   const loose = [...items].filter(([k, x]) => !placed.has(k) && !x.device.weather && !isNetworkClient(x.device)).length;
 
@@ -105,6 +106,7 @@ export function HomePage({ areas, scenes, choice }: { areas: Area[]; scenes: Sce
         : shown.length ? (
           <Pack steady className="gap-3" cards={shown.map(({ area, items: list }) => ({ key: String(area.id), wide: Math.min(4, Math.ceil(list.length / 5)), node: <AreaCard area={area} items={list} update={update} /> }))} />
         )
+        : silent ? <EmptyState icon={CloudOff} title="Your devices aren't answering" description="They show here as soon as their integrations answer." action={<Link href="/user/management/integrations" className={buttonVariants()}>Integrations</Link>} />
         : <EmptyState icon={House} title="Your rooms go here" description="Put your devices in areas and they show here, live." action={<Link href="/user/location/areas" className={buttonVariants()}>Areas</Link>} />}
       {groups && shown.length > 0 && loose > 0 && <Link href="/user/location/areas" className="mt-3 inline-block text-sm text-muted-foreground hover:text-foreground hover:underline">{loose} device{loose === 1 ? "" : "s"} in no area</Link>}
     </>

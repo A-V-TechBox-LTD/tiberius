@@ -11,17 +11,17 @@ import { logAudit } from "@/lib/audit";
 import { getClientIp } from "@/lib/client-ip";
 
 const createSchema = z.object({
-  username: z.string().min(1),
-  email: z.string().email().optional(),
-  displayName: z.string().optional(),
+  username: z.string().min(1).max(255),
+  email: z.string().email().max(255).optional(),
+  displayName: z.string().max(255).optional(),
   password: z.string().min(8),
   groupIds: z.array(z.number().int().positive()).max(100).optional(),
 });
 const updateSchema = z.object({
   id: z.number().int().positive(),
-  username: z.string().min(1).optional(),
-  email: z.string().email().optional(),
-  displayName: z.string().optional(),
+  username: z.string().min(1).max(255).optional(),
+  email: z.string().email().max(255).optional(),
+  displayName: z.string().max(255).optional(),
   password: z.string().min(8).optional(),
   groupIds: z.array(z.number().int().positive()).max(100).optional(),
   disabled: z.boolean().optional(),

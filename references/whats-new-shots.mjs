@@ -12,7 +12,7 @@ import crypto from "crypto";
 // MARIADB: the command that opens the test database, when it isn't that container
 const sql = q => execSync(`${process.env.MARIADB ?? "docker exec testdb mariadb -uroot -ppw webapp"} -N -e "${q}"`).toString().trim();
 
-const base = "http://localhost:8028";
+const base = process.env.BASE ?? "http://localhost:8028";   // look first whose app that is: sample rows replace the real ones
 const [outDir, ...only] = process.argv.slice(2);
 
 // Phone scenes: each screen (a path, or { path, run } to act on the page first) is captured on an iPhone-sized screen

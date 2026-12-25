@@ -1,5 +1,5 @@
 // The flow editor's words: what the editor gets from the server, and each card as one sentence
-import { Bell, Clock, Hand, House, Palette, Play, Power, Repeat, Sun, SunMoon, CalendarDays, Timer, ToggleRight, Cpu, Workflow, Activity, MapPin, UserRound, MailOpen, Send } from "lucide-react";
+import { Bell, Clock, Hand, House, Palette, Play, Power, Repeat, Sun, SunMoon, CalendarDays, Timer, ToggleRight, Cpu, Activity, MapPin, UserRound, MailOpen, Send } from "lucide-react";
 import { formatTimeOfDay, type DateTimePrefs } from "@/lib/datetime";
 import { DAY_NAMES, PARAMS, numberOf, valueText, type CardKind, type CardType, type Catalog, type DeviceValue, type FlowCard } from "@/lib/automations/flow-types";
 
@@ -14,7 +14,6 @@ export const CARD_ICONS: Record<CardType, React.ElementType> = {
   device_is: Cpu, time_between: Timer, days: CalendarDays, sun_is: SunMoon, person_is: UserRound,
   device_set: ToggleRight, area_power: House, scene: Palette, delay: Timer, flow_enable: Power, flow_run: Play, mqtt_send: Send, notify: Bell,
 };
-export const FLOW_ICON = Workflow;
 
 // A new card's settings: filled in where there is an obvious choice
 export function defaultParams(type: CardType): Record<string, unknown> {

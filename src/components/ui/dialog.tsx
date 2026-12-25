@@ -36,6 +36,10 @@ function useSheetGestures(contentRef: React.RefObject<HTMLDivElement | null>, cl
     return () => { vv.removeEventListener("resize", update); vv.removeEventListener("scroll", update); };
   }, [contentRef]);
 
+  const settle = (el: HTMLElement) => {
+    el.style.transition = "translate 0.3s cubic-bezier(0.32, 0.72, 0, 1)";
+    el.style.translate = "";
+  };
   const drag = React.useRef<{ y: number; t: number; dy: number } | null>(null);
   return {
     onPointerDown: (e: React.PointerEvent<HTMLDivElement>) => {
@@ -55,13 +59,20 @@ function useSheetGestures(contentRef: React.RefObject<HTMLDivElement | null>, cl
       drag.current = null;
       if (!d || !el) return;
       const velocity = d.dy / Math.max(1, performance.now() - d.t);
-      el.style.transition = "translate 0.3s cubic-bezier(0.32, 0.72, 0, 1)";
+      settle(el);
       if (d.dy > el.offsetHeight * 0.3 || velocity > 0.6) {
         el.style.translate = "0 105%";
-        setTimeout(() => closeRef.current?.click(), 200);
-      } else {
-        el.style.translate = "";
+        setTimeout(() => {
+          closeRef.current?.click();
+          // A dialog that is busy doesn't close: it comes back into view
+          setTimeout(() => { if (el.isConnected && el.dataset.state === "open") settle(el); }, 100);
+        }, 200);
       }
+    },
+    // The system took the finger over (a call, a gesture of its own)
+    onPointerCancel: () => {
+      drag.current = null;
+      if (contentRef.current) settle(contentRef.current);
     },
   };
 }

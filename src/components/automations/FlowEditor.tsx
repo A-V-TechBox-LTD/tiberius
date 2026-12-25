@@ -12,6 +12,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useDateTime } from "@/components/DateTimeProvider";
 import { pagePanel } from "@/lib/ui-conventions";
@@ -173,6 +174,7 @@ function Editor({ initial, initialRuns, said, ais, dirty, setDirty }: FlowPagePr
   const selected = nodes.find(n => n.id === editing) ?? null;
   const select = (id: string) => setEditing(id);
   const deselect = () => setEditing(null);
+  const [removing, setRemoving] = useState(false), [deleting, setDeleting] = useState(false);
 
   const onConnect = useCallback((c: Connection) => {
     const next = addEdge({ ...c, id: `${c.source}-${c.sourceHandle ?? "out"}-${c.target}`, style: edgeStyle((c.sourceHandle as "yes" | "no" | null) ?? undefined) }, latest.current.edges);
@@ -282,9 +284,11 @@ function Editor({ initial, initialRuns, said, ais, dirty, setDirty }: FlowPagePr
   }
 
   async function removeFlow() {
-    if (!confirm(`Remove ${name}? This can't be undone.`)) return;
+    setDeleting(true);
     const res = await fetch(`/api/automations/flows/${initial.id}`, { method: "DELETE" }).catch(() => null);
-    if (!res?.ok) { failed("Couldn't remove the flow"); return; }
+    setDeleting(false);
+    if (!res?.ok) { failed("Couldn't delete the flow"); return; }
+    toast.success(`Deleted ${name}`);
     setDirty(false);
     router.push("/user/automations/flows");
   }
@@ -309,7 +313,7 @@ function Editor({ initial, initialRuns, said, ais, dirty, setDirty }: FlowPagePr
     <div className={CHAT_AND_PAGE}>
     {wide && chatOpen && <AiChat chat={chat} className={CHAT_SIDE} />}
     <div className={cn(pagePanel, "flex h-[calc(100dvh-8.75rem-env(safe-area-inset-top))] flex-col max-md:min-h-[24rem]")}>
-      {/* One line: Back, name with its switch (as on its card), AI, Remove, Runs, Test, Save (phones: icons; the shell's back button is in the title bar) */}
+      {/* One line: Back, name with its switch (as on its card), AI, Delete, Runs, Test, Save (phones: icons; the shell's back button is in the title bar) */}
       <div className="flex flex-wrap items-center gap-2 px-4 pt-1 pb-3 md:px-8 md:pt-6">
         <Button variant="outline" onClick={back} className="max-md:hidden"><ArrowLeft className="h-4 w-4 mr-1.5" />Back</Button>
         <div className="relative min-w-0 flex-1 basis-40 max-sm:basis-full md:max-w-[24rem]">
@@ -319,14 +323,18 @@ function Editor({ initial, initialRuns, said, ais, dirty, setDirty }: FlowPagePr
         </div>
         <div className="ml-auto flex shrink-0 items-center gap-2">
           {ais.length > 0 && <Button variant="outline" onClick={() => { setChatOpen(o => !o); if (wide) refit(); }} aria-label="AI" aria-pressed={chatOpen} className={cn(headerIcon, chatOpen && "bg-accent")}><Sparkles className="h-4 w-4 text-brand lg:mr-1.5" /><span className="max-lg:hidden">AI</span></Button>}
-          <Button variant="outline" onClick={removeFlow} aria-label="Remove" className={cn("text-destructive hover:text-destructive", headerIcon)}><Trash2 className="h-4 w-4 lg:mr-1.5" /><span className="max-lg:hidden">Remove</span></Button>
+          <Button variant="outline" onClick={() => setRemoving(true)} aria-label="Delete" className={cn("text-destructive hover:text-destructive", headerIcon)}><Trash2 className="h-4 w-4 lg:mr-1.5" /><span className="max-lg:hidden">Delete</span></Button>
           <Button variant="outline" onClick={() => { setRunsShown(x => ({ ...x, page: 1 })); setRunsOpen(true); readRuns(); }} aria-label="Runs" className={headerIcon}><History className="h-4 w-4 lg:mr-1.5" /><span className="max-lg:hidden">Runs</span></Button>
           <Button variant="outline" onClick={test} loading={testing} aria-label="Test" className={headerIcon}><Play className="h-4 w-4 lg:mr-1.5" /><span className="max-lg:hidden">Test</span></Button>
           <Button onClick={() => save()} loading={saving} disabled={!dirty} aria-label="Save" className={headerIcon}><Save className="h-4 w-4 lg:mr-1.5" /><span className="max-lg:hidden">Save</span></Button>
         </div>
       </div>
 
+      <ConfirmDialog open={removing} onOpenChange={setRemoving} title={`Delete ${name}?`} description="Its cards and runs are deleted. This can't be undone." action="Delete Flow" busy={deleting} onConfirm={removeFlow} />
+
       <div ref={canvas} className="relative min-h-0 flex-1 border-t border-edge bg-muted/30"
+        // A card reached with Tab opens like a pressed one
+        onKeyDownCapture={e => { const card = e.target as HTMLElement; if ((e.key === "Enter" || e.key === " ") && card.classList.contains("react-flow__node") && card.dataset.id) select(card.dataset.id); }}
         onPointerUpCapture={e => { if ((e.target as HTMLElement).classList.contains("react-flow__pane") && !moved.current) deselect(); }}
         onPointerDownCapture={e => { start.current = { x: e.clientX, y: e.clientY }; moved.current = false; }}
         onPointerMoveCapture={e => { if (Math.hypot(e.clientX - start.current.x, e.clientY - start.current.y) > 6) moved.current = true; }}>

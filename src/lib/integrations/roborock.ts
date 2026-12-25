@@ -638,6 +638,7 @@ export function watchRoborock(i: Integration, emit: PushEmit) {
     try {
       await ch.open();
       if (stopped) { ch.close(); return; }
+      wait = 5000;   // it answered: the next break is tried again soon
       ch.keepAlive();
       ch.onClose = () => { channels.delete(d.duid); again(); emit.changed(); };
       open.add(d.duid);

@@ -11,12 +11,15 @@ import type { DeviceKind } from "@/lib/integrations/types";
 
 export const ICONS: Record<string, React.ElementType> = {
   lightbulb: Lightbulb, lamp: Lamp, ceiling: LampCeiling, power: Power, plug: Plug, zap: Zap, fan: Fan, airvent: AirVent, heater: Heater,
-  flame: Flame, thermometer: Thermometer, thermosun: ThermometerSun, droplets: Droplets, wind: Wind, sun: Sun, cloudsun: CloudSun, moon: Moon, umbrella: Umbrella, UserRound, UsersRound,
+  flame: Flame, thermometer: Thermometer, thermosun: ThermometerSun, droplets: Droplets, wind: Wind, sun: Sun, cloudsun: CloudSun, moon: Moon, umbrella: Umbrella,
   blinds: Blinds, door: DoorClosed, dooropen: DoorOpen, lock: Lock, unlock: LockOpen, shield: ShieldCheck, siren: Siren, bell: Bell,
   radar: Radar, cctv: Cctv, camera: Camera, video: Video, tv: Tv, music: Music, radio: Radio, wifi: Wifi, router: Router, battery: BatteryMedium,
   gauge: Gauge, activity: Activity, bot: Bot, car: Car, house: House, sofa: Sofa, armchair: Armchair, bed: BedDouble, bath: Bath,
   kitchen: CookingPot, leaf: Leaf, sparkles: Sparkles, palette: Palette, user: UserRound, users: UsersRound, box: Box,
 };
+
+// Cards saved while these two were in the list twice
+const OLD: Record<string, string> = { UserRound: "user", UsersRound: "users" };
 
 // The first icons offered for a card, by the kind of device
 const COMMON = ["lightbulb", "lamp", "plug", "power", "thermometer", "house", "sofa", "bed"];
@@ -54,6 +57,7 @@ export function defaultIcon(r: Resolved): string {
 }
 
 export function CardIcon({ icon, resolved, className }: { icon?: string; resolved: Resolved; className?: string }) {
-  const Icon = ICONS[icon && ICONS[icon] ? icon : defaultIcon(resolved)];
+  const own = icon && (OLD[icon] ?? icon);
+  const Icon = ICONS[own && ICONS[own] ? own : defaultIcon(resolved)];
   return <Icon className={className} aria-hidden />;
 }

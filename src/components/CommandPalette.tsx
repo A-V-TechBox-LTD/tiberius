@@ -117,7 +117,7 @@ export function CommandPalette({ open, onOpenChange, pages }: { open: boolean; o
               );
             })}
           </div>
-          <div className="flex items-center gap-3 border-t px-3 py-2 text-[11px] text-muted-foreground">
+          <div className="flex items-center gap-3 border-t px-3 py-2 text-[0.6875rem] text-muted-foreground">
             <span><kbd className="font-sans">↑↓</kbd> navigate</span>
             <span><kbd className="font-sans">↵</kbd> open</span>
             <span><kbd className="font-sans">esc</kbd> close</span>

@@ -125,6 +125,8 @@ export async function openSession(host: string): Promise<AirPlaySession> {
   const id = String(randomBytes(4).readUInt32BE(0));
   const closers: (() => void)[] = [], listeners: ((reason: string) => void)[] = [];
   let closed = false;
+  // What ends with the session; it may have ended while this was being opened
+  const atEnd = (fn: () => void) => { if (closed) fn(); else closers.push(fn); };
   const lost = (reason: string) => {
     if (closed) return;
     session.close();
@@ -157,7 +159,7 @@ export async function openSession(host: string): Promise<AirPlaySession> {
           if (length) onCommand?.(plistOf(Buffer.from(body)));
         }
       }, () => {});   // the control connection says when the session is over
-      closers.push(() => socket.destroy());
+      atEnd(() => socket.destroy());
     },
     // A session without this goes quiet after half a minute, with nothing said
     keepAlive() {
@@ -165,7 +167,7 @@ export async function openSession(host: string): Promise<AirPlaySession> {
       const t = setInterval(() => {
         rtsp.request("POST", { uri: "/feedback", timeoutMs: 6000 }).then(() => { missed = 0; }, () => { if (++missed >= 3) lost("the speaker stopped answering"); });
       }, 2000);
-      closers.push(() => clearInterval(t));
+      atEnd(() => clearInterval(t));
     },
     onClose(fn) { listeners.push(fn); },
     close() {

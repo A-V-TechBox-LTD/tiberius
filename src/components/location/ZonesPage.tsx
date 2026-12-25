@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Range } from "@/components/ui/range";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { ListTile } from "@/components/ui/inset-list";
 import { listBox, pageTitle } from "@/lib/ui-conventions";
 import { useServerState } from "@/lib/use-server-state";
@@ -29,6 +30,7 @@ export function ZonesPage({ zones: initial }: { zones: Zone[] }) {
   const [draft, setDraft] = useState<Draft | null>(null);
   const [busy, setBusy] = useState<"save" | "delete" | "locate" | null>(null);
   // Counts the places found by search or by this device: the map goes to each one, even when it is already in view
+  const [removing, setRemoving] = useState(false);
   const [found, setFound] = useState(0);
   const home = zones.find(z => z.home);
 
@@ -92,10 +94,11 @@ export function ZonesPage({ zones: initial }: { zones: Zone[] }) {
     const json = await res?.json().catch(() => null) as { zones?: Zone[] } | null;
     setBusy(null);
     if (!res?.ok || !json?.zones) { failed("Couldn't delete the zone"); return; }
+    setRemoving(false);
     setZones(json.zones);
     setSelected(null);
     close();
-    toast.success(`${draft.name} deleted`);
+    toast.success(`Deleted ${draft.name}`);
   }
 
   return (
@@ -109,6 +112,8 @@ export function ZonesPage({ zones: initial }: { zones: Zone[] }) {
           {home ? <Plus className="h-4 w-4 sm:mr-1.5" /> : <House className="h-4 w-4 sm:mr-1.5" />}<span className="max-sm:hidden">{home ? "Add Zone" : "Set Home"}</span>
         </Button>
       </div>
+
+      <ConfirmDialog open={removing} onOpenChange={setRemoving} title={`Delete ${zones.find(z => z.id === draft?.id)?.name ?? "this zone"}?`} description="Flows that wait for someone to arrive there or leave stop working." action="Delete Zone" busy={busy === "delete"} onConfirm={remove} />
 
       <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="ui-card h-[45dvh] overflow-hidden rounded-xl border border-edge bg-card shadow-xs lg:h-[calc(100dvh-8rem)]">
@@ -140,7 +145,7 @@ export function ZonesPage({ zones: initial }: { zones: Zone[] }) {
                 <Switch checked={draft.home} onCheckedChange={v => set({ home: v })} />
               </label>
               <div className="flex flex-wrap gap-2 pt-1">
-                {draft.id && <Button type="button" variant="outline" onClick={remove} loading={busy === "delete"} className="text-destructive hover:text-destructive"><Trash2 className="h-4 w-4 mr-1.5" />Delete</Button>}
+                {draft.id && <Button type="button" variant="outline" onClick={() => setRemoving(true)} className="text-destructive hover:text-destructive"><Trash2 className="h-4 w-4 mr-1.5" />Delete</Button>}
                 <span className="ml-auto flex gap-2">
                   <Button type="button" variant="outline" onClick={close}>Cancel</Button>
                   <Button type="submit" loading={busy === "save"}>Save</Button>

@@ -25,7 +25,7 @@ export class Output {
   static async open(host: string, o: { volume: () => number | null; onCommand: (c: SpeakerCommand) => void; onClose: (reason: string) => void }): Promise<Output> {
     const ip = (await dns.lookup(host, 4)).address;
     const { engine, release } = await joinClock(ip);
-    let session: AirPlaySession | null = null, sender: RealtimeSender | null = null;
+    let session: AirPlaySession | null = null, sender: RealtimeSender | null = null, out: Output | null = null;
     try {
       const s = session = await openSession(ip);
       const hex = [...clockId()].map(v => v.toString(16).padStart(2, "0"));
@@ -44,12 +44,12 @@ export class Output {
         const ports = await setupRealtimeStream(s.rtsp, s.url, { audioKey, localDataPort: sockets.dataPort, localControlPort: sockets.controlPort, streamConnectionId: Math.floor(Math.random() * 0x7fff_ffff) });
         sender = new RealtimeSender({ host: ip, ...ports, audioKey, ptp: engine, leadMs: LEAD }, sockets.data, sockets.control);
       } catch (err) { sockets.data.close(); sockets.control.close(); throw err; }
-      const out = new Output(host, ip, s, sender, release);
-      s.onClose(reason => { out.free(); o.onClose(reason); });
+      const made = out = new Output(host, ip, s, sender, release);
+      s.onClose(reason => { made.free(); o.onClose(reason); });
       const volume = o.volume();                              // as it is now, not when the session was asked for
-      if (volume !== null) await out.setVolume(volume);
-      return out;
-    } catch (err) { session?.close(); release(); throw err; }
+      if (volume !== null) await made.setVolume(volume);
+      return made;
+    } catch (err) { session?.close(); if (out) out.free(); else release(); throw err; }
   }
 
   // The timeline starts here (again after a pause): the next packet is heard LEAD ms from now

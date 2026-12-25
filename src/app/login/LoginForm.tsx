@@ -38,16 +38,9 @@ export function LoginForm({ localLogin, microsoftLogin }: { localLogin: boolean;
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
-  const [errorBanner, setErrorBanner] = useState<string | null>(null);
-
-  useEffect(() => {
-    const error = searchParams.get("error");
-    if (error) {
-      const msg = ERROR_MESSAGES[error] ?? "Login failed";
-      setErrorBanner(msg);
-      toast.error(msg);
-    }
-  }, [searchParams]);
+  const error = searchParams.get("error");
+  const errorBanner = error && (ERROR_MESSAGES[error] ?? "Login failed");
+  useEffect(() => { if (errorBanner) toast.error(errorBanner); }, [errorBanner]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -60,11 +53,12 @@ export function LoginForm({ localLogin, microsoftLogin }: { localLogin: boolean;
       });
       const data = await res.json();
       if (data.azureLogin) {
-        window.location.href = `/api/auth/azure?${new URLSearchParams({ email: username, ...(dashboard ? { dashboard } : {}) })}`;
+        // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- an API route that leads to Microsoft, not a page
+        window.location.assign(`/api/auth/azure?${new URLSearchParams({ email: username, ...(dashboard ? { dashboard } : {}) })}`);
         return;
       }
       if (!res.ok) { toast.error(data.error ?? "Login failed"); return; }
-      window.location.href = data.redirect ?? "/";
+      window.location.assign(data.redirect ?? "/");
     } catch {
       toast.error("Network error");
     } finally {

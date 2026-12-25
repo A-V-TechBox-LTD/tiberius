@@ -14,7 +14,7 @@ import { AddMatterDevice } from "@/components/integrations/MatterDevice";
 import { DeviceGrid } from "@/components/integrations/DeviceGrid";
 import { LinkChips, StatusPill } from "@/components/integrations/StatusPill";
 import { ClientsTable } from "@/components/integrations/ClientsTable";
-import { countOf } from "@/components/integrations/device-ui";
+import { DevicesUnread, countOf } from "@/components/integrations/device-ui";
 import { Segmented } from "@/components/ui/segmented";
 import { isNetworkClient } from "@/lib/integrations/state";
 import { cn } from "@/lib/utils";
@@ -37,6 +37,7 @@ export function IntegrationDetail({ initial, signin }: { initial: IntegrationSum
   const path = usePathname(), query = useSearchParams();
   const { formatRecent } = useDateTime();
   const [group, setGroup] = useState<IntegrationDevices | null>(null);
+  const [unread, setUnread] = useState(false);   // the first read failed: there is nothing to show
   const [checking, setChecking] = useState(false);
   const [finding, setFinding] = useState(false);
 
@@ -48,7 +49,7 @@ export function IntegrationDetail({ initial, signin }: { initial: IntegrationSum
 
   useEffect(() => {
     let live = true;
-    fetchDevices(initial.id).then(g => { if (live && g) setGroup(g); });
+    fetchDevices(initial.id).then(g => { if (!live) return; if (g) setGroup(g); setUnread(!g); });
     return () => { live = false; };
   }, [initial.id]);
 
@@ -139,7 +140,7 @@ export function IntegrationDetail({ initial, signin }: { initial: IntegrationSum
       </div>
       {i.status === "error" && i.statusMessage && !group?.error && <p className="mb-3 text-sm text-destructive">{i.statusMessage}</p>}
 
-      {group && tab === "clients" ? <ClientsTable integration={i} clients={clients} /> : group ? <DeviceGrid titled={clients.length > 0} group={{ ...group, devices: devices.filter(d => !isNetworkClient(d)) }} onChange={f => setGroup(g => g && f(g))} /> : <RowsSkeleton rows={6} boxed />}
+      {group && tab === "clients" ? <ClientsTable integration={i} clients={clients} /> : group ? <DeviceGrid titled={clients.length > 0} group={{ ...group, devices: devices.filter(d => !isNetworkClient(d)) }} onChange={f => setGroup(g => g && f(g))} /> : unread ? <DevicesUnread onRetry={async () => { const g = await fetchDevices(i.id); if (g) setGroup(g); }} /> : <RowsSkeleton rows={6} boxed />}
     </>
   );
 }

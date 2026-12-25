@@ -73,7 +73,7 @@ export const audit_logs = mysqlTable("webapp_audit_logs", {
   detail: text("detail"),
   ip: varchar("ip", { length: 45 }),
   createdAt: timestamp("created_at").defaultNow(),
-});
+}, t => [index("webapp_audit_logs_created").on(t.createdAt), index("webapp_audit_logs_user").on(t.userEmail)]);
 
 export const push_subscriptions = mysqlTable("webapp_push_subscriptions", {
   id: int("id").autoincrement().primaryKey(),

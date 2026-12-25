@@ -39,6 +39,13 @@ export function markPeers() {
   } as typeof server.emit;
 }
 
+// The address a request's connection comes from when that is out on the internet: no proxy of this network is in between,
+// so what the request says about itself (X-Forwarded-For) is only the visitor's word. null: a proxy may be, or it isn't known
+export function outsidePeer(headers: { get(name: string): string | null }): string | null {
+  const peer = plain(headers.get(PEER) ?? "");
+  return net.isIP(peer) && !within(OWN, peer) && !within(INTERNAL, peer) ? peer : null;
+}
+
 // The connection's own address and every address a proxy names must be internal; this machine's own (a proxy or tunnel
 // here) counts only when it says who is behind it
 export function visitor(headers: { get(name: string): string | null }): { address: string; internal: boolean } {

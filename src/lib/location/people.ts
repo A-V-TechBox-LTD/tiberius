@@ -149,9 +149,15 @@ async function whoseKey(key: string): Promise<number | null> {
 
 // null: no such link or zone. Arriving puts the person in the middle of the zone; after leaving, where they are isn't known
 export const byPhone = (key: string, place: string, event: Movement) => queued(async () => {
-  const userId = await whoseKey(key), zone = userId ? zoneOfLink(await listZones(), place) : undefined;
+  const userId = await whoseKey(key), zones = userId ? await listZones() : [], zone = zoneOfLink(zones, place);
   if (!userId || !zone) return null;
   await save(userId, { ...located(event === "arrives" ? { latitude: zone.latitude, longitude: zone.longitude, accuracy: zone.radius, altitude: null, speed: null } : null), problem: null });
-  await learn(userId, [{ id: zone.id, name: zone.name, inside: event === "arrives" }], true);
+  const now = [{ id: zone.id, name: zone.name, inside: event === "arrives" }];
+  if (event === "arrives") {
+    // Whoever is here has left the zones that are elsewhere, also when the phone's link for leaving wasn't opened
+    const at = new Set((await db.select({ id: people_zones.zoneId }).from(people_zones).where(and(eq(people_zones.userId, userId), eq(people_zones.inside, true)))).map(r => r.id));
+    now.push(...placed(zones.filter(z => z.id !== zone.id && at.has(z.id)), { latitude: zone.latitude, longitude: zone.longitude, accuracy: zone.radius }).filter(z => !z.inside));
+  }
+  await learn(userId, now, true);
   return zone.name;
 });

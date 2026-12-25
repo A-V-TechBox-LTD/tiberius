@@ -6,6 +6,7 @@ import { ArrowLeft, ListChecks, Pencil, Search, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { RowsSkeleton } from "@/components/ui/skeleton";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -54,15 +55,15 @@ export function AreaPage({ initial, areas }: { initial: Area; areas: Area[] }) {
     setBusy(true);
     const res = await fetch(`/api/location/areas/${area.id}`, { method: "DELETE" }).catch(() => null);
     setBusy(false);
-    if (!res?.ok) { failed("Couldn't remove the area"); return; }
-    toast.success(`Removed ${area.name}`);
+    if (!res?.ok) { failed("Couldn't delete the area"); return; }
+    toast.success(`Deleted ${area.name}`);
     router.push("/user/location/areas");
     router.refresh();
   }
 
   return (
     <>
-      {/* One line: Back, icon and name, totals, Devices, Edit, Remove (phones: icon buttons) */}
+      {/* One line: Back, icon and name, totals, Devices, Edit, Delete (phones: icon buttons) */}
       <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1">
         <Button variant="outline" onClick={back} className="max-md:hidden"><ArrowLeft className="h-4 w-4 mr-1.5" />Back</Button>
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-brand max-sm:hidden"><AreaIcon icon={area.icon} className="h-5 w-5" /></span>
@@ -73,7 +74,7 @@ export function AreaPage({ initial, areas }: { initial: Area; areas: Area[] }) {
         <div className="ml-auto flex shrink-0 items-center gap-2">
           <Button variant="outline" onClick={choose} loading={opening} aria-label="Devices" title="Devices" className={COMPACT.button}><ListChecks className={COMPACT.icon} /><span className={COMPACT.text}>Devices</span></Button>
           <Button variant="outline" onClick={() => { setForms(n => n + 1); setEditing(true); }} aria-label="Edit" title="Edit" className={COMPACT.button}><Pencil className={COMPACT.icon} /><span className={COMPACT.text}>Edit</span></Button>
-          <Button variant="outline" onClick={() => setRemoving(true)} aria-label="Remove" title="Remove" className={cn("text-destructive hover:text-destructive", COMPACT.button)}><Trash2 className={COMPACT.icon} /><span className={COMPACT.text}>Remove</span></Button>
+          <Button variant="outline" onClick={() => setRemoving(true)} aria-label="Delete" title="Delete" className={cn("text-destructive hover:text-destructive", COMPACT.button)}><Trash2 className={COMPACT.icon} /><span className={COMPACT.text}>Delete</span></Button>
         </div>
       </div>
 
@@ -85,18 +86,7 @@ export function AreaPage({ initial, areas }: { initial: Area; areas: Area[] }) {
       <AreaForm key={forms} open={editing} onOpenChange={setEditing} editing={area} onSaved={({ name, icon }) => { setArea(a => ({ ...a, name, icon })); router.refresh(); }} />
       {choosing && groups && <DevicePicker area={area} areas={areas} all={groups.flatMap(g => g.devices.map(device => ({ integration: g.integration, device })))} missing={missing} onClose={() => setChoosing(false)} onSaved={devices => { setArea(a => ({ ...a, devices })); router.refresh(); }} />}
 
-      <Dialog open={removing} onOpenChange={setRemoving}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Remove {area.name}?</DialogTitle>
-            <DialogDescription>Its devices stay as they are, in no area.</DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setRemoving(false)}>Cancel</Button>
-            <Button variant="destructive" onClick={remove} loading={busy}>Remove Area</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <ConfirmDialog open={removing} onOpenChange={setRemoving} title={`Delete ${area.name}?`} description="Its devices stay as they are, in no area." action="Delete Area" busy={busy} onConfirm={remove} />
     </>
   );
 }

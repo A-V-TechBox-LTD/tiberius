@@ -22,6 +22,8 @@ import { CARD_TYPES, compare, deviceValues, numberOf, valueText, type DeviceValu
 
 const MAX_STEPS = 500;
 const MAX_DEPTH = 5;   // flows starting flows
+// A flow whose own action (or another flow's) starts it again: a few times is fine, more than this in a minute is a loop
+const ECHO = 10_000, ECHOES = 20;
 
 interface EngineState {
   started: boolean;
@@ -29,10 +31,13 @@ interface EngineState {
   seen: Map<string, Map<string, DeviceValue>>;           // "integrationId:deviceId" → its values as last seen
   unwatch: () => void;                                   // the hub's faster pace for the integrations flows watch
   minute?: number;                                       // the last one the tick handled
+  ticking: boolean;
+  touched: Map<string, number>;                          // what flows last acted on (a device, an MQTT topic), and when
+  echoes: Map<number, { at: number[]; told: boolean }>;  // by flow: when it was started by such an action
 }
 // Shared by every server chunk (instrumentation, route handlers): one engine per process
 const g: EngineState = ((globalThis as { __tiberiusFlows?: EngineState }).__tiberiusFlows ??= {
-  started: false, flows: [], seen: new Map(), unwatch: () => {},
+  started: false, flows: [], seen: new Map(), unwatch: () => {}, ticking: false, touched: new Map(), echoes: new Map(),
 });
 
 const splitRef = (ref: string) => { const i = ref.indexOf(":"); return { integrationId: Number(ref.slice(0, i)), deviceId: ref.slice(i + 1) }; };
@@ -57,10 +62,18 @@ export async function reloadFlows() {
   g.unwatch = refs.size ? watch("flows", [...new Set([...refs].map(r => splitRef(r).integrationId))]) : () => {};
 }
 
+// The same, tried again until it works: with the database away for a moment the flows would stay as they were, or all off
+export async function reloadFlowsSurely(): Promise<void> {
+  await reloadFlows().catch(err => {
+    console.error(`[flows] not loaded, tried again in 10 s: ${describeError(err)}`);
+    setTimeout(reloadFlowsSurely, 10_000);
+  });
+}
+
 export function startFlows() {
   if (g.started) return;
   g.started = true;
-  reloadFlows().catch(err => console.error(`[flows] not loaded: ${describeError(err)}`));
+  reloadFlowsSurely();
   subscribe(c => {
     for (const d of c.changed) {
       const ref = `${c.integrationId}:${d.id}`;
@@ -74,13 +87,15 @@ export function startFlows() {
   });
   onMqttMessage(m => {
     for (const f of g.flows) for (const c of f.graph.cards) {
-      if (c.type === "mqtt_message" && c.params.broker === m.integrationId && topicMatches(String(c.params.topic), m.topic) && (!c.params.payload || c.params.payload === m.payload)) start(f, [c.id], `Message on ${m.topic}: ${m.payload.slice(0, 80)}`);
+      if (c.type === "mqtt_message" && c.params.broker === m.integrationId && topicMatches(String(c.params.topic), m.topic) && (!c.params.payload || c.params.payload === m.payload)) start(f, [c.id], `Message on ${m.topic}: ${m.payload.slice(0, 80)}`, 0, topicKey(m.integrationId, m.topic));
     }
   });
-  // The minute tick, a second after each minute starts
-  const tick = () => {
-    minuteTick().catch(err => console.error(`[flows] minute tick: ${describeError(err)}`));
-    setTimeout(tick, 61_000 - (Date.now() % 60_000));
+  // The minute tick, a second after each minute starts; without the database again every 10 s, until it caught up
+  const tick = async () => {
+    let done = true;
+    try { await minuteTick(); } catch (err) { done = false; console.error(`[flows] minute tick: ${describeError(err)}`); }
+    const next = 61_000 - (Date.now() % 60_000);
+    setTimeout(tick, done ? next : Math.min(next, 10_000));
   };
   setTimeout(tick, 61_000 - (Date.now() % 60_000));
   console.log("[flows] started");
@@ -126,7 +141,7 @@ function noticed(ref: string, d: Device) {
       if (op === "changes") fired = JSON.stringify(was.value) !== JSON.stringify(is.value);
       else if (op === "becomes") fired = compare(is, "is", wanted) && !compare(was, "is", wanted);
       else if (op === "above" || op === "below") fired = compare(is, op, wanted) && !compare(was, op, wanted) && numberOf(was.value) !== null;
-      if (fired) start(f, [c.id], `${d.name}: ${is.label} ${op === "changes" ? "changed to" : op === "becomes" ? "became" : `went ${op}`} ${op === "above" || op === "below" ? wanted : valueText(is, is.value)}`);
+      if (fired) start(f, [c.id], `${d.name}: ${is.label} ${op === "changes" ? "changed to" : op === "becomes" ? "became" : `went ${op}`} ${op === "above" || op === "below" ? wanted : valueText(is, is.value)}`, 0, ref);
     }
   }
 }
@@ -135,12 +150,17 @@ function noticed(ref: string, d: Device) {
 
 // The minutes since the last tick, once each: a late tick catches up, a clock set back a little doesn't repeat one
 async function minuteTick() {
+  if (g.ticking) return;
+  g.ticking = true;
+  try { await catchUp(); } finally { g.ticking = false; }
+}
+async function catchUp() {
   const minute = Math.floor(Date.now() / 60_000), last = g.minute ?? minute - 1;
   if (minute <= last && last - minute < 5) return;
-  g.minute = minute;
-  if (!g.flows.length) return;
+  if (!g.flows.length) { g.minute = minute; return; }
   const { timezone } = await getDateTimePrefs();
   const sun = g.flows.some(f => f.graph.cards.some(c => c.type === "sun")) ? await homeSun() : null;
+  g.minute = minute;   // only now: had the database failed above, the next tick catches these up
   for (let m = minute - last > 5 || minute < last ? minute : last + 1; m <= minute; m++) {
     for (const f of g.flows) for (const c of f.graph.cards) {
       if (isDue(c, m, timezone, sun)) start(f, [c.id], c.type === "time" ? "The time" : c.type === "interval" ? `Every ${c.params.minutes} minutes` : c.params.event === "sunrise" ? "Sunrise" : "Sunset");
@@ -153,7 +173,30 @@ async function minuteTick() {
 interface Run { flow: FlowSummary; by: string; depth: number; test: boolean; turnedOff: boolean; device: DeviceGet }   // turnedOff: by itself, so it goes on
 class Stopped extends Error {}
 
-function start(f: FlowSummary, from: string[], trigger: string, depth = 0) {
+const topicKey = (broker: number, topic: string) => `mqtt:${broker}:${topic}`;
+const touch = (key: string) => { g.touched.set(key, Date.now()); };
+
+// Whether this start is one too many of those the flows cause themselves (a flow that waits for a message and sends it,
+// or two that switch each other's device). It can start again once it has been quiet for a minute
+function loops(f: FlowSummary, key: string, trigger: string): boolean {
+  const now = Date.now();
+  if (now - (g.touched.get(key) ?? 0) > ECHO) return false;
+  const e = g.echoes.get(f.id) ?? { at: [], told: false };
+  g.echoes.set(f.id, e);
+  e.at = e.at.filter(t => now - t < 60_000);
+  if (!e.at.length) e.told = false;
+  if (e.at.length < ECHOES) { e.at.push(now); return false; }
+  if (!e.told) {
+    e.told = true;
+    console.error(`[flows] ${f.name}: stopped, its own actions keep starting it`);
+    recordRun(f.id, trigger, "stopped", `Stopped: what flows do keeps starting this flow (${ECHOES} times in a minute). Change what starts it, or what it does`, new Date()).catch(() => {});
+  }
+  return true;
+}
+
+// about: the device or topic that started it, if one did
+function start(f: FlowSummary, from: string[], trigger: string, depth = 0, about?: string) {
+  if (about && loops(f, about, trigger)) return;
   runFlow(f, from, trigger, { depth }).catch(err => console.error(`[flows] ${f.name}: ${describeError(err)}`));
 }
 
@@ -271,6 +314,7 @@ async function act(c: FlowCard, run: Run): Promise<string> {
         value = String(p.value);
         valueLabel = control.options.find(o => o.value === value)?.label;
       }
+      touch(String(p.device));
       await controlDevice(i, { deviceId: d.id, deviceName: d.name, key: control.key, label: control.label, value, valueLabel }, by);
       return `${d.name}: ${control.label}${value === undefined ? " pressed" : ` → ${valueLabel ?? (typeof value === "boolean" ? (value ? "on" : "off") : value)}`}`;
     }
@@ -287,6 +331,7 @@ async function act(c: FlowCard, run: Run): Promise<string> {
         if (!d?.online) { away.push(known.name); return; }
         const i = await getIntegration(integrationId);
         if (!i) return;
+        touch(ref);
         // Every switch is told, also one that seems right already: what is known of it can be minutes old
         for (const s of powerSwitchesOf(d)) {
           try { await controlDevice(i, { deviceId: d.id, deviceName: d.name, key: s.key, label: s.label, value: p.on as boolean }, by); if (s.on !== p.on) changed++; }
@@ -300,6 +345,7 @@ async function act(c: FlowCard, run: Run): Promise<string> {
     case "scene": {
       const scene = await getScene(p.scene as number);
       if (!scene) throw new Error("The scene was removed");
+      for (const a of scene.actions) touch(`${a.integrationId}:${a.deviceId}`);
       const failed = await runScene(scene, by);
       if (failed.length) throw new Error(`${scene.name}: ${failed.join("; ")}`);
       return `Scene ${scene.name} set`;
@@ -335,6 +381,7 @@ async function act(c: FlowCard, run: Run): Promise<string> {
     case "mqtt_send": {
       const i = await getIntegration(p.broker as number);
       if (!i) throw new Error("The MQTT integration was removed");
+      touch(topicKey(i.id, String(p.topic)));
       await sendMqtt(i, String(p.topic), String(p.payload ?? ""), p.retain === true);
       return `Message sent to ${p.topic}`;
     }

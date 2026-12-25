@@ -1,6 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
-import { reloadFlows } from "@/lib/automations/engine";
+import { reloadFlowsSurely } from "@/lib/automations/engine";
+import { describeError } from "@/lib/errors";
 import { db } from "@/lib/db";
 import { areas, dashboard_images, dashboards, device_areas, flows, people_zones, scenes, users, zones } from "@/lib/db/schema";
 import { IMAGE_MAX, imageType, newToken, stored } from "@/lib/dashboards/store";
@@ -70,14 +71,14 @@ function matchItems(file: FileRead, here: Items) {
 }
 
 // Finds what an item refers to here. ids: what the imported things themselves became
-function resolver(file: FileRead, w: World, ids: Record<Exclude<Kind, "dashboards">, Map<number, number>>, lost: Set<string>): To {
+function resolver(file: FileRead, w: World, pairs: ReturnType<typeof matchItems>, ids: Record<Exclude<Kind, "dashboards">, Map<number, number>>, lost: Set<string>): To {
   const matched = matchIntegrations(file.uses, w.groups);
   const nameOf = (list: { id: number; name: string }[], id: number) => list.find(x => x.id === id)?.name;
   const missing = (what: string) => { lost.add(what); return NOWHERE; };
   const integration = (id: number) => matched.get(id)?.integration.id ?? missing(nameOf(file.uses.integrations, id) ?? "an integration");
   const item = (k: "zones" | "areas" | "scenes" | "flows", word: string) => (id: number) => {
     const name = nameOf(file.uses[k], id);
-    return ids[k].get(id) ?? (name === undefined ? undefined : (w.here[k] as { id: number; name: string }[]).find(x => same(x.name, name))?.id) ?? missing(name ? `${word} ${name}` : `${word === "area" ? "an" : "a"} ${word}`);
+    return ids[k].get(id) ?? pairs[k].get(id) ?? (name === undefined ? undefined : (w.here[k] as { id: number; name: string }[]).find(x => same(x.name, name))?.id) ?? missing(name ? `${word} ${name}` : `${word === "area" ? "an" : "a"} ${word}`);
   };
   return {
     integration,
@@ -106,7 +107,7 @@ export async function preview(file: FileRead): Promise<Preview> {
   const all = Object.fromEntries(KINDS.map(k => [k, new Map((file.items[k] as { id: number }[]).map(x => [x.id, x.id]))])) as Record<Kind, Map<number, number>>;
   const items = Object.fromEntries(KINDS.map(k => [k, (file.items[k] as Item[Kind][]).map((x): PreviewItem => {
     const lost = new Set<string>();
-    rewrite(k, x as never, resolver(file, w, all, lost));
+    rewrite(k, x as never, resolver(file, w, pairs, all, lost));
     return { id: x.id, name: x.name, there: pairs[k].has(x.id), lost: [...lost] };
   })])) as Record<Kind, PreviewItem[]>;
   const matched = matchIntegrations(file.uses, w.groups);
@@ -141,7 +142,7 @@ export async function importFile(file: FileRead, take: Taken) {
     // Flows can start one another: each has its number before any is written
     for (const f of items.flows) ids.flows.set(f.id, was("flows", f.id) ?? (await tx.insert(flows).values({ name: f.name, enabled: false, graph: JSON.stringify({ cards: [], wires: [] }), updatedAt: now() }))[0].insertId);
 
-    const lost = new Set<string>(), to = resolver(file, w, ids, lost);
+    const lost = new Set<string>(), to = resolver(file, w, pairs, ids, lost);
     for (const a of items.areas) {
       const areaId = ids.areas.get(a.id)!;
       await tx.delete(device_areas).where(eq(device_areas.areaId, areaId));
@@ -176,8 +177,9 @@ export async function importFile(file: FileRead, take: Taken) {
     }
   });
 
-  await reloadFlows();
-  for (const id of ids.zones.values()) await learnZone(id);
+  // It is all saved: nothing from here on makes the import fail
+  await reloadFlowsSurely();
+  for (const id of ids.zones.values()) await learnZone(id).catch(err => console.error(`[transfer] zone ${id}: ${describeError(err)}`));
   if (ids.zones.size) peopleChanged();
   for (const id of ids.dashboards.values()) dashboardChanged(id);
   return { imported: KINDS.reduce((n, k) => n + items[k].length, 0), replaced, off };

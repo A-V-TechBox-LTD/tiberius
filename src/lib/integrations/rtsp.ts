@@ -113,7 +113,7 @@ export async function listRtsp(i: Integration, c: RtspConfig): Promise<Device[]>
     logProblem(`${at}:there`, `[integration:rtsp] ${x.name}`, problem ?? null);
     return {
       id: x.id, name: x.name, kind: "camera", online: !problem, via: "local", ip: new URL(x.url.replace(/^rtsp/, "http")).hostname, live: "mp4", controls: [], readings: [],
-      details: [{ label: "Stream", value: x.url }, ...(codec ? [{ label: "Video", value: WORDS[codec] ?? codec }] : []), ...(problem ? [{ label: "Connection", value: problem }] : [])],
+      details: [{ label: "Stream", value: shownAddress(x.url) }, ...(codec ? [{ label: "Video", value: WORDS[codec] ?? codec }] : []), ...(problem ? [{ label: "Connection", value: problem }] : [])],
     };
   }));
 }
@@ -190,9 +190,16 @@ const STEADY = ["-bsf:v", `setts=dts='${NEXT}':pts='${NEXT}+max(PTS-DTS,0)'`];
 function direct(key: string, c: RtspCamera, codec: string): Stream {
   const address = c.username || c.password ? c.url.replace("://", `://${encodeURIComponent(c.username)}:${encodeURIComponent(c.password)}@`) : c.url;
   const copy = codec === "H264" || codec === "H265";
-  return open(key, ffmpeg(["-rtsp_transport", "tcp", "-allowed_media_types", "video", "-timeout", "10000000", "-analyzeduration", "1000000", "-i", address],
-    [...(copy ? ["-c:v", "copy", ...(codec === "H265" ? ["-tag:v", "hvc1"] : []), ...STEADY] : TO_H264), ...MP4]));
+  // The address goes in on standard input, as a list of one: a program's arguments can be read by everyone on the machine
+  const run = ffmpeg(["-f", "concat", "-safe", "0", "-protocol_whitelist", "pipe,rtsp,rtsps,rtp,tcp,tls,udp,crypto", "-analyzeduration", "1000000", "-i", "pipe:0"],
+    [...(copy ? ["-c:v", "copy", ...(codec === "H265" ? ["-tag:v", "hvc1"] : []), ...STEADY] : TO_H264), ...MP4]);
+  run.child.stdin!.end(["ffconcat version 1.0", `file '${address.replace(/[\r\n]/g, "").replace(/'/g, "'\\''")}'`,
+    "option rtsp_transport tcp", "option allowed_media_types video", "option timeout 10000000", "option analyzeduration 1000000", ""].join("\n"));
+  return open(key, run);
 }
+
+// A stream's address as its page shows it: some cameras have their login in it ("?user=alex&password=…", "/user=alex_password=…")
+export const shownAddress = (url: string) => url.replace(/((?:user(?:name)?|usr|login|pass(?:word|wd)?|pwd|pw|token|auth|key)=)([^&/?_]+)/gi, "$1•••");
 
 // The video as it comes; hevc: the browser plays H.265. One that doesn't gets it converted, once for all of those, from
 // the same connection to the camera

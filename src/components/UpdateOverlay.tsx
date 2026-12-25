@@ -29,7 +29,7 @@ const CHANNEL = "webapp-live";
 const UPDATE_SIGNAL_CACHE = "update-signal";
 const UPDATE_SIGNAL_KEY = "/__update-announced";
 
-type LiveMessage = { type: "hello"; boot: string } | { type: "stopping" } | { type: "devices" | "samples" | "theme"; data: unknown };
+type LiveMessage = { type: "hello"; boot: string } | { type: "stopping" } | { type: "devices" | "samples" | "people" | "theme"; data: unknown };
 type Phase = "idle" | "screen" | "waiting";
 
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
@@ -62,8 +62,8 @@ function openStream(onMessage: (m: LiveMessage) => void): () => void {
       try { onMessage({ type: "hello", boot: JSON.parse((e as MessageEvent).data).boot }); } catch { /* ignore a bad message */ }
     });
     source.addEventListener("stopping", () => onMessage({ type: "stopping" }));
-    // Device changes, graph values and the user's theme: handed to the pages showing them (live-client.ts)
-    for (const type of ["devices", "samples", "theme"] as const) {
+    // Device changes, graph values, where people are and the user's theme: handed to the pages showing them (live-client.ts)
+    for (const type of ["devices", "samples", "people", "theme"] as const) {
       source.addEventListener(type, e => {
         try { onMessage({ type, data: JSON.parse((e as MessageEvent).data) }); } catch { /* ignore a bad message */ }
       });
@@ -98,7 +98,7 @@ export function UpdateOverlay({ brand, boot }: { brand: string; boot: string }) 
       if (m.type === "hello") {
         if (m.boot !== boot) location.reload();
         else dispatchLive("connected", null);
-      } else if (m.type === "devices" || m.type === "samples" || m.type === "theme") {
+      } else if (m.type === "devices" || m.type === "samples" || m.type === "people" || m.type === "theme") {
         dispatchLive(m.type, m.data);
       } else {
         setSince(s => s || Date.now());

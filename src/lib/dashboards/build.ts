@@ -3,7 +3,7 @@
 import { z } from "zod";
 import { ICONS } from "@/components/dashboards/icons";
 import { ALERT_RULES, type AlertRule } from "@/lib/integrations/state";
-import { entitiesOf, parseNumber, resolve, type DeviceMap, type EntityOption } from "./entities";
+import { entitiesOf, parseNumber, resolve, titleOf, type DeviceMap, type EntityOption } from "./entities";
 import { TYPE_ONLY, inStyle, startCard, stylesOf } from "./styles";
 import { buttonSize, commonSize, COLORS, COLS, MAX_CARDS, MAX_PAGES, MAX_ROWS, freePlace, newCard, refKey, restyle, ruleOf, savedRule, sizeOf, startBands, type Card, type ColorKey, type Draft, type EntityRef, type Layout } from "./types";
 
@@ -214,7 +214,6 @@ export function buildDashboard(raw: unknown, now: Layout, devices: DeviceMap, sc
 
 // ── As the AI reads it ────────────────────────────────────────────────────────
 
-const titleOf = (c: Card, devices: DeviceMap) => c.name || (c.entity ? resolve(c.entity, devices).name : c.text?.slice(0, 40) || c.type);
 
 export const describe = (name: string, l: Layout, devices: DeviceMap) => ({
   name,

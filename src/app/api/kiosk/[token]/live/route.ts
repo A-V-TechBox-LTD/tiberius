@@ -1,12 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getIntegration } from "@/lib/integrations/store";
 import { cameraLive } from "@/lib/integrations/camera";
+import { mayOpen } from "@/lib/dashboards/access";
 import { kioskDevice, kioskDashboard } from "@/lib/dashboards/kiosk";
 import { dashboardByToken } from "@/lib/dashboards/store";
 
 const CHECK_MS = 30_000;
 
-// A camera on the wall screen (?device=integrationId:deviceId), until its dashboard is deleted
+// A camera on the wall screen (?device=integrationId:deviceId), until its dashboard is deleted or the sign-in it needs is over
 export async function GET(req: NextRequest, ctx: { params: Promise<{ token: string }> }) {
   const d = await kioskDashboard(ctx.params);
   if (d instanceof NextResponse) return d;
@@ -16,7 +17,7 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ token: stri
   const res = await cameraLive(await getIntegration(ref.integrationId), ref.deviceId, AbortSignal.any([req.signal, ended.signal]), req.nextUrl.searchParams);
   if (!res.ok || !res.body) return res;
   const check = setInterval(() => {
-    dashboardByToken(d.token).then(now => { if (!now) { stop(); ended.abort(); } }).catch(() => {});   // the database busy: asked again
+    Promise.all([dashboardByToken(d.token), mayOpen(req.headers)]).then(([now, may]) => { if (!now || !may) { stop(); ended.abort(); } }).catch(() => {});   // the database busy: asked again
   }, CHECK_MS);
   const stop = () => clearInterval(check);
   req.signal.addEventListener("abort", stop);

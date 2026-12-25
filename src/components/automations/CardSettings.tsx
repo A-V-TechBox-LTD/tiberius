@@ -26,15 +26,15 @@ function Field({ label, hint, children }: { label: string; hint?: React.ReactNod
   );
 }
 
-// A time of day typed in the configured format; kept when it parses
-function ClockInput({ value, onChange, label }: { value: number; onChange: (m: number) => void; label: string }) {
+// A time of day typed in the configured format; one that isn't a time leaves the card unfinished
+function ClockInput({ value, onChange, label }: { value: number; onChange: (m: number | undefined) => void; label: string }) {
   const { prefs } = useDateTime();
   const [text, setText] = useState(formatTimeOfDay(value, prefs));
   const parsed = parseTimeOfDay(text);
   return (
     <Input
       aria-label={label} inputMode="text" value={text} aria-invalid={parsed === null || undefined}
-      onChange={e => { setText(e.target.value); const m = parseTimeOfDay(e.target.value); if (m !== null) onChange(m); }}
+      onChange={e => { setText(e.target.value); onChange(parseTimeOfDay(e.target.value) ?? undefined); }}
       onBlur={() => { if (parsed !== null) setText(formatTimeOfDay(parsed, prefs)); }}
       placeholder={prefs.timeFormat === "24h" ? "07:30" : "7:30 AM"}
     />

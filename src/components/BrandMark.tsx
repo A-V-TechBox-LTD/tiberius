@@ -34,7 +34,7 @@ export function initials(str: string) {
 
 export function Avatar({ name, className }: { name: string; className?: string }) {
   return (
-    <span className={cn("flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/12 text-[11px] font-semibold text-brand", className)}>
+    <span className={cn("flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/12 text-[0.6875rem] font-semibold text-brand", className)}>
       {initials(name)}
     </span>
   );

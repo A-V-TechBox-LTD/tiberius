@@ -123,3 +123,6 @@ export function entitiesOf(e: DeviceEntry): EntityOption[] {
     ...e.device.readings.map(r => ({ ref: { ...base, reading: r.key }, label: r.label, kind: "reading" as const, numeric: parseNumber(r.value).number !== null })),
   ];
 }
+
+// What a card is called where it is only named (the AI's changes, a screen reader)
+export const titleOf = (c: Card, devices: DeviceMap) => c.name || (c.entity ? resolve(c.entity, devices).name : c.text?.slice(0, 40) || c.type);

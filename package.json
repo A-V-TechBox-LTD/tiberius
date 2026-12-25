@@ -1,13 +1,14 @@
 {
   "name": "app",
-  "version": "0.1.231",
+  "version": "0.1.232",
   "private": true,
   "scripts": {
     "dev": "next dev",
     "prebuild": "node scripts/check-datetime.mjs && node scripts/check-arch.mjs && node scripts/check-spinner.mjs && node scripts/check-shared.mjs",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint --max-warnings 0 --cache --cache-location .next/cache/eslint/ --cache-strategy content",
+    "test": "node --experimental-transform-types --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./tests/setup.mjs --test \"tests/*.test.ts\""
   },
   "dependencies": {
     "@azure/msal-node": "^7.2.5",
@@ -52,7 +53,7 @@
     "zod": "^4.6.7"
   },
   "optionalDependencies": {
-    "@next/swc-linux-arm64-gnu": "16.3.5",
+    "@next/swc-linux-arm64-gnu": "16.5.3",
     "@tailwindcss/oxide-linux-arm64-gnu": "4.3.3",
     "@unrs/resolver-binding-linux-arm64-gnu": "1.12.2",
     "lightningcss-linux-arm64-gnu": "1.32.0"

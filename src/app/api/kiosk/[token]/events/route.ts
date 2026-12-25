@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { mayOpen } from "@/lib/dashboards/access";
 import { kioskDashboard, showsPeople } from "@/lib/dashboards/kiosk";
 import { dashboardByToken } from "@/lib/dashboards/store";
 import { PEOPLE, entityKey, graphRefs, layoutRefs, refKey } from "@/lib/dashboards/types";
@@ -13,6 +14,7 @@ import { live, type KioskClient } from "@/lib/live";
 export const dynamic = "force-dynamic";
 
 const PING_MS = 15_000;
+const CHECK_EVERY = 4;   // pings between looks at whether it may still be open (signed out, turned off)
 
 export async function GET(req: NextRequest, ctx: { params: Promise<{ token: string }> }) {
   const d = await kioskDashboard(ctx.params);
@@ -50,7 +52,11 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ token: stri
       live.kiosks.add(client);
       unwatch = watch(`kiosk:${crypto.randomUUID()}`, [...new Set(refs.map(r => r.integrationId).filter(id => id !== PEOPLE))]);
       client.send("retry: 3000\nevent: hello\ndata: {}\n\n");
-      ping = setInterval(() => client?.send("event: ping\ndata: {}\n\n"), PING_MS);
+      let pings = 0;
+      ping = setInterval(() => {
+        client?.send("event: ping\ndata: {}\n\n");
+        if (++pings % CHECK_EVERY === 0) mayOpen(req.headers).then(may => { if (!may) end(); }).catch(() => { /* asked again */ });
+      }, PING_MS);
       req.signal.addEventListener("abort", end);
     },
     cancel: stop,

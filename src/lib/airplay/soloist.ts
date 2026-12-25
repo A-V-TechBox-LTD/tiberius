@@ -20,7 +20,7 @@ export const soloistAge = async () => { try { return Date.now() - (await fs.stat
 async function download(): Promise<string> {
   const arch = { x64: "x86_64", arm64: "arm64" }[os.arch() as string];
   if (!arch) throw new Error("Spotify's player doesn't run on this kind of processor");
-  const res = await fetch(`https://soloist-builds.spotifycdn.com/soloist_release_${arch}.tar.gz`, { signal: AbortSignal.timeout(180_000) });
+  const res = await fetch(`https://soloist-builds.spotifycdn.com/soloist_release_${arch}.tar.gz`, { redirect: "error", signal: AbortSignal.timeout(180_000) });
   if (!res.ok) throw new Error(`Spotify's player couldn't be downloaded (HTTP ${res.status})`);
   const archive = Buffer.from(await res.arrayBuffer());
   await unpack(archive);

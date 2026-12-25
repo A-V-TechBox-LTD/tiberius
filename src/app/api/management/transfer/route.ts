@@ -23,7 +23,7 @@ export async function POST(req: NextRequest) {
   if (!parsed.data.take) return NextResponse.json(await preview(file));
   try {
     const done = await importFile(file, parsed.data.take);
-    await rememberOrigin(getBaseUrl(req));
+    await rememberOrigin(getBaseUrl(req)).catch(err => console.error(`[transfer] address not kept: ${describeError(err)}`));
     await logAudit({ userEmail: user.email, action: "import", resource: "setup", detail: `${done.imported} imported${done.replaced ? `, ${done.replaced} of them replaced` : ""}`, ip: getClientIp(req) });
     return NextResponse.json(done);
   } catch (err) {

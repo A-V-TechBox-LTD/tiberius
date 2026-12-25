@@ -96,7 +96,7 @@ export function DesktopNotifications({ initialDevices }: { initialDevices: PushD
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2 min-w-0">
                 <span className="min-w-0 text-sm font-medium truncate">{device.label}</span>
-                {device.endpointId === thisId && <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-primary/10 text-brand shrink-0">This device</span>}
+                {device.endpointId === thisId && <span className="text-[0.625rem] font-semibold px-1.5 py-0.5 rounded-full bg-primary/10 text-brand shrink-0">This device</span>}
               </div>
               {device.createdAt && <p className="text-xs text-muted-foreground">Added {formatDate(device.createdAt)}</p>}
             </div>

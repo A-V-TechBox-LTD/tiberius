@@ -450,11 +450,12 @@ function PicturePanel({ card, areas, set, uploadImage }: { card: Card; areas: Ar
               setPlacing(null);
             }} />
             {badges.map((b, n) => (
-              <button key={n} type="button" title={`Remove ${resolve(b.entity, devices).name}`} onClick={() => set({ badges: badges.filter((_, i) => i !== n) })}
+              <button key={n} type="button" title={`Remove ${resolve(b.entity, devices).name}`} aria-label={`Remove ${resolve(b.entity, devices).name}`} onClick={() => set({ badges: badges.filter((_, i) => i !== n) })}
                 className="absolute flex h-5 w-5 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-primary text-[0.625rem] font-bold text-primary-foreground ring-2 ring-background"
                 style={{ left: `${b.x}%`, top: `${b.y}%` }}>{n + 1}</button>
             ))}
           </div>
+          {placing && <Button variant="outline" onClick={() => { set({ badges: [...badges, { entity: placing, x: 50, y: 50 }] }); setPlacing(null); }}>Place it in the middle</Button>}
           {(placing || badges.length > 0) && <p className="text-xs text-muted-foreground">{placing ? `Tap the picture where ${resolve(placing, devices).name} goes` : "Tap a number to remove it"}</p>}
         </>
       )}

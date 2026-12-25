@@ -38,8 +38,12 @@ function valuesOf(d: Device): [string, number][] {
   return out.filter(([entity]) => entity.length <= 70);
 }
 
-// The hub's devices as they change
-export function noteSamples(integrationId: number, devices: Device[]) {
+// The hub's devices as they change. there: all the integration has now; null: it didn't answer, so nobody knows
+export function noteSamples(integrationId: number, devices: Device[], there: Device[] | null) {
+  if (there) {
+    const ids = new Set(there.map(d => d.id));
+    for (const [k, v] of g.latest) if (v.integrationId === integrationId && !ids.has(v.deviceId)) { g.latest.delete(k); g.saved.delete(k); }
+  }
   for (const d of devices) {
     // A device gone offline (or a value it no longer reports) stops being saved
     const prefix = `${integrationId}:${d.id}`;

@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 
 // The bin button of a dashboard (its card in the list, its editor), which asks first
 export function DeleteDashboard({ id, name, onDeleted, className }: { id: number; name: string; onDeleted: () => void; className?: string }) {
@@ -25,18 +25,7 @@ export function DeleteDashboard({ id, name, onDeleted, className }: { id: number
   return (
     <>
       <Button variant="outline" size="icon" className={cn("h-9 w-9 text-destructive", className)} onClick={() => setOpen(true)} aria-label={`Delete ${name}`} title="Delete"><Trash2 className="h-4 w-4" /></Button>
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Delete {name}?</DialogTitle>
-            <DialogDescription>Its pages and cards are deleted, and wall screens showing it stop. This can&apos;t be undone.</DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
-            <Button variant="destructive" onClick={remove} loading={busy}>Delete</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <ConfirmDialog open={open} onOpenChange={setOpen} title={`Delete ${name}?`} description="Its pages and cards are deleted, and wall screens showing it stop. This can't be undone." action="Delete Dashboard" busy={busy} onConfirm={remove} />
     </>
   );
 }

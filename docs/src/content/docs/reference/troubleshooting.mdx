@@ -14,7 +14,7 @@ docker compose logs --tail 100 tiberius
 | What you see | What to do |
 |:--|:--|
 | `[db] Database setup failed` | Check the `TIBERIUS_DB_` settings, and that the database is running |
-| A line with `[variables]` | A setting is wrong or missing. The line names it |
+| A line with `[variables]` | `added` and `updated` are normal. Anything else: that setting is wrong or missing |
 | `saved with another TIBERIUS_ENCRYPTION_KEY` | Put the old key back, or enter that password again |
 
 ## Settings
@@ -35,4 +35,5 @@ docker compose logs --tail 100 tiberius
 | Spotify answers 403 | Add that person under [User Management](../../integrations/spotify/#other-peoples-accounts) |
 | Tuya stopped after some months | [Extend the free trial](../../integrations/tuya/#if-something-is-wrong) |
 | Shelly stopped after a new password | [Get the new key](../../integrations/shelly/#get-your-cloud-key) |
+| A flow says **Stopped: what flows do keeps starting this flow** | It starts itself, alone or through another flow. Change what starts it, or what it does |
 | No notifications | [Check the steps](../../guides/notifications/) |

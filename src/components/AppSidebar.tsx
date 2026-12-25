@@ -57,7 +57,7 @@ export default function AppSidebar({ area, user, webapp, adminAccess }: Props) {
       {area === "user" && navLink(HOME)}
       {sections.map(section => (
         <div key={section.title} className="mt-4 first:mt-1">
-          <p className="ui-nav-section px-2.5 pb-1 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">{section.title}</p>
+          <p className="ui-nav-section px-2.5 pb-1 text-[0.6875rem] font-medium uppercase tracking-wider text-muted-foreground">{section.title}</p>
           <div className="flex flex-col gap-px">
             {section.items.map(item => navLink(item))}
           </div>
@@ -89,7 +89,7 @@ export default function AppSidebar({ area, user, webapp, adminAccess }: Props) {
           >
             <Search className="h-4 w-4 shrink-0" />
             <span className="flex-1 text-left">Search…</span>
-            <kbd className="rounded border bg-muted px-1.5 font-sans text-[11px]">{isMac ? "⌘K" : "Ctrl K"}</kbd>
+            <kbd className="rounded border bg-muted px-1.5 font-sans text-[0.6875rem]">{isMac ? "⌘K" : "Ctrl K"}</kbd>
           </button>
         </div>
 

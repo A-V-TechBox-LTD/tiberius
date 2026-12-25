@@ -19,10 +19,10 @@ export function useAutosave(initial: { id: number; name: string; updatedAt: stri
   const own = useRef({ version: initial.version, name: initial.name, waiting: null as Work | null, running: false, over: false, told: false, gone: false, timer: undefined as ReturnType<typeof setTimeout> | undefined });
   const first = useRef(true);
 
-  const put = useCallback((w: Work, more: RequestInit) => fetch(url, {
+  const put = useCallback((w: Work, more: RequestInit, anyVersion = false) => fetch(url, {
     method: "PUT", headers: { "Content-Type": "application/json" }, ...more,
     body: JSON.stringify({
-      version: own.current.version, name: w.name.trim() || own.current.name,
+      version: anyVersion ? undefined : own.current.version, name: w.name.trim() || own.current.name,
       layout: { ...w.layout, grid: COLS, pages: w.layout.pages.map((p, n) => ({ ...p, name: p.name.trim() || `Page ${n + 1}` })) },
     }),
   }), [url]);
@@ -73,8 +73,9 @@ export function useAutosave(initial: { id: number; name: string; updatedAt: stri
     o.gone = false;
     const leave = () => {
       if (!o.waiting || o.over) return;
-      const size = JSON.stringify(o.waiting.layout).length;
-      put(o.waiting, { keepalive: size < KEEPALIVE_MOST }).catch(() => {});
+      const more = { keepalive: JSON.stringify(o.waiting.layout).length < KEEPALIVE_MOST };
+      // While a save is on its way nobody knows which version is there: this one, the newest, is saved whichever it is
+      put(o.waiting, more, o.running).catch(() => {});
     };
     window.addEventListener("pagehide", leave);
     return () => { window.removeEventListener("pagehide", leave); o.gone = true; send.current(); };
