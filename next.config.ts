@@ -12,14 +12,16 @@ const nextConfig: NextConfig = {
     const C = "/configuration", tab = (value: string) => [{ type: "query" as const, key: "tab", value }];
     return [
       // Every address began with /user until v0.1.233
+      to("/configuration/settings/name", `${C}/settings/branding`),   // until v0.1.235
       to("/user", "/"),   // with the line below alone it would lead to an empty address
       to("/user/:path+", "/:path+"),
       // The Admin Area, there until v0.1.232, and the addresses its pages had before (bookmarks, installed apps); the first
       // match counts
       to("/admin/:section(management|automations|location)/:path*", "/:section/:path*"),
       to("/admin/settings", `${C}/settings/visual`, tab("themes")),
-      to("/admin/settings", `${C}/settings/:tab`, tab("(?<tab>name|timezone|notifications)")),
-      to("/admin/settings/(general|name)", `${C}/settings/name`),
+      to("/admin/settings", `${C}/settings/branding`, tab("name")),
+      to("/admin/settings", `${C}/settings/:tab`, tab("(?<tab>timezone|notifications)")),
+      to("/admin/settings/(general|name)", `${C}/settings/branding`),
       to("/admin/settings/(appearance|themes)", `${C}/settings/visual`),
       to("/admin/settings/(date-time|timezone)/:path*", `${C}/settings/timezone/:path*`),
       to("/admin/settings/permissions", `${C}/security?tab=groups`),

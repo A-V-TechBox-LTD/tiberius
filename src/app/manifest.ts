@@ -1,15 +1,15 @@
 import type { MetadataRoute } from "next";
 import { getWebappInfo } from "@/lib/webapp";
-import { appIconUrl } from "@/lib/webapp-shared";
+import { APP_NAME, appIconUrl } from "@/lib/webapp-shared";
 
 export const dynamic = "force-dynamic";
 
 export default async function manifest(): Promise<MetadataRoute.Manifest> {
   const webapp = await getWebappInfo();
   return {
-    name: webapp.name,
-    short_name: webapp.name,
-    description: `${webapp.name} application`,
+    name: APP_NAME,
+    short_name: APP_NAME,
+    description: `${APP_NAME} application`,
     id: "/user",   // what an installed app is known by: another one would make it a second app
     start_url: "/",
     display: "standalone",

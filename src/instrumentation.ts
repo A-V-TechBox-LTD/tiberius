@@ -341,6 +341,8 @@ export async function register() {
       "UPDATE `webapp_permission_groups` SET `description` = NULL WHERE `description` IN ('Access to the admin area', 'Access to the user area')",
       // The AI settings of the System section, keys included (removed in v0.1.187)
       "DELETE FROM `webapp_settings` WHERE `key` IN ('openai_enabled', 'openai_apiKey', 'openai_model', 'anthropic_enabled', 'anthropic_apiKey', 'anthropic_model', 'feature_ai')",
+      // The name is fixed (its settings were removed in v0.1.236)
+      "DELETE FROM `webapp_settings` WHERE `key` IN ('webapp_name', 'webapp_tab_title')",
     ];
     for (const sql of stmts) {
       await db.execute(sql as unknown as Parameters<typeof db.execute>[0]);
@@ -492,17 +494,15 @@ export async function register() {
         if (lastSent === today) return;
 
         const { sendMail } = await import("./lib/mail");
-        const { getWebappInfo } = await import("./lib/webapp");
-        const webapp = await getWebappInfo();
+        const { APP_NAME } = await import("./lib/webapp-shared");
         const dayLabel = `${daysRemaining} day${daysRemaining !== 1 ? "s" : ""}`;
         const expiryShown = formatCalendarDate(expiry, prefs);
 
         const sent = await sendMail(reminderEmail, `Action required: M365 client secret expires in ${dayLabel}`, [
-          `Your Microsoft 365 client secret for ${webapp.name} expires on ${expiryShown} (${dayLabel} remaining).`,
+          `Your Microsoft 365 client secret for ${APP_NAME} expires on ${expiryShown} (${dayLabel} remaining).`,
           "",
           "Please renew the secret in the Microsoft Entra admin center and update it under Configuration → Connectivity → Microsoft 365.",
           "",
-          `Webapp: ${webapp.name}`,
           `Expiry date: ${expiryShown}`,
           `Days remaining: ${daysRemaining}`,
         ]);

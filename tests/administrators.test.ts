@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import nextConfig from "../next.config";
+import { APP_NAME } from "@/lib/webapp-shared";
 import { sectionsFor, settingsFor } from "@/lib/nav";
 
 const files = (dir: string, name: string) => (readdirSync(dir, { recursive: true }) as string[]).filter(f => f === name || f.endsWith(`/${name}`)).map(f => `${dir}/${f}`);
@@ -9,7 +10,7 @@ const configuration = (admin: boolean) => [...sectionsFor(admin).find(s => s.tit
 
 test("the menu shows the administrators' pages only to them", () => {
   assert.deepEqual(configuration(false).map(h => h.split("/").at(-1)), ["settings", "visual", "notifications", "backup"]);
-  assert.deepEqual(configuration(true).map(h => h.split("/").at(-1)), ["audit", "connectivity", "security", "settings", "visual", "notifications", "backup", "name", "timezone"]);
+  assert.deepEqual(configuration(true).map(h => h.split("/").at(-1)), ["audit", "connectivity", "security", "settings", "visual", "notifications", "backup", "branding", "timezone"]);
 });
 
 test("each of the administrators' pages, and those under it, asks for one", () => {
@@ -32,4 +33,9 @@ test("addresses before v0.1.234 lead to the pages, never to an empty address", a
   const rules = await nextConfig.redirects!();
   assert.deepEqual(rules.filter(r => r.source.startsWith("/user")).map(r => [r.source, r.destination]), [["/user", "/"], ["/user/:path+", "/:path+"]]);
   for (const r of rules) assert.doesNotMatch(r.destination, /^\/(user|admin)(\/|$)/, r.source);
+});
+
+test("the name is Tiberius, and saving another one does nothing", () => {
+  assert.equal(APP_NAME, "Tiberius");
+  assert.doesNotMatch(readFileSync("src/app/api/configuration/webapp/route.ts", "utf8"), /\bname:|tabTitle/);
 });

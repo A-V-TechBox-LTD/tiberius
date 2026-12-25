@@ -48,12 +48,6 @@ export const WHATS_NEW: WhatsNewEntry[] = [
     image: "sidebar-account-menu",
   },
   {
-    date: "2026-11-03",
-    title: "Browser tab title",
-    description: "Settings → Name → Browser tab title changes only the text in the browser tab, leaving the name in the header, login page and emails as it is. Leave it empty to keep using the site title.",
-    image: "browser-tab-title",
-  },
-  {
     date: "2026-11-05",
     title: "Smooth updates",
     description: "While a new version is being installed, the page is covered by an \"Updating to a new version\" screen instead of failing, and it comes back by itself when the update is done. Pages opened or reloaded during the update show the same screen.",
@@ -602,7 +596,7 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-25",
     title: "Everything in one place: no more Admin Area",
-    description: "All settings are now in Configuration, in the same menu as everything else. Everyone picks their own style under Settings → Visual. Audit, Connectivity, Security, the colours, the name and the timezone are there for administrators only. Addresses are shorter too, without /user or /admin; the old ones still work.",
+    description: "All settings are now in Configuration, in the same menu as everything else. Everyone picks their own style under Settings → Visual. Audit, Connectivity, Security, the colours, the branding and the timezone are there for administrators only. Addresses are shorter too, without /user or /admin; the old ones still work.",
     image: "one-area",
   },
 ];

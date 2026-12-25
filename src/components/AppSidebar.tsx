@@ -71,8 +71,8 @@ export default function AppSidebar({ user, webapp }: Props) {
       {/* ── Desktop sidebar ── */}
       <aside className="ui-sidebar ui-panel hidden w-56 shrink-0 flex-col overflow-hidden md:flex">
         <div className="flex h-14 shrink-0 items-center gap-2.5 px-4 border-b">
-          <BrandMark icon={webapp.icon} name={webapp.name} primaryColor={webapp.primaryColor} />
-          <WebappBrandText name={webapp.name} title={webapp.title} />
+          <BrandMark icon={webapp.icon} primaryColor={webapp.primaryColor} />
+          <WebappBrandText title={webapp.title} />
         </div>
 
         <div className="px-3 pt-3">

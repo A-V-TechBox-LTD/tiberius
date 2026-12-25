@@ -3,7 +3,7 @@ import { getDateTimePrefs } from "@/lib/datetime-server";
 import { getSetting } from "@/lib/encryption";
 import { describeError } from "@/lib/errors";
 import { sendMail } from "@/lib/mail";
-import { getWebappInfo } from "@/lib/webapp";
+import { APP_NAME } from "@/lib/webapp-shared";
 import { saveSpotify } from "./spotify";
 import { listIntegrations, spotifySignInEnds } from "./store";
 
@@ -26,9 +26,9 @@ export async function remindSpotify() {
       const left = daysBetween(calendarDateIn(new Date(), prefs.timezone), ends);
       const step = [c.reminderDays ?? 14, ...LAST].filter(d => d >= left).sort((a, b) => a - b)[0];
       if (left < 0 || step === undefined || (c.reminded !== undefined && c.reminded <= step)) continue;
-      const days = left === 0 ? "today" : `in ${left} day${left === 1 ? "" : "s"}`, { name } = await getWebappInfo();
-      const sent = await sendMail(to, `Action required: ${name}'s Spotify sign-in expires ${days}`, [
-        `The Spotify sign-in of "${i.name}" in ${name} expires on ${formatCalendarDate(ends, prefs)} (${days}). Spotify ends every sign-in after 180 days.`,
+      const days = left === 0 ? "today" : `in ${left} day${left === 1 ? "" : "s"}`;
+      const sent = await sendMail(to, `Action required: ${APP_NAME}'s Spotify sign-in expires ${days}`, [
+        `The Spotify sign-in of "${i.name}" in ${APP_NAME} expires on ${formatCalendarDate(ends, prefs)} (${days}). Spotify ends every sign-in after 180 days.`,
         "",
         `To renew it: Integrations → ${i.name} → Edit → Sign in again. It takes one click and starts a new 180 days.`,
       ]);

@@ -1,6 +1,7 @@
 // Browser-safe — no server imports. Used by client components.
 
-export const DEFAULT_NAME = "Tiberius";
+// The product's name: fixed, never a setting
+export const APP_NAME = "Tiberius";
 export const DEFAULT_ICON = "solar:layers-bold";
 export const DEFAULT_PRIMARY_COLOR = "#73a3e2";
 export const DEFAULT_ACCENT_COLOR = "#cb9540"; // suggestAccent(DEFAULT_PRIMARY_COLOR)
@@ -21,11 +22,6 @@ export const samePair = (a: ColourPair, b: ColourPair) => a.primary === b.primar
 export const isReadyMade = (pair: ColourPair) => COLOUR_PAIRS.some(p => samePair(p, pair));
 
 const DEFAULT_COLOR_ENCODED = encodeURIComponent(DEFAULT_PRIMARY_COLOR);
-
-// The browser tab title when Visual → Browser tab title is empty: "name · tagline", or the name alone
-export function defaultTabTitle(info: { name: string; title: string }): string {
-  return info.title ? `${info.name} · ${info.title}` : info.name;
-}
 
 // PNG app icon (iPhone home screen, install manifest). `v` changes with the icon and brand colour, so phones and
 // browsers fetch the new image instead of a cached one.

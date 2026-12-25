@@ -194,8 +194,8 @@ export function MobileShell({ webapp }: { webapp: WebappInfo }) {
             </Link>
           ) : (
             <div className={cn("flex min-w-0 items-center gap-2 px-2 transition-opacity duration-200", title && "opacity-0")}>
-              <BrandMark icon={webapp.icon} name={webapp.name} primaryColor={webapp.primaryColor} className="h-7 w-7 rounded-md" />
-              <WebappBrandText name={webapp.name} />
+              <BrandMark icon={webapp.icon} primaryColor={webapp.primaryColor} className="h-7 w-7 rounded-md" />
+              <WebappBrandText />
             </div>
           )}
           <p

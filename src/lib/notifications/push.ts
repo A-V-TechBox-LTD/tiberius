@@ -6,6 +6,7 @@ import { getRawSetting, setRawSetting } from "@/lib/encryption";
 import { getUserPermissions } from "@/lib/user-groups";
 import { vapidKeys } from "@/lib/push-devices";
 import { getWebappInfo, iconUrl } from "@/lib/webapp";
+import { APP_NAME } from "@/lib/webapp-shared";
 import { readPrefs, type NotifyPrefs } from "./kinds";
 
 // Push needs the site's own https address (Apple refuses other subjects); a flow or an alarm comes without a request, so
@@ -39,7 +40,7 @@ export async function deliver(devices: Subscription[], message: Message, urgent 
   if (!keys || !devices.length) return { sent: 0, unreachable: false };
   const host = (origin ?? "https://localhost").replace(/^http:/, "https:");
   const vapidDetails = { subject: host, publicKey: keys.publicKey, privateKey: keys.privateKey };
-  const payload = JSON.stringify({ title: message.title || webapp.name, body: message.body, icon: `${host}${iconUrl(webapp.icon, encodeURIComponent(webapp.primaryColor))}` });
+  const payload = JSON.stringify({ title: message.title || APP_NAME, body: message.body, icon: `${host}${iconUrl(webapp.icon, encodeURIComponent(webapp.primaryColor))}` });
   const results = await Promise.allSettled(devices.map(s => webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, { vapidDetails, timeout: 15_000, ...(urgent ? { urgency: "high" as const } : {}) })));
   const codes = results.map(r => r.status === "rejected" ? (r.reason as { statusCode?: number })?.statusCode ?? 0 : null);
   // Subscriptions the browser dropped are removed

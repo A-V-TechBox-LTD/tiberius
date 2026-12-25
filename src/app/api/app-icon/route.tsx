@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { ImageResponse } from "next/og";
 import { getWebappInfo } from "@/lib/webapp";
+import { APP_NAME } from "@/lib/webapp-shared";
 import { fetchIconSvg } from "@/lib/icon-svg";
 
 // PNG app icon for the iPhone home screen (apple-touch-icon) and the install manifest: the Settings icon in the brand
@@ -30,7 +31,7 @@ export async function GET(req: NextRequest) {
           // eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text
           <img src={`data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`} width={glyph} height={glyph} />
         ) : (
-          <span style={{ fontSize: Math.round(size * 0.5), fontWeight: 700, color: webapp.primaryColor }}>{webapp.name.slice(0, 1).toUpperCase()}</span>
+          <span style={{ fontSize: Math.round(size * 0.5), fontWeight: 700, color: webapp.primaryColor }}>{APP_NAME[0]}</span>
         )}
       </div>
     ),

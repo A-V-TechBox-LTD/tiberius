@@ -1538,7 +1538,6 @@ const scenes = [
       await p.getByRole("button", { name: "Copy local link of Hallway Panel" }).click();
       await p.getByText(/^http.*kiosk\/1$/).evaluate(e => { e.textContent = "http://192.0.2.10:8028/kiosk/1"; });
     } },
-  { image: "browser-tab-title", path: "/configuration/settings/name", admin: true, run: p => p.getByText("Browser tab title", { exact: true }).scrollIntoViewIfNeeded() },
 ];
 
 const b = await chromium.launch({ executablePath: process.env.CHROMIUM ?? "/opt/pw-browsers/chromium" });

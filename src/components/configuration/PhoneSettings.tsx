@@ -10,24 +10,20 @@ import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
 import { BrandMark } from "@/components/BrandMark";
 import { IconPickerDialog } from "@/components/configuration/IconPickerDialog";
-import { DEFAULT_NAME, defaultTabTitle } from "@/lib/webapp-shared";
 import { save, goUp } from "@/lib/instant-save";
 import { DATE_FORMATS, formatDate, formatDateTime, type DateFormat, type DateTimePrefs } from "@/lib/datetime";
 
-// ─── Name ─────────────────────────────────────────────────────────────────────
+// ─── Branding ─────────────────────────────────────────────────────────────────────
 
-type General = { name: string; title: string; tabTitle: string; icon: string };
+type Branding = { title: string; icon: string };
 
-export function NameSettings({ initial, primaryColor }: { initial: General; primaryColor: string }) {
+export function BrandingSettings({ initial, primaryColor }: { initial: Branding; primaryColor: string }) {
   const router = useRouter();
   const [picking, setPicking] = useState(false);
   const [form, setForm] = useState(initial);
   const [saved, setSaved] = useState(initial);
 
-  async function commit(key: keyof General, given = form[key]) {
-    const value = key === "title" ? given : given.trim();
-    // The site needs a name: an emptied field goes back to the saved one
-    if (key === "name" && !value) { setForm(f => ({ ...f, name: saved.name })); return; }
+  async function commit(key: keyof Branding, value = form[key]) {
     setForm(f => ({ ...f, [key]: value }));
     if (value === saved[key]) return;
     if (await save("/api/configuration/webapp", { [key]: value })) {
@@ -36,16 +32,12 @@ export function NameSettings({ initial, primaryColor }: { initial: General; prim
     } else setForm(f => ({ ...f, [key]: saved[key] }));
   }
 
-  const field = (key: keyof General) => ({ value: form[key], onChange: (v: string) => setForm(f => ({ ...f, [key]: v })), onCommit: () => commit(key) });
-
   return (
     <>
-      <ListSection footer="The site title shows in the header and on the login page. The browser tab uses it unless you set a browser tab title.">
-        <ListField label="Site title" maxLength={80} placeholder={DEFAULT_NAME} {...field("name")} />
-        <ListField label="Tagline" maxLength={160} placeholder="Optional" {...field("title")} />
-        <ListField label="Browser tab" maxLength={80} placeholder={defaultTabTitle({ name: form.name || DEFAULT_NAME, title: form.title })} {...field("tabTitle")} />
+      <ListSection footer="The tagline stands after the name in the browser tab, and under it in the menu on a computer.">
+        <ListField label="Tagline" maxLength={160} placeholder="Optional" value={form.title} onChange={title => setForm(f => ({ ...f, title }))} onCommit={() => commit("title")} />
         <ListRow label="Icon" chevron onClick={() => setPicking(true)}>
-          <BrandMark icon={form.icon} name={form.name || DEFAULT_NAME} primaryColor={primaryColor} className="h-7 w-7 rounded-md" />
+          <BrandMark icon={form.icon} primaryColor={primaryColor} className="h-7 w-7 rounded-md" />
         </ListRow>
       </ListSection>
       {picking && <IconPickerDialog value={form.icon} onSelect={icon => commit("icon", icon)} onClose={() => setPicking(false)} />}

@@ -1395,3 +1395,7 @@ Check: `docker buildx build --platform linux/amd64,linux/arm64 .` without binfmt
 - On a dashboard opened on a phone, low tiles with a slider cut off their name and the slider's knob: they are taller now and at least half a line wide. The scan only reported it at one width; look at its pictures (`shots`) too.
 - "1 offline" no longer breaks between its two words; the total under Devices leaves out how many are online on a phone; the Integration menu of Add cards shows its whole word (a `SelectTrigger` is `w-full`, so `flex-auto` needs `w-auto`).
 - On a tablet the pictures under Card type were too narrow and lost their icon and buttons: never narrower than 8rem now.
+
+## The name is fixed (v0.1.236)
+
+- Asked for by the user: the platform is Tiberius and nobody can rename it. Site title and Browser tab title are removed (page, API, `WebappInfo`, What's New entry); startup deletes what was saved in them. What is left of the Name tab, tagline and icon, is **Branding**; its old address redirects.

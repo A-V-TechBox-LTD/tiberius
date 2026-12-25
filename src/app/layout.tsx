@@ -7,8 +7,8 @@ import { FreshOnBack } from "@/components/FreshOnBack";
 import { ThemeSync } from "@/components/ThemeSync";
 import ServiceWorkerRegister from "@/components/ServiceWorkerRegister";
 import { UpdateOverlay } from "@/components/UpdateOverlay";
-import { browserTabTitle, getWebappInfo, tabIconUrl } from "@/lib/webapp";
-import { appIconUrl, brandCssVars } from "@/lib/webapp-shared";
+import { getWebappInfo, tabIconUrl } from "@/lib/webapp";
+import { APP_NAME, appIconUrl, brandCssVars } from "@/lib/webapp-shared";
 import { bootTime } from "@/lib/boot";
 import { glassVars, serializeGlassStyles } from "@/lib/design-themes";
 import { shownTheme } from "@/lib/user-theme";
@@ -24,8 +24,8 @@ export async function generateMetadata(): Promise<Metadata> {
   const webapp = await getWebappInfo();
   const favicon = tabIconUrl(webapp.icon, webapp.primaryColor);
   return {
-    title: browserTabTitle(webapp),
-    description: webapp.title || `${webapp.name} application`,
+    title: webapp.title ? `${APP_NAME} · ${webapp.title}` : APP_NAME,
+    description: webapp.title || `${APP_NAME} application`,
     // Browsers take the SVG; iPhones only take a PNG for the home-screen icon
     icons: { icon: favicon, apple: { url: appIconUrl(webapp.icon, webapp.primaryColor, 180), sizes: "180x180", type: "image/png" } },
   };
@@ -64,7 +64,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
         {/* The name under the home-screen icon (otherwise iOS uses the browser tab title) */}
-        <meta name="apple-mobile-web-app-title" content={webapp.name} />
+        <meta name="apple-mobile-web-app-title" content={APP_NAME} />
       </head>
       <body>
         <div aria-hidden className="brand-rule pointer-events-none fixed inset-x-0 top-0 z-[60] h-0.5" />

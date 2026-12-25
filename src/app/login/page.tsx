@@ -6,6 +6,7 @@ import { currentUser } from "@/lib/auth";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { BrandMark } from "@/components/BrandMark";
 import { getWebappInfo } from "@/lib/webapp";
+import { APP_NAME } from "@/lib/webapp-shared";
 import { isLocalLoginAvailable, isMicrosoftLoginAvailable } from "@/lib/microsoft-login";
 import { openDashboards } from "@/lib/dashboards/access";
 import { OpenDashboards } from "./OpenDashboards";
@@ -26,8 +27,8 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
     <div className="flex min-h-screen items-center justify-center px-4 py-12">
       <Card className="w-full max-w-sm animate-fade-in">
         <CardHeader className="items-center text-center">
-          <BrandMark icon={webapp.icon} name={webapp.name} primaryColor={webapp.primaryColor} className="mb-2 h-12 w-12" />
-          <CardTitle className="text-xl">{webapp.name}</CardTitle>
+          <BrandMark icon={webapp.icon} primaryColor={webapp.primaryColor} className="mb-2 h-12 w-12" />
+          <CardTitle className="text-xl">{APP_NAME}</CardTitle>
           <CardDescription>{dashboards ? "Dashboards" : "Sign in to your account"}</CardDescription>
         </CardHeader>
         <CardContent className="pt-0 sm:pt-0">

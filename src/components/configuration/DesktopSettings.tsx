@@ -11,7 +11,6 @@ import { SettingRow } from "@/components/ui/setting-row";
 import { Segmented } from "@/components/ui/segmented";
 import { BrandMark } from "@/components/BrandMark";
 import { EnvBadge } from "@/components/ui/EnvBadge";
-import { DEFAULT_NAME, defaultTabTitle } from "@/lib/webapp-shared";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { DATE_FORMATS, formatDate, formatDateTime, type DateFormat, type DateTimePrefs, type TimeFormat } from "@/lib/datetime";
 import { IconPickerDialog } from "@/components/configuration/IconPickerDialog";
@@ -20,7 +19,7 @@ import { RowsSkeleton } from "@/components/ui/skeleton";
 import { LoadFailed, useLoad } from "@/components/ui/load";
 import { save } from "@/lib/instant-save";
 
-// Configuration → Settings → Name and Timezone from md: a form each, with its own Save (a phone saves each change at once:
+// Configuration → Settings → Branding and Timezone from md: a form each, with its own Save (a phone saves each change at once:
 // PhoneSettings)
 const Form = ({ children }: { children: React.ReactNode }) => <section className={cn(rowCard, "max-w-3xl px-5 pt-1 pb-4")}>{children}</section>;
 
@@ -101,54 +100,42 @@ function TimezoneForm({ initial, tzFromEnv }: { initial: DateTimePrefs; tzFromEn
   );
 }
 
-type Names = Pick<WebappInfo, "name" | "title" | "tabTitle" | "icon">;
-
-export function DesktopName({ initial, primaryColor }: { initial: Names; primaryColor: string }) {
+export function DesktopBranding({ initial, primaryColor }: { initial: Pick<WebappInfo, "title" | "icon">; primaryColor: string }) {
   const router = useRouter();
-  const [name, setName] = useState(initial.name);
   const [title, setTitle] = useState(initial.title);
-  const [tabTitle, setTabTitle] = useState(initial.tabTitle);
   const [icon, setIcon] = useState(initial.icon);
   const [picking, setPicking] = useState(false);
   const [saving, setSaving] = useState(false);
   const [original, setOriginal] = useState(initial);
-  const dirty = name.trim() !== original.name || title !== original.title || tabTitle.trim() !== original.tabTitle || icon !== original.icon;
+  const dirty = title !== original.title || icon !== original.icon;
 
   async function handleSave() {
-    const next = { name: name.trim(), title, tabTitle: tabTitle.trim(), icon };
+    const next = { title, icon };
     setSaving(true);
     const ok = await save("/api/configuration/webapp", next);
     setSaving(false);
     if (!ok) return;
-    toast.success("Webapp settings saved");
+    toast.success("Branding saved");
     setOriginal(next);
-    setName(next.name);
-    setTabTitle(next.tabTitle);
     router.refresh();
   }
 
   return (
     <Form>
       <div className={rowList}>
-        <SettingRow label="Site title" description="Shown in the header and login page, and in the browser tab unless a browser tab title is set.">
-          <Input value={name} onChange={e => setName(e.target.value)} placeholder={DEFAULT_NAME} maxLength={80} className={rowControl} />
-        </SettingRow>
-        <SettingRow label="Tagline" description="Optional subtitle under the title.">
+        <SettingRow label="Tagline" description="Optional. Under the name in the menu, and after it in the browser tab.">
           <Input value={title} onChange={e => setTitle(e.target.value)} placeholder="e.g. Customer Portal" maxLength={160} className={rowControl} />
         </SettingRow>
-        <SettingRow label="Browser tab title" description="Only the text in the browser tab. Leave empty to use the site title and tagline.">
-          <Input value={tabTitle} onChange={e => setTabTitle(e.target.value)} placeholder={defaultTabTitle({ name: name || DEFAULT_NAME, title })} maxLength={80} className={rowControl} />
-        </SettingRow>
-        <SettingRow inline label="Icon" description="Beside the title, in the browser tab and on a phone's home screen.">
+        <SettingRow inline label="Icon" description="Beside the name, in the browser tab and on a phone's home screen.">
           <div className="flex items-center gap-2">
-            <BrandMark icon={icon} name={name || DEFAULT_NAME} primaryColor={primaryColor} />
+            <BrandMark icon={icon} primaryColor={primaryColor} />
             <Button variant="outline" size="sm" onClick={() => setPicking(true)}>Change</Button>
           </div>
         </SettingRow>
       </div>
       {picking && <IconPickerDialog value={icon} onSelect={setIcon} onClose={() => setPicking(false)} />}
       <div className={formFooter}>
-        <Button onClick={handleSave} disabled={!dirty || !name.trim()} loading={saving}>
+        <Button onClick={handleSave} disabled={!dirty} loading={saving}>
           Save
         </Button>
       </div>
