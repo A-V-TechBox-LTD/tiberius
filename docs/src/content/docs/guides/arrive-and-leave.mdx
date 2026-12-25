@@ -1,0 +1,21 @@
+---
+title: Arrive and leave
+description: Start flows when you come home or go out.
+tableOfContents: false
+---
+import { Steps } from '@astrojs/starlight/components';
+
+While Tiberius is open on your phone, it uses the phone's location by itself. An iPhone's own Shortcuts app does it the rest of the time.
+
+<Steps>
+
+1. Add your places in **Location → Zones**.
+2. Open **Location → People → My phone** and choose the zone.
+3. On the iPhone, open **Shortcuts → Automation → New → Arrive**. Choose the place and **Run Immediately**.
+4. Add the action **Get Contents of URL** and paste the **Arrive link**.
+5. Do the same with **Leave** and the **Leave link**.
+6. In a flow, use the card **Someone arrives or leaves**.
+
+</Steps>
+
+The phone must reach Tiberius from outside your home. The links stay the same after a new installation with the same address, encryption key, username and zone name.

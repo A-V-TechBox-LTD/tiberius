@@ -1,0 +1,47 @@
+---
+title: Integrations
+description: Everything Tiberius connects to.
+tableOfContents: false
+---
+import { Tabs, TabItem, Aside, CardGrid, LinkCard } from '@astrojs/starlight/components';
+import Shot from '../../../components/Shot.astro';
+
+Add an integration in Tiberius, or with settings in your two files. Each guide shows both.
+
+<Tabs>
+<TabItem label="Devices">
+<CardGrid>
+<LinkCard title="Shelly" href="./shelly/" description="Relays, plugs, dimmers, blinds, sensors" />
+<LinkCard title="Tuya" href="./tuya/" description="Everything in the Smart Life app" />
+<LinkCard title="Broadlink" href="./broadlink/" description="Plugs, BG Electrical outlets, remotes" />
+<LinkCard title="Roborock" href="./roborock/" description="Vacuums and their map" />
+<LinkCard title="Matter" href="./matter/" description="Any brand, Thread too" />
+<LinkCard title="MQTT" href="./mqtt/" description="Zigbee2MQTT, ESPHome and more" />
+</CardGrid>
+</TabItem>
+<TabItem label="Cameras and network">
+<CardGrid>
+<LinkCard title="Reolink" href="./reolink/" description="Cameras, doorbells, recorders" />
+<LinkCard title="Frigate" href="./frigate/" description="Your Frigate server's cameras" />
+<LinkCard title="Camera" href="./camera/" description="Any camera with an RTSP address" />
+<LinkCard title="UniFi" href="./unifi/" description="Internet, Wi-Fi, switches, phones" />
+</CardGrid>
+</TabItem>
+<TabItem label="Music and weather">
+<CardGrid>
+<LinkCard title="HomePod" href="./homepod/" description="What plays, controls and sounds" />
+<LinkCard title="Spotify" href="./spotify/" description="Search, play, choose the speaker" />
+<LinkCard title="Weather" href="./weather/" description="Forecast, rain, sunrise, sunset" />
+</CardGrid>
+</TabItem>
+<TabItem label="AI">
+<CardGrid>
+<LinkCard title="Anthropic" href="./anthropic/" description="Ask Claude to build things" />
+<LinkCard title="OpenAI" href="./openai/" description="Ask ChatGPT to build things" />
+</CardGrid>
+</TabItem>
+</Tabs>
+
+<Shot name="add-integration" alt="The Add Integration window with a tile for each integration" />
+
+<Aside type="tip">Give every device that is reached by its IP address a fixed one in your router.</Aside>

@@ -1,0 +1,11 @@
+---
+import { TabItem, Tabs } from '@astrojs/starlight/components';
+import features from '../data/features.json';
+---
+<Tabs>
+	{features.map(f => (
+		<TabItem label={f.title}>
+			<dl class="features not-content">{f.items.map(i => <div><dt>{i.name}</dt>{' '}<dd>{i.text}</dd></div>)}</dl>
+		</TabItem>
+	))}
+</Tabs>

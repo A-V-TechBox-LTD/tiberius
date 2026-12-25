@@ -1,0 +1,15 @@
+---
+title: HTTPS address
+description: Open Tiberius from outside, with a certificate.
+tableOfContents: false
+---
+
+Notifications, a phone's location, Spotify sign-in and Microsoft sign-in only work on an address that starts with `https://`.
+
+Put a reverse proxy or a tunnel with a certificate in front of port 8028. It must pass on these headers:
+
+| Header | Why |
+|:--|:--|
+| `Host` | Tiberius knows its own address |
+| `X-Forwarded-Proto` | It knows the address is HTTPS |
+| `X-Forwarded-For` | It knows who is on your network and who is outside |

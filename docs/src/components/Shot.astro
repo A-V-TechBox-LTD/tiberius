@@ -1,0 +1,10 @@
+---
+// A picture of Tiberius, light or dark like the page
+import { Image } from 'astro:assets';
+interface Props { name: string; alt: string }
+const { name, alt } = Astro.props;
+const all = import.meta.glob<{ default: ImageMetadata }>('../assets/*.webp', { eager: true });
+const of = (theme: string) => all[`../assets/${name}-${theme}.webp`].default;
+---
+<Image class="shot light:sl-hidden" src={of('dark')} alt={alt} loading="lazy" />
+<Image class="shot dark:sl-hidden" src={of('light')} alt={alt} loading="lazy" />

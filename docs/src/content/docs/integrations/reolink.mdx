@@ -1,0 +1,50 @@
+---
+title: Reolink
+description: Cameras, doorbells and recorders.
+---
+import { Steps, Tabs, TabItem } from '@astrojs/starlight/components';
+import Settings from '../../../components/Settings.astro';
+import Example from '../../../components/Example.astro';
+
+Live video, lights, siren, alerts, pan and tilt. A recorder (NVR) brings all its cameras.
+
+## Turn on web access
+
+<Steps>
+
+1. In the Reolink app, open the camera's settings (the gear).
+2. Go to **More Features → Advanced Network Settings → Server Settings**. In older versions of the app it is under **Network → Advanced**.
+3. Turn on **HTTPS** and keep its port as it is.
+4. Give the camera a fixed IP address in your router.
+
+</Steps>
+
+Battery cameras don't have this, so they can't be added on their own.
+
+## Add it
+
+<Tabs syncKey="way">
+<TabItem label="With settings">
+
+<Settings of="reolink" />
+
+<Example of="reolink" />
+
+Then run `docker compose up -d`.
+
+</TabItem>
+<TabItem label="In Tiberius">
+
+<Steps>
+
+1. Open **Management → Integrations** and press **Add Integration**.
+2. Choose **Reolink**.
+3. Enter the camera's IP address, username and password.
+
+</Steps>
+
+</TabItem>
+</Tabs>
+
+
+<p class="checked">Checked December 2026: <a href="https://support.reolink.com/articles/900000621783-How-to-Configure-Reolink-Ports-Settings/">Reolink port settings</a></p>

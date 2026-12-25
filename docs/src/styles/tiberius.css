@@ -1,0 +1,40 @@
+:root {
+	--sl-content-width: 64rem;
+	--sl-text-h1: var(--sl-text-3xl);
+	--sl-text-h2: var(--sl-text-2xl);
+	--sl-color-accent-low: #1f2050;
+	--sl-color-accent: #6b6ef9;
+	--sl-color-accent-high: #c6c8ff;
+}
+:root[data-theme='light'] {
+	--sl-color-accent-low: #e4e5ff;
+	--sl-color-accent: #5053d6;
+	--sl-color-accent-high: #2a2c80;
+}
+.shot { width: 100%; height: auto; border-radius: 0.75rem; border: 1px solid var(--sl-color-gray-5); }
+
+.settings { margin-top: 1rem; border: 1px solid var(--sl-color-gray-5); border-radius: 0.75rem; overflow: hidden; font-size: var(--sl-text-sm); line-height: 1.5; }
+.settings .head, .settings .row { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 5fr) minmax(0, 6fr); gap: 0.25rem 1rem; padding: 0.6rem 1rem; }
+.settings .head { font-weight: 600; color: var(--sl-color-white); background: var(--sl-color-gray-6); }
+.settings .row { border-top: 1px solid var(--sl-color-gray-5); }
+.settings code { font-family: var(--__sl-font-mono); font-size: 0.8125rem; }
+.settings .row > code { color: var(--sl-color-white); font-weight: 600; }
+.settings .enter code { padding: 0.1rem 0.35rem; border-radius: 0.25rem; background: var(--sl-color-gray-6); overflow-wrap: anywhere; }
+.settings-title { margin: 1.5rem 0 0; font-weight: 600; }
+@media (max-width: 40rem) {
+	.settings .head { display: none; }
+	.settings .row { grid-template-columns: minmax(0, 1fr); }
+	.settings .row:nth-child(2) { border-top: 0; }
+}
+
+.features { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); gap: 0.75rem; margin: 1rem 0 0; }
+.features div { border: 1px solid var(--sl-color-gray-5); border-radius: 0.75rem; padding: 0.75rem 1rem; }
+.features dt { font-weight: 600; color: var(--sl-color-white); }
+.features dd { margin: 0.15rem 0 0; font-size: var(--sl-text-sm); line-height: 1.5; }
+
+.site-title { gap: 0.5rem; }
+.content-panel { padding-block: 1rem; }
+
+/* Tabs wrap to a second line instead of scrolling sideways */
+starlight-tabs [role='tablist'] { flex-wrap: wrap; }
+.checked { font-size: var(--sl-text-xs); color: var(--sl-color-gray-3); }

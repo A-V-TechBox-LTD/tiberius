@@ -1,0 +1,29 @@
+---
+title: Update and move
+description: Update Tiberius, or move it to another server.
+---
+import { Steps } from '@astrojs/starlight/components';
+
+## Update
+
+```bash
+docker compose pull tiberius && docker compose up -d --no-deps tiberius
+```
+
+## After changing a setting
+
+```bash
+docker compose up -d
+```
+
+## Move to another installation
+
+<Steps>
+
+1. Open **Configuration → Settings → Backup** and press **Export**.
+2. On the new installation, add the same integrations first.
+3. Open the same page there, choose **Import** and pick the file.
+
+</Steps>
+
+The file has your dashboards, flows, scenes, areas and zones. It has no passwords or tokens.

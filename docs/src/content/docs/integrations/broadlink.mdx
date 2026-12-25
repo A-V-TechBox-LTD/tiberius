@@ -1,0 +1,56 @@
+---
+title: Broadlink
+description: Smart plugs, BG Electrical outlets and infrared remotes.
+---
+import { Steps, Tabs, TabItem } from '@astrojs/starlight/components';
+import Settings from '../../../components/Settings.astro';
+import Example from '../../../components/Example.astro';
+
+Controlled on your own network. RM remotes learn the buttons of your infrared remotes.
+
+## Prepare the device
+
+<Steps>
+
+1. Set it up in the Broadlink app.
+2. In the app, open the device, then its **…** menu, and turn **Lock device** off. A locked device refuses Tiberius.
+3. Find its IP address in your router and give it a fixed one.
+
+</Steps>
+
+## Add it
+
+<Tabs syncKey="way">
+<TabItem label="With settings">
+
+<Settings of="broadlink" />
+
+<Example of="broadlink" />
+
+Then run `docker compose up -d`.
+
+</TabItem>
+<TabItem label="In Tiberius">
+
+<Steps>
+
+1. Open **Management → Integrations** and press **Add Integration**.
+2. Choose **Broadlink**.
+3. Paste the IP addresses, one per line.
+
+</Steps>
+
+</TabItem>
+</Tabs>
+
+## Teach a remote a button
+
+<Steps>
+
+1. Open the remote in **Management → Devices**.
+2. Name the button and press **Learn**.
+3. Aim the original remote at the Broadlink and press the button.
+
+</Steps>
+
+<p class="checked">Broadlink has no official guide for this. The Lock device step comes from independent projects such as <a href="https://broadlink.kiwicam.nz/">Homebridge Broadlink RM</a>. Checked December 2026.</p>

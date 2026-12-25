@@ -1,0 +1,18 @@
+---
+// Settings of one or more groups: name, what it does, what to enter. Three columns, stacked on a phone
+import settings from '../data/settings.json';
+import type { Group } from '../data/files';
+interface Props { of: Group | Group[] }
+const groups = [Astro.props.of].flat();
+const html = (t: string) => t.replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+---
+<div class="settings not-content" role="table">
+	<div class="head" role="row"><span role="columnheader">Setting</span><span role="columnheader">What it does</span><span role="columnheader">What to enter</span></div>
+	{groups.flatMap(g => settings[g].rows).map(r => (
+		<div class="row" role="row">
+			<code role="cell" set:html={r.name.replace(/_/g, '_<wbr>')} />{' '}
+			<span role="cell">{r.what}</span>{' '}
+			<span role="cell" class="enter" set:html={html(r.enter)} />{' '}
+		</div>
+	))}
+</div>

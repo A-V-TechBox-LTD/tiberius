@@ -1,0 +1,21 @@
+---
+import settings from '../data/settings.json';
+import Settings from './Settings.astro';
+import type { Group } from '../data/files';
+import { TabItem, Tabs } from '@astrojs/starlight/components';
+const sets: [string, Group[]][] = [
+	['General', ['basics', 'db', 'home']],
+	['Email and sign-in', ['smtp', 'm365']],
+	['Devices', ['shelly', 'tuya', 'broadlink', 'matter', 'mqtt']],
+	['Cameras and network', ['reolink', 'frigate', 'camera', 'unifi']],
+	['Music and weather', ['homepod', 'spotify', 'weather']],
+	['AI', ['anthropic', 'openai']],
+];
+---
+<Tabs>
+	{sets.map(([label, groups]) => (
+		<TabItem label={label}>
+			{groups.map(g => <><p class="settings-title"><a href={`../../${settings[g].page}/`}>{settings[g].title}</a></p><Settings of={g} /></>)}
+		</TabItem>
+	))}
+</Tabs>

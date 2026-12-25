@@ -1,0 +1,121 @@
+name: Build and Push
+run-name: Build and Push
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "README.md"
+  workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  packages: write
+
+# One job on one runner: Next.js is built once, and the Dockerfile (no RUN in its final stage) packages that
+# output for amd64 and arm64 without emulation. No Docker layer cache: every layer is a plain COPY, and
+# exporting a cache would cost more than it saves.
+jobs:
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set image name, version and dependency hash
+        id: vars
+        run: |
+          echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+          echo "VERSION=$(jq -r .version version.json)" >> "$GITHUB_ENV"
+          # The lockfile without its version fields, which change on every push
+          echo "deps=$(jq -c 'del(.version, .packages[""].version)' package-lock.json | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
+
+      # node_modules itself: a hit skips npm install
+      - name: Cache node_modules
+        id: modules
+        uses: actions/cache@v4
+        with:
+          path: node_modules
+          key: modules-${{ runner.os }}-${{ steps.vars.outputs.deps }}
+
+      - name: Install dependencies
+        if: steps.modules.outputs.cache-hit != 'true'
+        run: npm install --no-audit --no-fund
+
+      - name: Cache Next.js build
+        uses: actions/cache@v4
+        with:
+          path: .next/cache
+          key: nextjs-${{ steps.vars.outputs.deps }}-${{ github.sha }}
+          restore-keys: |
+            nextjs-${{ steps.vars.outputs.deps }}-
+            nextjs-
+
+      - name: Build
+        run: npm run build
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Login to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.repository_owner }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # The logs are public: without these two, the action prints the push event (with the pusher's email) and
+      # uploads a build record
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        env:
+          BUILDX_METADATA_PROVENANCE: disabled
+          DOCKER_BUILD_SUMMARY: false
+          DOCKER_BUILD_RECORD_UPLOAD: false
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          provenance: false
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:latest
+            ${{ env.IMAGE }}:v${{ env.VERSION }}
+
+  # The documentation site (docs/), on GitHub Pages. In the same run, so a push still gives two runs
+  docs:
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: docs/package-lock.json
+
+      - name: Build
+        working-directory: docs
+        env:
+          DOCS_SITE: https://${{ github.repository_owner }}.github.io
+          DOCS_BASE: /${{ github.event.repository.name }}/
+        run: npm ci --no-audit --no-fund && npx astro build
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: docs/dist
+          retention-days: 1
+
+      - name: Publish
+        id: deploy
+        uses: actions/deploy-pages@v5

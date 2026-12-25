@@ -1,0 +1,49 @@
+---
+title: Camera
+description: Any camera with an RTSP address.
+---
+import { Steps, Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import Settings from '../../../components/Settings.astro';
+import Example from '../../../components/Example.astro';
+
+Live video straight from the camera, without a camera server.
+
+## Find the RTSP address
+
+<Steps>
+
+1. In the camera's app or web page, turn on **RTSP**. It is sometimes under **ONVIF**.
+2. Look up the address for your model in its manual. It looks like `rtsp://192.0.2.21:554/stream1`.
+3. Test it in [VLC](https://www.videolan.org/vlc/): **Media → Open Network Stream**.
+
+</Steps>
+
+## Add it
+
+<Tabs syncKey="way">
+<TabItem label="With settings">
+
+<Settings of="camera" />
+
+<Example of="camera" />
+
+Then run `docker compose up -d`.
+
+</TabItem>
+<TabItem label="In Tiberius">
+
+<Steps>
+
+1. Open **Management → Integrations** and press **Add Integration**.
+2. Choose **Camera**.
+3. Enter a name, the RTSP address and the camera's login.
+4. For more cameras, press **Add Camera** on the Camera page.
+
+</Steps>
+
+</TabItem>
+</Tabs>
+
+For more cameras, go on with `TIBERIUS_CAMERA_2_NAME`, `TIBERIUS_CAMERA_2_URL` and so on.
+
+<Aside>Over plain `http`, a browser shows 2 of these videos at once on a dashboard, and 4 on a wall screen. Over [HTTPS](../../guides/https/) there is no limit.</Aside>

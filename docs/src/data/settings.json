@@ -1,0 +1,591 @@
+{
+  "basics": {
+    "title": "Basics",
+    "page": "setup/settings",
+    "rows": [
+      {
+        "name": "TZ",
+        "what": "Timezone of every date and time.",
+        "enter": "A timezone name, such as `Europe/London`."
+      },
+      {
+        "name": "TIBERIUS_ENCRYPTION_KEY",
+        "what": "Locks the saved passwords and tokens.",
+        "enter": "The output of `openssl rand -hex 32`. Keep it: with another key, saved passwords must be entered again."
+      },
+      {
+        "name": "TIBERIUS_ADMIN_USERNAME",
+        "what": "The first administrator.",
+        "enter": "Your choice."
+      },
+      {
+        "name": "TIBERIUS_ADMIN_PASSWORD",
+        "what": "Their password. Used once, to create the account.",
+        "enter": "Your choice."
+      },
+      {
+        "name": "TIBERIUS_USER_USERNAME",
+        "what": "A first normal user.",
+        "enter": "Your choice. Optional."
+      },
+      {
+        "name": "TIBERIUS_USER_PASSWORD",
+        "what": "Their password. Used once, to create the account.",
+        "enter": "Your choice. Optional."
+      }
+    ]
+  },
+  "db": {
+    "title": "Database",
+    "page": "setup/settings",
+    "rows": [
+      {
+        "name": "TIBERIUS_DB_HOST",
+        "what": "Where your MySQL server is.",
+        "enter": "Its address. `127.0.0.1` if it runs on the same server."
+      },
+      {
+        "name": "TIBERIUS_DB_PORT",
+        "what": "Its port.",
+        "enter": "`3306`"
+      },
+      {
+        "name": "TIBERIUS_DB_USER",
+        "what": "Who signs in to it.",
+        "enter": "The database user."
+      },
+      {
+        "name": "TIBERIUS_DB_NAME",
+        "what": "Which database to use.",
+        "enter": "An empty database. Tiberius creates its tables."
+      },
+      {
+        "name": "TIBERIUS_DB_PASSWORD",
+        "what": "The user's password.",
+        "enter": "The database user's password."
+      }
+    ]
+  },
+  "home": {
+    "title": "Home",
+    "page": "setup/settings",
+    "rows": [
+      {
+        "name": "TIBERIUS_HOME_NAME",
+        "what": "What it is called.",
+        "enter": "`Home` if empty."
+      },
+      {
+        "name": "TIBERIUS_HOME_LATITUDE",
+        "what": "Where it is.",
+        "enter": "The first number you get by right-clicking your home in Google Maps."
+      },
+      {
+        "name": "TIBERIUS_HOME_LONGITUDE",
+        "what": "Where it is.",
+        "enter": "The second number."
+      },
+      {
+        "name": "TIBERIUS_HOME_RADIUS",
+        "what": "How near counts as home, in metres.",
+        "enter": "`100` if empty."
+      }
+    ]
+  },
+  "smtp": {
+    "title": "Email",
+    "page": "setup/email",
+    "rows": [
+      {
+        "name": "TIBERIUS_SMTP_SSL",
+        "what": "How the connection is encrypted.",
+        "enter": "`false` for port 587, `true` for port 465."
+      },
+      {
+        "name": "TIBERIUS_SMTP_HOST",
+        "what": "Your provider's mail server.",
+        "enter": "Such as `smtp.gmail.com`."
+      },
+      {
+        "name": "TIBERIUS_SMTP_PORT",
+        "what": "Its port.",
+        "enter": "`587` or `465`."
+      },
+      {
+        "name": "TIBERIUS_SMTP_USER",
+        "what": "The mailbox that sends.",
+        "enter": "Usually its email address."
+      },
+      {
+        "name": "TIBERIUS_SMTP_ENABLED",
+        "what": "Turns email on, and tests it at every start.",
+        "enter": "`true`"
+      },
+      {
+        "name": "TIBERIUS_SMTP_PASSWORD",
+        "what": "The mailbox's password.",
+        "enter": "For Gmail, an app password."
+      },
+      {
+        "name": "TIBERIUS_SMTP_FROM_NAME",
+        "what": "The sender's name.",
+        "enter": "`Tiberius`"
+      },
+      {
+        "name": "TIBERIUS_SMTP_FROM_EMAIL",
+        "what": "The sender's address.",
+        "enter": "Usually the mailbox's own address."
+      }
+    ]
+  },
+  "m365": {
+    "title": "Microsoft 365",
+    "page": "setup/microsoft-365",
+    "rows": [
+      {
+        "name": "TIBERIUS_M365_ENABLED",
+        "what": "Turns Microsoft sign-in on.",
+        "enter": "`true`"
+      },
+      {
+        "name": "TIBERIUS_M365_CLIENT_ID",
+        "what": "Which app at Microsoft.",
+        "enter": "**Application (client) ID**"
+      },
+      {
+        "name": "TIBERIUS_M365_TENANT_ID",
+        "what": "Which organization.",
+        "enter": "**Directory (tenant) ID**"
+      },
+      {
+        "name": "TIBERIUS_M365_EXPIRY_DATE",
+        "what": "When the client secret expires.",
+        "enter": "`dd-mm-yyyy`, such as `31-12-2027`."
+      },
+      {
+        "name": "TIBERIUS_M365_CLIENT_SECRET",
+        "what": "The app's password.",
+        "enter": "The secret's **Value**, not its Secret ID."
+      },
+      {
+        "name": "TIBERIUS_M365_REMINDER_DAYS",
+        "what": "How many days before that to start reminding.",
+        "enter": "`30` if empty."
+      },
+      {
+        "name": "TIBERIUS_M365_REMINDER_EMAIL",
+        "what": "Who is reminded. Needs email.",
+        "enter": "An email address."
+      }
+    ]
+  },
+  "shelly": {
+    "title": "Shelly",
+    "page": "integrations/shelly",
+    "rows": [
+      {
+        "name": "TIBERIUS_SHELLY_ENABLED",
+        "what": "Adds the integration when Tiberius starts.",
+        "enter": "`true`"
+      },
+      {
+        "name": "TIBERIUS_SHELLY_NAME",
+        "what": "What it is called in Tiberius.",
+        "enter": "Your choice. Optional."
+      },
+      {
+        "name": "TIBERIUS_SHELLY_HOST",
+        "what": "Which Shelly server has your account.",
+        "enter": "The server shown with the key."
+      },
+      {
+        "name": "TIBERIUS_SHELLY_AUTH_KEY",
+        "what": "Opens your account.",
+        "enter": "The cloud key."
+      }
+    ]
+  },
+  "tuya": {
+    "title": "Tuya",
+    "page": "integrations/tuya",
+    "rows": [
+      {
+        "name": "TIBERIUS_TUYA_ENABLED",
+        "what": "Adds the integration when Tiberius starts.",
+        "enter": "`true`"
+      },
+      {
+        "name": "TIBERIUS_TUYA_NAME",
+        "what": "What it is called in Tiberius.",
+        "enter": "Your choice. Optional."
+      },
+      {
+        "name": "TIBERIUS_TUYA_REGION",
+        "what": "The data center of your project.",
+        "enter": "`eu` Central Europe, `eu-w` Western Europe, `us` Western America, `us-e` Eastern America, `in` India, `sg` Singapore, `cn` China."
+      },
+      {
+        "name": "TIBERIUS_TUYA_ACCESS_ID",
+        "what": "Which project.",
+        "enter": "**Access ID / Client ID** on the project's Overview page."
+      },
+      {
+        "name": "TIBERIUS_TUYA_ACCESS_SECRET",
+        "what": "The project's password.",
+        "enter": "**Access Secret / Client Secret** on the same page."
+      }
+    ]
+  },
+  "broadlink": {
+    "title": "Broadlink",
+    "page": "integrations/broadlink",
+    "rows": [
+      {
+        "name": "TIBERIUS_BROADLINK_ENABLED",
+        "what": "Adds the integration when Tiberius starts.",
+        "enter": "`true`"
+      },
+      {
+        "name": "TIBERIUS_BROADLINK_NAME",
+        "what": "What it is called in Tiberius.",
+        "enter": "Your choice. Optional."
+      },
+      {
+        "name": "TIBERIUS_BROADLINK_HOSTS",
+        "what": "Where the devices are.",
+        "enter": "Their IP addresses, separated by commas. Up to 100."
+      }
+    ]
+  },
+  "matter": {
+    "title": "Matter",
+    "page": "integrations/matter",
+    "rows": [
+      {
+        "name": "TIBERIUS_MATTER_ENABLED",
+        "what": "Adds the integration when Tiberius starts.",
+        "enter": "`true`"
+      },
+      {
+        "name": "TIBERIUS_MATTER_NAME",
+        "what": "What it is called in Tiberius.",
+        "enter": "Your choice. Optional."
+      }
+    ]
+  },
+  "mqtt": {
+    "title": "MQTT",
+    "page": "integrations/mqtt",
+    "rows": [
+      {
+        "name": "TIBERIUS_MQTT_ENABLED",
+        "what": "Adds the integration when Tiberius starts.",
+        "enter": "`true`"
+      },
+      {
+        "name": "TIBERIUS_MQTT_NAME",
+        "what": "What it is called in Tiberius.",
+        "enter": "Your choice. Optional."
+      },
+      {
+        "name": "TIBERIUS_MQTT_HOST",
+        "what": "Where the broker is.",
+        "enter": "Its address and port, such as `192.0.2.50:1883`."
+      },
+      {
+        "name": "TIBERIUS_MQTT_TLS",
+        "what": "Encrypted connection.",
+        "enter": "`true` or `false`, as your broker is set up."
+      },
+      {
+        "name": "TIBERIUS_MQTT_USERNAME",
+        "what": "The broker's user.",
+        "enter": "Empty if it has no login."
+      },
+      {
+        "name": "TIBERIUS_MQTT_PASSWORD",
+        "what": "Their password.",
+        "enter": "Empty if it has no login."
+      },
+      {
+        "name": "TIBERIUS_MQTT_PREFIX",
+        "what": "Where devices announce themselves.",
+        "enter": "`homeassistant`, also if empty."
+      }
+    ]
+  },
+  "reolink": {
+    "title": "Reolink",
+    "page": "integrations/reolink",
+    "rows": [
+      {
+        "name": "TIBERIUS_REOLINK_ENABLED",
+        "what": "Adds the integration when Tiberius starts.",
+        "enter": "`true`"
+      },
+      {
+        "name": "TIBERIUS_REOLINK_NAME",
+        "what": "What it is called in Tiberius.",
+        "enter": "Your choice. Optional."
+      },
+      {
+        "name": "TIBERIUS_REOLINK_HOST",
+        "what": "Where the camera or recorder is.",
+        "enter": "Its IP address."
+      },
+      {
+        "name": "TIBERIUS_REOLINK_HTTPS",
+        "what": "How to connect.",
+        "enter": "`true` if you turned on HTTPS, `false` for HTTP."
+      },
+      {
+        "name": "TIBERIUS_REOLINK_USERNAME",
+        "what": "The camera's own user.",
+        "enter": "Usually `admin`. Not your Reolink account."
+      },
+      {
+        "name": "TIBERIUS_REOLINK_PASSWORD",
+        "what": "Their password.",
+        "enter": "The camera's password."
+      }
+    ]
+  },
+  "frigate": {
+    "title": "Frigate",
+    "page": "integrations/frigate",
+    "rows": [
+      {
+        "name": "TIBERIUS_FRIGATE_ENABLED",
+        "what": "Adds the integration when Tiberius starts.",
+        "enter": "`true`"
+      },
+      {
+        "name": "TIBERIUS_FRIGATE_NAME",
+        "what": "What it is called in Tiberius.",
+        "enter": "Your choice. Optional."
+      },
+      {
+        "name": "TIBERIUS_FRIGATE_HOST",
+        "what": "Where Frigate is.",
+        "enter": "Its address and port, such as `192.0.2.40:8971`."
+      },
+      {
+        "name": "TIBERIUS_FRIGATE_HTTPS",
+        "what": "How to connect.",
+        "enter": "`true` for port 8971, `false` for port 5000."
+      },
+      {
+        "name": "TIBERIUS_FRIGATE_USERNAME",
+        "what": "The Frigate user.",
+        "enter": "Empty for port 5000."
+      },
+      {
+        "name": "TIBERIUS_FRIGATE_PASSWORD",
+        "what": "Their password.",
+        "enter": "Empty for port 5000."
+      }
+    ]
+  },
+  "camera": {
+    "title": "Cameras",
+    "page": "integrations/camera",
+    "rows": [
+      {
+        "name": "TIBERIUS_CAMERAS_ENABLED",
+        "what": "Adds the cameras below.",
+        "enter": "`true`"
+      },
+      {
+        "name": "TIBERIUS_CAMERA_1_NAME",
+        "what": "What the camera is called.",
+        "enter": "Such as `Entrance`."
+      },
+      {
+        "name": "TIBERIUS_CAMERA_1_URL",
+        "what": "Its video stream.",
+        "enter": "The RTSP address."
+      },
+      {
+        "name": "TIBERIUS_CAMERA_1_USERNAME",
+        "what": "The camera's user.",
+        "enter": "Empty if it has none."
+      },
+      {
+        "name": "TIBERIUS_CAMERA_1_PASSWORD",
+        "what": "Their password.",
+        "enter": "Empty if it has none."
+      }
+    ]
+  },
+  "unifi": {
+    "title": "UniFi",
+    "page": "integrations/unifi",
+    "rows": [
+      {
+        "name": "TIBERIUS_UNIFI_ENABLED",
+        "what": "Adds the integration when Tiberius starts.",
+        "enter": "`true`"
+      },
+      {
+        "name": "TIBERIUS_UNIFI_NAME",
+        "what": "What it is called in Tiberius.",
+        "enter": "Your choice. Optional."
+      },
+      {
+        "name": "TIBERIUS_UNIFI_HOST",
+        "what": "Where the console is.",
+        "enter": "Its IP address, often your router's."
+      },
+      {
+        "name": "TIBERIUS_UNIFI_USERNAME",
+        "what": "The local admin you made.",
+        "enter": "Their username."
+      },
+      {
+        "name": "TIBERIUS_UNIFI_PASSWORD",
+        "what": "Their password.",
+        "enter": "Their password."
+      },
+      {
+        "name": "TIBERIUS_UNIFI_SITE",
+        "what": "Which site, if you have several.",
+        "enter": "`default`, also if empty."
+      }
+    ]
+  },
+  "homepod": {
+    "title": "HomePod",
+    "page": "integrations/homepod",
+    "rows": [
+      {
+        "name": "TIBERIUS_HOMEPOD_ENABLED",
+        "what": "Adds the integration when Tiberius starts.",
+        "enter": "`true`"
+      },
+      {
+        "name": "TIBERIUS_HOMEPOD_NAME",
+        "what": "What it is called in Tiberius.",
+        "enter": "Your choice. Optional."
+      },
+      {
+        "name": "TIBERIUS_HOMEPOD_DISCOVER",
+        "what": "Finds HomePods by itself.",
+        "enter": "`true`, also if empty."
+      },
+      {
+        "name": "TIBERIUS_HOMEPOD_HOSTS",
+        "what": "HomePods that aren't found.",
+        "enter": "Their IP addresses, separated by commas. Usually empty."
+      }
+    ]
+  },
+  "spotify": {
+    "title": "Spotify",
+    "page": "integrations/spotify",
+    "rows": [
+      {
+        "name": "TIBERIUS_SPOTIFY_ENABLED",
+        "what": "Adds the integration when Tiberius starts.",
+        "enter": "`true`"
+      },
+      {
+        "name": "TIBERIUS_SPOTIFY_NAME",
+        "what": "What it is called in Tiberius.",
+        "enter": "Your choice. Optional."
+      },
+      {
+        "name": "TIBERIUS_SPOTIFY_CLIENT_ID",
+        "what": "Which Spotify app to use.",
+        "enter": "The Client ID, 32 characters."
+      },
+      {
+        "name": "TIBERIUS_SPOTIFY_SOLOIST_KEY",
+        "what": "Plays Spotify on HomePods.",
+        "enter": "The Soloist key. Optional."
+      },
+      {
+        "name": "TIBERIUS_SPOTIFY_REMINDER_EMAIL",
+        "what": "Who is reminded before the sign-in ends. Needs email.",
+        "enter": "An email address. Optional."
+      },
+      {
+        "name": "TIBERIUS_SPOTIFY_REMINDER_DAYS",
+        "what": "How many days before.",
+        "enter": "`14` if empty."
+      }
+    ]
+  },
+  "weather": {
+    "title": "Weather",
+    "page": "integrations/weather",
+    "rows": [
+      {
+        "name": "TIBERIUS_WEATHER_ENABLED",
+        "what": "Adds the integration when Tiberius starts.",
+        "enter": "`true`"
+      },
+      {
+        "name": "TIBERIUS_WEATHER_NAME",
+        "what": "What it is called in Tiberius.",
+        "enter": "Your choice. Optional."
+      }
+    ]
+  },
+  "anthropic": {
+    "title": "Anthropic",
+    "page": "integrations/anthropic",
+    "rows": [
+      {
+        "name": "TIBERIUS_ANTHROPIC_ENABLED",
+        "what": "Adds the integration when Tiberius starts.",
+        "enter": "`true`"
+      },
+      {
+        "name": "TIBERIUS_ANTHROPIC_NAME",
+        "what": "What it is called in Tiberius.",
+        "enter": "Your choice. Optional."
+      },
+      {
+        "name": "TIBERIUS_ANTHROPIC_TOKEN",
+        "what": "Signs in without the browser.",
+        "enter": "The token from `claude setup-token`. Empty: you sign in in Tiberius."
+      },
+      {
+        "name": "TIBERIUS_ANTHROPIC_MODEL",
+        "what": "Which Claude answers.",
+        "enter": "Such as `opus` or `sonnet`. Easier to pick in Tiberius, which lists yours."
+      },
+      {
+        "name": "TIBERIUS_ANTHROPIC_EFFORT",
+        "what": "How long it thinks. More uses more of your plan.",
+        "enter": "`low`, `medium`, `high`, `xhigh` or `max`. Empty: the model's own default."
+      }
+    ]
+  },
+  "openai": {
+    "title": "OpenAI",
+    "page": "integrations/openai",
+    "rows": [
+      {
+        "name": "TIBERIUS_OPENAI_ENABLED",
+        "what": "Adds the integration when Tiberius starts.",
+        "enter": "`true`"
+      },
+      {
+        "name": "TIBERIUS_OPENAI_NAME",
+        "what": "What it is called in Tiberius.",
+        "enter": "Your choice. Optional."
+      },
+      {
+        "name": "TIBERIUS_OPENAI_MODEL",
+        "what": "Which model answers.",
+        "enter": "Leave it empty and pick one in Tiberius, which lists yours."
+      },
+      {
+        "name": "TIBERIUS_OPENAI_EFFORT",
+        "what": "How long it thinks. More uses more of your plan.",
+        "enter": "`low`, `medium`, `high` or `xhigh`. Empty: the model's own default."
+      }
+    ]
+  }
+}

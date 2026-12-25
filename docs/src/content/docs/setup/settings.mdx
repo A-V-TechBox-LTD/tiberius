@@ -1,0 +1,53 @@
+---
+title: General settings
+description: The settings Tiberius needs to start.
+---
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import Settings from '../../../components/Settings.astro';
+import Example from '../../../components/Example.astro';
+
+## Basics
+
+<Settings of="basics" />
+
+<Aside type="caution">
+The two accounts are created once. To change a password later, use **Admin Area → Security**.
+</Aside>
+
+## Database
+
+<Settings of="db" />
+
+## Home
+
+For the weather, sunrise and sunset. Used only while there is no Home on the map in **Location → Zones**. All optional.
+
+<Settings of="home" />
+
+<Example of={["basics", "db", "home"]} />
+
+## Rules
+
+<Tabs>
+<TabItem label="Integrations">
+
+- `ENABLED=true` adds an integration when Tiberius starts. Leave it out to skip it.
+- What you change or remove in Tiberius stays that way until you change the setting.
+- `false` doesn't remove an integration. Remove it in Tiberius.
+
+</TabItem>
+<TabItem label="A second one">
+
+Add a number: `TIBERIUS_REOLINK_2_ENABLED`, `TIBERIUS_REOLINK_2_HOST` and so on, in both files.
+
+It works for Shelly, Tuya, Reolink, Frigate, UniFi, MQTT and Spotify.
+
+</TabItem>
+<TabItem label="Writing values">
+
+- Every setting must be in both `.env` and `docker-compose.yml`.
+- Put a value with `$`, `#` or spaces in single quotes.
+- A wrong value is named in the log, on a line that starts with `[variables]`.
+
+</TabItem>
+</Tabs>

@@ -1,0 +1,49 @@
+---
+title: UniFi
+description: Internet, Wi-Fi, switches, and every phone and computer.
+---
+import { Steps, Tabs, TabItem } from '@astrojs/starlight/components';
+import Settings from '../../../components/Settings.astro';
+import Example from '../../../components/Example.astro';
+
+See your console's devices, turn Wi-Fi networks and switch ports on or off, and start a flow when a phone connects.
+
+## Make a local admin
+
+<Steps>
+
+1. Open the console by its **IP address** in a browser, not through unifi.ui.com.
+2. Open **Admins & Users** and choose **+ → Add Admin**.
+3. Tick **Restrict to local access only**, and choose a username and password.
+4. Give it full management of **Network**, and add it.
+
+</Steps>
+
+An account that asks for a second step when signing in can't be used.
+
+## Add it
+
+<Tabs syncKey="way">
+<TabItem label="With settings">
+
+<Settings of="unifi" />
+
+<Example of="unifi" />
+
+Then run `docker compose up -d`.
+
+</TabItem>
+<TabItem label="In Tiberius">
+
+<Steps>
+
+1. Open **Management → Integrations** and press **Add Integration**.
+2. Choose **UniFi**.
+3. Enter the console's IP address and the admin you made.
+
+</Steps>
+
+</TabItem>
+</Tabs>
+
+<p class="checked">Menu names differ a little between UniFi versions. Checked December 2026: <a href="https://help.ui.com/hc/en-us/articles/28692158912279-Adding-Admins-in-UniFi">Ubiquiti: adding admins</a> · <a href="https://www.home-assistant.io/integrations/unifiprotect/">Local user steps (Home Assistant)</a></p>

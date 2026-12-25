@@ -1,0 +1,59 @@
+name: Enforce Main Branch
+
+on:
+  push:
+    branches-ignore: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: enforce-main
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  enforce:
+    runs-on: ubuntu-latest
+    steps:
+      # ENFORCE_PAT (classic PAT: repo + workflow) lets the push to main carry
+      # workflow-file changes, and its push event starts Build and Push
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.ENFORCE_PAT }}
+
+      - name: Force push to main and clean up
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BRANCH: ${{ github.ref_name }}
+          SHA: ${{ github.sha }}
+        run: |
+          # A delayed or re-run event must never overwrite newer commits on main
+          TIP=$(git ls-remote origin "refs/heads/$BRANCH" | cut -f1)
+          if [ "$TIP" != "$SHA" ]; then
+            echo "::notice::Skipping stale run: $SHA is not the tip of $BRANCH (tip: ${TIP:-branch deleted})"
+            exit 0
+          fi
+          git fetch origin main
+          if git merge-base --is-ancestor "$SHA" origin/main; then
+            echo "::notice::Skipping: $SHA is already on main"
+            exit 0
+          fi
+          git push origin HEAD:main --force
+          curl -s -X PATCH \
+            -H "Authorization: Bearer $GITHUB_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            https://api.github.com/repos/${{ github.repository }} \
+            -d '{"default_branch":"main"}'
+          curl -s -X DELETE \
+            -H "Authorization: Bearer $GITHUB_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            https://api.github.com/repos/${{ github.repository }}/git/refs/heads/$BRANCH || true
+          for b in $(git branch -r | grep -v 'origin/main' | sed 's/origin\///'); do
+            curl -s -X DELETE \
+              -H "Authorization: Bearer $GITHUB_TOKEN" \
+              -H "Accept: application/vnd.github+json" \
+              https://api.github.com/repos/${{ github.repository }}/git/refs/heads/$b || true
+          done

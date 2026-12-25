@@ -1,0 +1,41 @@
+---
+title: Wall screens
+description: Put a dashboard on a tablet or a Shelly Wall Display.
+---
+import { Steps, Tabs, TabItem } from '@astrojs/starlight/components';
+import Shot from '../../../components/Shot.astro';
+
+<Shot name="wall-dashboard" alt="A dashboard on a wall screen" />
+
+<Tabs>
+<TabItem label="Tablet or browser">
+
+<Steps>
+
+1. Open **Management → Dashboards**.
+2. Press **Local** on the dashboard. This copies its link, such as `http://192.0.2.10:8028/kiosk/1`.
+3. Open the link on the screen.
+
+</Steps>
+
+</TabItem>
+<TabItem label="Shelly Wall Display">
+
+<Steps>
+
+1. Copy the dashboard's **Local** link.
+2. On the display, open **Settings → Network → Home Assistant → Add URL** and enter it.
+
+</Steps>
+
+This isn't confirmed on every model. To control the display's own screen from Tiberius, add [Shelly](../../integrations/shelly/).
+
+</TabItem>
+</Tabs>
+
+## Local or Public
+
+| Link | Works | Sign-in |
+|:--|:--|:--|
+| **Local** | On your own network | No |
+| **Public** | From anywhere | Yes |

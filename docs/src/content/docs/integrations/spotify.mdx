@@ -1,0 +1,68 @@
+---
+title: Spotify
+description: Search, play and choose the speaker.
+---
+import { Steps, Tabs, TabItem } from '@astrojs/starlight/components';
+import Settings from '../../../components/Settings.astro';
+import Example from '../../../components/Example.astro';
+
+You need Spotify Premium, Tiberius on an [HTTPS address](../../guides/https/), and a small "app" that you create at Spotify for free.
+
+## Create the app at Spotify
+
+<Steps>
+
+1. Open the [Spotify dashboard](https://developer.spotify.com/dashboard), sign in and press **Create app**.
+2. Enter any name and description.
+3. As **Redirect URI** enter `https://tiberius.example.com/api/management/spotify/callback`, with your own address. If it asks which API you use, tick **Web API**.
+4. Accept the terms and press **Save**.
+5. Copy the **Client ID**. You don't need the secret.
+
+</Steps>
+
+## Add it
+
+<Tabs syncKey="way">
+<TabItem label="With settings">
+
+<Settings of="spotify" />
+
+<Example of="spotify" />
+
+Then run `docker compose up -d`.
+
+</TabItem>
+<TabItem label="In Tiberius">
+
+<Steps>
+
+1. Open **Management → Integrations** and press **Add Integration**.
+2. Choose **Spotify**.
+3. Paste the **Client ID**.
+
+</Steps>
+
+</TabItem>
+</Tabs>
+
+## Sign in
+
+Open the Spotify integration in Tiberius, at the address you gave Spotify, and press **Sign In**. Spotify ends every sign-in after 180 days. Then press **Sign In Again**.
+
+## Play on HomePods
+
+<Steps>
+
+1. Add the [HomePod](../homepod/) integration.
+2. Open [Spotify's Soloist page](https://developer.spotify.com/dashboard/soloist) with your Premium account and generate a key.
+3. Put it in `TIBERIUS_SPOTIFY_SOLOIST_KEY`, or in **Edit** on the Spotify integration.
+4. In the Spotify app, choose the HomePod from the list of devices.
+
+</Steps>
+
+## Other people's accounts
+
+In the Spotify dashboard, open your app's **User Management** and add up to 5 people, each with the exact email of their Spotify account.
+
+
+<p class="checked">Checked December 2026: <a href="https://developer.spotify.com/documentation/web-api/concepts/apps">Apps</a> · <a href="https://developer.spotify.com/documentation/web-api/concepts/redirect_uri">Redirect URIs</a> · <a href="https://developer.spotify.com/documentation/web-api/concepts/user-management">User Management</a> · <a href="https://developer.spotify.com/documentation/soloist">Soloist</a></p>

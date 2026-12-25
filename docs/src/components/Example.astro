@@ -1,0 +1,11 @@
+---
+// The lines of .env and docker-compose.yml for some settings, a tab each
+import { Code, TabItem, Tabs } from '@astrojs/starlight/components';
+import { composeOf, envOf, type Group } from '../data/files';
+interface Props { of: Group | Group[] }
+const groups = [Astro.props.of].flat();
+---
+<Tabs syncKey="file">
+	<TabItem label=".env"><Code code={envOf(groups)} lang="ini" /></TabItem>
+	<TabItem label="docker-compose.yml"><Code code={composeOf(groups)} lang="yaml" /></TabItem>
+</Tabs>

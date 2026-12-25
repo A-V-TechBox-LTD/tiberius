@@ -1,0 +1,76 @@
+---
+title: Tuya and Smart Life
+description: Everything in your Smart Life or Tuya app.
+---
+import { Steps, Tabs, TabItem } from '@astrojs/starlight/components';
+import Settings from '../../../components/Settings.astro';
+import Example from '../../../components/Example.astro';
+
+Switches, outlets, lights, blinds, sensors, meters and cameras. You need a free project on Tuya's developer site.
+
+## Create the project
+
+<Steps>
+
+1. Sign up at [platform.tuya.com](https://platform.tuya.com).
+2. Open **Cloud → Project Management** and press **Create Cloud Project**.
+3. As **Development Method** choose **Smart Home**.
+4. As **Data Center** choose the one that has your app account. The Smart Life app shows your region under **Me → Setting → Account and Security → Region**.
+5. Authorize **IoT Core** and **Smart Home Basic Service**. If IoT Core isn't offered, press **Upgrade IoT Core Plan** and take the free trial. For camera video, add **IoT Video Live Stream**.
+
+</Steps>
+
+## Link your app
+
+<Steps>
+
+1. In the project, open **Devices → Link App Account → Add App Account**.
+2. Scan the QR code with the Smart Life or Tuya app, and confirm.
+3. Check that your devices are under **All Devices**.
+
+</Steps>
+
+## Add it
+
+<Tabs syncKey="way">
+<TabItem label="With settings">
+
+<Settings of="tuya" />
+
+<Example of="tuya" />
+
+Then run `docker compose up -d`.
+
+</TabItem>
+<TabItem label="In Tiberius">
+
+<Steps>
+
+1. Open **Management → Integrations** and press **Add Integration**.
+2. Choose **Tuya**.
+3. Choose the data center, and paste the **Access ID** and **Access Secret** from the project's **Overview** page.
+
+</Steps>
+
+</TabItem>
+</Tabs>
+
+After buying a new device, press **Search for Devices** on the Tuya page in Tiberius.
+
+## If something is wrong
+
+<Tabs>
+<TabItem label="No devices">
+
+The data center is probably not the one with your account. In Europe it can be Central or Western Europe: create the project in the other one.
+
+</TabItem>
+<TabItem label="It stopped after some months">
+
+The IoT Core trial ended. Open **Cloud → Cloud Services → IoT Core**, then your subscription, and press **Extend Trial Period**. It is free, for up to 6 months each time.
+
+</TabItem>
+</Tabs>
+
+
+<p class="checked">Checked December 2026: <a href="https://developer.tuya.com/en/docs/developer/apply-cloud-api-key?id=Kff30z8sv62ah">Get the key</a> · <a href="https://developer.tuya.com/en/docs/iot/Platform_Configuration_smarthome?id=Kamcgamwoevrx">Smart Home project</a> · <a href="https://developer.tuya.com/en/docs/iot/oem-app-data-center-distributed?id=Kafi0ku9l07qb">Data centers</a> · <a href="https://github.com/jasonacox/tinytuya/pull/737">Trial renewal (TinyTuya)</a></p>

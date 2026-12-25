@@ -1,0 +1,607 @@
+@import "tailwindcss";
+
+/*
+  Design tokens
+  - One neutral OKLCH scale; each token is defined once for light and dark with light-dark().
+  - Design themes (Apple, Windows, Linux, and the glass themes Liquid Glass, Spatial, Expressive) override surfaces, radii
+    and font, and restyle components through ui-* hooks.
+  - Brand colour comes from Settings at runtime (brandCssVars() in src/lib/webapp-shared.ts):
+    --color-primary (fills), --color-primary-foreground (text on fills),
+    --brand-light / --brand-dark (brand-coloured text, ≥ 4.5:1 on light / dark surfaces),
+    --accent-light / --accent-dark (accent lines, ≥ 3:1) → highlight, edge and ring.
+  - Contrast is audited with references/contrast-audit.mjs (WCAG AA ≥ 4.5:1 for text, every theme × light/dark).
+*/
+
+/* `dark:` follows the app's Light/Dark/System choice, not only the OS setting */
+@custom-variant dark {
+  &:where([data-theme="dark"], [data-theme="dark"] *, [data-glass-dark], [data-glass-dark] *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not([data-theme="light"]), :root:not([data-theme="light"]) *) {
+      @slot;
+    }
+  }
+}
+
+@theme {
+  --color-background:            light-dark(oklch(0.985 var(--tint-c) var(--tint-h)), oklch(0.17 var(--tint-c) var(--tint-h)));
+  --color-foreground:            light-dark(oklch(0.17 var(--tint-c) var(--tint-h)), oklch(0.95 var(--tint-c) var(--tint-h)));
+  --color-card:                  light-dark(oklch(1 0 0), oklch(0.205 var(--tint-c) var(--tint-h)));
+  --color-card-foreground:       var(--color-foreground);
+  --color-popover:               light-dark(oklch(1 0 0), oklch(0.225 var(--tint-c) var(--tint-h)));
+  --color-popover-foreground:    var(--color-foreground);
+  --color-sidebar:               light-dark(oklch(0.97 var(--tint-c) var(--tint-h)), oklch(0.15 var(--tint-c) var(--tint-h)));
+  --color-muted:                 light-dark(oklch(0.955 var(--tint-c) var(--tint-h)), oklch(0.255 var(--tint-c) var(--tint-h)));
+  --color-muted-foreground:      light-dark(oklch(0.43 var(--tint-c) var(--tint-h)), oklch(0.72 var(--tint-c) var(--tint-h)));
+  --color-secondary:             var(--color-muted);
+  --color-secondary-foreground:  light-dark(oklch(0.26 var(--tint-c) var(--tint-h)), oklch(0.88 var(--tint-c) var(--tint-h)));
+  --color-accent:                var(--color-muted);
+  --color-accent-foreground:     var(--color-secondary-foreground);
+  --color-border:                light-dark(oklch(0.92 var(--tint-c) var(--tint-h)), oklch(0.28 var(--tint-c) var(--tint-h)));
+  --color-input:                 light-dark(oklch(0.87 var(--tint-c) var(--tint-h)), oklch(0.34 var(--tint-c) var(--tint-h)));
+  --color-destructive:           light-dark(oklch(0.55 0.21 27), oklch(0.7 0.17 25));
+  --color-destructive-foreground: light-dark(oklch(1 0 0), oklch(0.17 0.02 25));
+  --color-success:               light-dark(oklch(0.5 0.12 155), oklch(0.78 0.14 155));
+  --color-warning:               light-dark(oklch(0.52 0.12 65), oklch(0.82 0.13 80));
+
+  /* Runtime brand (fallbacks match DEFAULT_PRIMARY_COLOR) */
+  --color-primary:               #73a3e2;
+  --color-primary-foreground:    #111113;
+  --color-brand:                 light-dark(var(--brand-light, #3966a1), var(--brand-dark, #73a3e2));
+  /* Runtime accent (fallbacks match DEFAULT_ACCENT_COLOR): lines ≥ 3:1 on every surface.
+     highlight = strong accent lines (buttons, active tab and nav, focus); edge = outline of cards, lists and dialogs */
+  --color-highlight:             light-dark(var(--accent-light, #ab7619), var(--accent-dark, #cb9540));
+  --color-edge:                  color-mix(in oklab, var(--color-highlight) 55%, var(--color-border));
+  --color-ring:                  var(--color-highlight);
+
+  --radius: 0.5rem;
+
+  --animate-fade-in: fade-in 0.25s ease-out backwards;   /* not `both`: a kept opacity stops the blur of what floats over the page */
+  --animate-overlay-in: fade-in-opacity 150ms ease-out;
+  --animate-overlay-out: fade-out 120ms ease-in forwards;
+  --animate-pop-in: pop-in 160ms cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-pop-out: pop-out 110ms ease-in forwards;
+}
+
+:root {
+  --tint-h: 70;
+  --tint-c: 0.004;
+  --font-ui: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  color-scheme: light dark;
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"]  { color-scheme: dark; }
+
+/* ── Design themes (list: src/lib/design-themes.ts) ─────────────────────────────────────────────────────────
+   Each restyles the app through the ui-* hook classes on shared components
+   (ui-sidebar, ui-main, ui-nav-item, ui-card, ui-list, ui-button, ui-btn-primary, ui-btn-outline, ui-input,
+   ui-tabs, ui-tab, ui-dialog, ui-page-title). Brand fills and accent lines stay the admin's colours.
+   Surfaces stay inside the range brandPalette() assumes (light L ≥ 0.93, dark L ≤ 0.31).
+   These rules are deliberately unlayered so they win over utilities. Re-run references/contrast-audit.mjs after edits. */
+
+/* ── The panels (from md): the sidebar, the AI chat and the page are one floating surface, ui-panel. A theme sets its
+   fill (--color-sidebar), --panel-line, --panel-r and --panel-shadow, never one of the panels alone. No backdrop-filter:
+   only the wallpaper is behind them, and it would keep what floats inside from blurring the cards. The page scrolls
+   inside its panel (ui-page); what is on it fades in, the panel itself stays. ── */
+@media (min-width: 48rem) {
+  .ui-panel {
+    height: 100%;
+    border: 0.0625rem solid var(--panel-line);
+    border-radius: var(--panel-r);
+    background: var(--color-sidebar);
+    box-shadow: var(--panel-shadow);
+  }
+  .ui-page { overflow: hidden auto; outline: none; }
+  .ui-page.animate-fade-in { animation: none; }
+  .ui-page > * { animation: var(--animate-fade-in); }
+}
+
+/* Shared: a disabled button looks disabled whatever the theme restyled */
+:root[data-design-theme] .ui-button:disabled { background: var(--color-muted); color: var(--color-muted-foreground); border-color: transparent; box-shadow: none; }
+
+@media (min-width: 48rem) {
+  :root[data-design-theme] .ui-page-title { font-size: 2rem; }
+}
+
+/* From above: from below, a page that fits would show a scrollbar while it moves */
+@keyframes fade-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes pop-in {
+  from { opacity: 0; scale: 0.96; }
+  to   { opacity: 1; scale: 1; }
+}
+@keyframes pop-out {
+  from { opacity: 1; scale: 1; }
+  to   { opacity: 0; scale: 0.96; }
+}
+@keyframes fade-out {
+  from { opacity: 1; }
+  to   { opacity: 0; }
+}
+@keyframes fade-in-opacity {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+/* Update screen's moving bar (UpdateOverlay; public/updating.html has its own copy) */
+@keyframes update-bar {
+  from { transform: translateX(-100%); }
+  to   { transform: translateX(250%); }
+}
+.update-bar { animation: update-bar 1.6s ease-in-out infinite; }
+/* Dashboard cards that show a value in motion (charts.tsx): they fill when they appear, then glide to each new value.
+   No end is given: it is the value the element has */
+@keyframes chart-in { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+.chart-in { overflow: hidden; animation: chart-in 1.4s cubic-bezier(0.33, 0, 0.2, 1); }
+@keyframes gauge-in { from { stroke-dasharray: 0 2; } }
+.gauge-in { animation: gauge-in 1s cubic-bezier(0.215, 0.61, 0.355, 1); transition: stroke-dasharray 1s cubic-bezier(0.215, 0.61, 0.355, 1), stroke 0.5s; }
+@keyframes blind-in { from { height: 0; } }
+.blind-in { animation: blind-in 1s cubic-bezier(0.215, 0.61, 0.355, 1); transition: height 1s cubic-bezier(0.215, 0.61, 0.355, 1); }
+/* Spinner (components/ui/spinner.tsx) */
+@keyframes spinner-rotate { to { transform: rotate(360deg); } }
+.spinner { animation: spinner-rotate 0.75s linear infinite; transform-origin: center; will-change: transform; }
+@media (prefers-reduced-motion: reduce) {
+  .spinner { animation-duration: 1.6s; }
+  .update-bar { animation-duration: 3s; }
+}
+
+/* ── Phone (below md): the native iPhone look and feel, after iOS 26 Liquid Glass ─────────────────────────────────────
+   Shell (MobileShell): a title bar, clear at the top and glass once content scrolls under it, and a floating glass tab
+   bar above the home indicator that shrinks to the current tab while scrolling down. Content follows the iOS system
+   look whatever the design theme: grouped background, borderless rounded groups with hairline separators, SF type at a
+   17 px body size, 44 pt controls, capsule buttons, iOS switches and segmented controls, bottom sheets, swipe actions.
+   Glass falls back to a solid surface for Reduce Transparency and Increase Contrast. */
+.glass {
+  background: light-dark(oklch(1 0 0 / 0.66), oklch(0.27 0.006 275 / 0.62));
+  -webkit-backdrop-filter: blur(1.25rem) saturate(1.8);
+  backdrop-filter: blur(1.25rem) saturate(1.8);
+  border: 0.0625rem solid light-dark(oklch(1 0 0 / 0.75), oklch(1 0 0 / 0.1));
+  box-shadow: 0 0.5rem 2rem -0.5rem oklch(0 0 0 / 0.22), 0 0 0 0.03125rem oklch(0 0 0 / 0.08), inset 0 0.0625rem 0 light-dark(oklch(1 0 0 / 0.6), oklch(1 0 0 / 0.08));
+}
+.mobile-bar {
+  position: fixed; inset: 0 0 auto; z-index: 40;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+  transition: background-color 0.2s, box-shadow 0.2s;
+}
+.mobile-bar[data-scrolled] {
+  background: light-dark(oklch(0.99 0.002 275 / 0.72), oklch(0.2 0.006 275 / 0.72));
+  -webkit-backdrop-filter: blur(1.25rem) saturate(1.8);
+  backdrop-filter: blur(1.25rem) saturate(1.8);
+  box-shadow: 0 0.03125rem 0 light-dark(oklch(0 0 0 / 0.15), oklch(1 0 0 / 0.12));
+}
+/* Pull to refresh (home-screen app): the spinner under the bar */
+.pull-indicator { position: absolute; left: 50%; top: 100%; translate: -50% 0.75rem; transition: opacity 0.15s; }
+.tab-bar {
+  position: fixed; z-index: 40; display: flex;
+  left: max(1rem, env(safe-area-inset-left)); right: max(1rem, env(safe-area-inset-right));
+  bottom: max(0.75rem, calc(env(safe-area-inset-bottom) - 0.5rem));
+  pointer-events: none;
+}
+.tab-bar > * { pointer-events: auto; }
+.tab-bar-tabs {
+  display: flex; flex: 1 1 0; min-width: 3rem; height: 3.875rem; padding: 0.25rem; border-radius: 9999px;
+  transition: flex-grow 0.35s cubic-bezier(0.32, 0.72, 0, 1), height 0.35s cubic-bezier(0.32, 0.72, 0, 1);
+}
+.tab-bar-item {
+  display: flex; flex: 1 1 0; min-width: 0; flex-direction: column; align-items: center; justify-content: center; gap: 0.125rem;
+  border-radius: 9999px;
+  transition: flex-grow 0.35s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.2s, background-color 0.2s;
+}
+.tab-bar-item[aria-current] { background: light-dark(oklch(0 0 0 / 0.06), oklch(1 0 0 / 0.1)); }
+.tab-bar-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.625rem; font-weight: 600; letter-spacing: 0.01em; }
+.tab-bar[data-minimized] .tab-bar-tabs { flex-grow: 0; height: 3rem; }
+.tab-bar[data-minimized] .tab-bar-item:not([aria-current]) { flex-grow: 0; overflow: hidden; opacity: 0; pointer-events: none; }
+.tab-bar[data-minimized] .tab-bar-item[aria-current] { background: transparent; }
+.tab-bar[data-minimized] .tab-bar-label { display: none; }
+/* Press feedback, as a native control dims and shrinks under the finger */
+/* Inset grouped lists (inset-list.tsx): the hairline between rows starts at the row's text, past its icon, as on iOS */
+.inset-list > * + * .inset-row-body { border-top: 0.0625rem solid var(--color-border); }
+.press { transition: scale 0.15s, opacity 0.15s; }
+.press:active { scale: 0.94; opacity: 0.7; }
+/* Swipe actions (SwipeRow): the buttons behind a row, revealed by swiping it left */
+.swipe-actions { position: absolute; inset: 0 0 0 auto; display: flex; }
+.swipe-actions > button { display: flex; width: 4.5rem; flex-direction: column; align-items: center; justify-content: center; gap: 0.25rem; font-size: 0.75rem; font-weight: 600; color: white; }
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .glass, .mobile-bar[data-scrolled] { background: var(--color-popover); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .glass { border-color: var(--color-border); }
+}
+@media (min-width: 48rem) {
+  .mobile-bar, .tab-bar, .sheet-grabber { display: none; }
+}
+@keyframes sheet-in  { from { translate: 0 105%; } to { translate: none; } }
+@keyframes sheet-out { from { translate: none; } to { translate: 0 105%; } }
+@keyframes push-in   { from { translate: 30% 0; opacity: 0; } to { translate: none; opacity: 1; } }
+@keyframes pop-back  { from { translate: -30% 0; opacity: 0; } to { translate: none; opacity: 1; } }
+@media (max-width: 47.99rem) {
+  /* iOS system colours (grouped background, secondary grouped surfaces, fills, separators) and type: SF, 17 px body.
+     Same specificity as the design themes, declared later, so the phone look wins in every theme. */
+  :root[data-design-theme] {
+    --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", var(--font-inter), system-ui, sans-serif;
+    --color-background: light-dark(oklch(0.966 0.004 286), oklch(0 0 0));
+    --color-card:       light-dark(oklch(1 0 0), oklch(0.218 0.003 286));
+    --color-popover:    light-dark(oklch(1 0 0), oklch(0.255 0.004 286));
+    --color-muted:      light-dark(oklch(0.94 0.004 286), oklch(0.29 0.004 286));
+    --color-border:     light-dark(oklch(0.87 0.004 286), oklch(0.33 0.004 286));
+    --color-input:      light-dark(oklch(0.87 0.004 286), oklch(0.36 0.004 286));
+    font-size: 106.25%;
+    -webkit-text-size-adjust: 100%;
+    touch-action: manipulation;
+  }
+  :root[data-design-theme] body { background-image: none; -webkit-tap-highlight-color: transparent; }
+  .brand-rule { display: none; }
+  /* Chrome and controls don't select text or open the long-press callout */
+  .mobile-bar, .tab-bar, .ui-button, .ui-tab, .swipe-actions, .sheet-grabber { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+
+  /* Room for the title bar and the tab bar; the large title sits right under the bar, as on iOS */
+  .ui-main {
+    padding-top: calc(env(safe-area-inset-top) + 2.75rem);
+    padding-bottom: calc(max(0.75rem, env(safe-area-inset-bottom) - 0.5rem) + 4.875rem);
+    padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right);
+  }
+  :root[data-design-theme] .ui-page-title { font-size: 2.125rem; font-weight: 700; letter-spacing: -0.01em; line-height: 1.2; }
+
+  /* Page transitions: deeper pages slide in from the right, going back slides in from the left, tabs switch instantly */
+  :root[data-nav="push"] main .animate-fade-in { animation: push-in 0.4s cubic-bezier(0.32, 0.72, 0, 1) backwards; }
+  :root[data-nav="pop"] main .animate-fade-in  { animation: pop-back 0.4s cubic-bezier(0.32, 0.72, 0, 1) backwards; }
+  :root[data-nav="tab"] main .animate-fade-in  { animation: none; }
+
+  /* Inset grouped lists: borderless rounded groups, hairline separators, press highlight */
+  :root[data-design-theme] :is(.ui-card, .ui-list) { border-color: transparent; box-shadow: none; border-radius: 1.25rem; overflow: hidden; }
+  :root[data-design-theme] .ui-list { display: block; background: var(--color-card); }
+  :root[data-design-theme] .ui-list > * { border-radius: 0; box-shadow: none; border-width: 0; background: transparent; }
+  :root[data-design-theme] .ui-list > * + * { border-top: 0.0625rem solid var(--color-border); }
+  :root[data-design-theme] a.ui-card:hover { translate: none; }
+
+  /* Controls: 44 pt touch targets, capsule buttons without outlines, filled fields */
+  :root[data-design-theme] .ui-button { border-radius: 9999px; }
+  :root[data-design-theme] .ui-btn-primary { border-color: transparent; box-shadow: none; }
+  :root[data-design-theme] .ui-btn-outline { border-color: transparent; box-shadow: none; background: var(--color-muted); }
+  .ui-button:active:not(:disabled) { opacity: 0.7; }
+  :root[data-design-theme] .ui-input {
+    min-height: 2.75rem; border-radius: 0.75rem; border-color: transparent; box-shadow: none;
+    background: var(--color-muted); font-size: 1rem;
+  }
+  :root[data-design-theme] :is(input, button).ui-input { height: 2.75rem; }
+  :root[data-design-theme] .ui-input:focus-visible { background: var(--color-muted); border-color: var(--color-ring); box-shadow: none; }
+
+  /* Segmented controls (Tabs, Segmented): a grey capsule track with a raised white thumb, equal segments */
+  :root[data-design-theme] .ui-tabs {
+    display: flex; width: 100%; height: auto; gap: 0; padding: 0.125rem; border: 0; border-radius: 9999px;
+    background: light-dark(oklch(0.92 0.004 286), oklch(0.29 0.004 286));
+  }
+  :root[data-design-theme] .ui-tab {
+    flex: 1 1 0; min-height: 2rem; border-radius: 9999px; font-weight: 500;
+    color: var(--color-foreground); box-shadow: none; background: transparent;
+  }
+  :root[data-design-theme] .ui-tab[data-state="active"] {
+    background: light-dark(oklch(1 0 0), oklch(0.42 0.004 286)); color: var(--color-foreground);
+    box-shadow: 0 0.1875rem 0.5rem oklch(0 0 0 / 0.12), 0 0.0625rem 0.0625rem oklch(0 0 0 / 0.04);
+  }
+
+  .ui-switch[data-state="unchecked"] { background: light-dark(oklch(0.92 0.003 286), oklch(0.38 0.005 286)); }
+
+  /* Menus (Select): rounded, roomier rows */
+  :root[data-design-theme] .ui-menu { border-radius: 1rem; border-color: transparent; box-shadow: 0 0.75rem 2.5rem oklch(0 0 0 / 0.22); }
+  .ui-menu-item { min-height: 2.75rem; font-size: 1rem; }
+
+  /* Sheets (Dialog): rise from the bottom, inset, deeply rounded, with a grabber; drag down to dismiss */
+  :root[data-design-theme] .ui-dialog {
+    top: auto; left: 0.5rem; right: 0.5rem; bottom: calc(max(0.5rem, env(safe-area-inset-bottom) - 0.75rem) + var(--keyboard, 0rem));
+    width: auto; max-width: none; translate: none;
+    max-height: calc(100dvh - env(safe-area-inset-top) - 1.5rem - var(--keyboard, 0rem));
+    padding: 1.75rem 1.25rem 1.25rem; border: 0; border-radius: 2.25rem;
+    box-shadow: 0 -0.5rem 3rem oklch(0 0 0 / 0.25);
+  }
+  .ui-dialog[data-state="open"]   { animation: sheet-in 0.45s cubic-bezier(0.32, 0.72, 0, 1); }
+  .ui-dialog[data-state="closed"] { animation: sheet-out 0.25s cubic-bezier(0.32, 0, 0.67, 0) forwards; }
+  .sheet-grabber { position: absolute; top: 0.5rem; left: 50%; translate: -50% 0; width: 2.25rem; height: 0.3125rem; border-radius: 9999px; background: light-dark(oklch(0 0 0 / 0.2), oklch(1 0 0 / 0.25)); }
+  .sheet-drag { position: absolute; inset: 0 0 auto; height: 2.5rem; touch-action: none; }
+  .sheet-close { width: 2rem; height: 2rem; display: flex; align-items: center; justify-content: center; border-radius: 9999px; background: var(--color-muted); opacity: 1; }
+}
+@media (max-width: 47.99rem) and (prefers-reduced-motion: reduce) {
+  :root[data-nav] main .animate-fade-in { animation: none; }
+}
+
+/* Prevent iOS Safari zoom on input focus — must be outside @layer to outrank Tailwind utilities */
+@media (max-width: 47.99rem) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,
+  textarea {
+    font-size: 1rem;
+  }
+}
+
+/* ── Glass themes: Liquid Glass, Spatial, Expressive (list and customization: src/lib/design-themes.ts) ──────────
+   One family. Surfaces are translucent and blur what is behind them; behind
+   everything is the theme's wallpaper: a soft base gradient, five blurred colour orbs in the theme's own colours (--g-p1…p5,
+   GLASS_PALETTES in design-themes.ts; or the two colours picked in Settings → Themes) and a fine grain. Declared after the phone block so the glass look
+   also applies on phones.
+   Customization arrives as numbers 0–100 on <html> (glassVars): --g-tint (clear → frosted), --g-blur, --g-glow,
+   --g-grain, --g-round, plus --g-motion (running | paused) and the optional glow colours --g-c1 / --g-c2.
+   `data-glass-dark` (the style's Mode: Dark) makes the page dark whatever Light / Dark / System says.
+   Contrast: the orbs keep a fixed lightness (light 0.8, dark 0.42) and at most half opacity, so the wallpaper stays
+   around L 0.85 in light mode and L 0.3 in dark mode. Brand text and accent lines are a step darker in light mode
+   to stay readable on it; references/contrast-audit.mjs checks every surface over every orb at full strength. */
+:root[data-glass-dark] { color-scheme: dark; }
+:root[data-design-theme] {
+  --tint-h: 265; --tint-c: 0.008;
+  --g-a: calc(0.12 + var(--g-tint) / 100 * 0.8);   /* glass fill opacity 0.12–0.92 */
+  --g-blur-r: calc(var(--g-blur) * 0.025rem);      /* 0–2.5rem */
+  --g-r: calc(var(--g-round) * 0.02rem);           /* card corners 0–2rem */
+  --g-orb-a: calc(var(--g-glow) / 100 * 0.5);      /* orb opacity 0–0.5 */
+  --g-hue1: var(--g-c1, var(--g-p1));
+  --g-hue2: var(--g-c2, var(--g-p2));
+  --g-fill: light-dark(oklch(1 0 0 / var(--g-a)), oklch(from var(--g-hue1) 0.22 0.02 h / var(--g-a)));
+  --g-filter: blur(var(--g-blur-r)) saturate(1.8);
+  --radius-md: calc(var(--g-r) * 0.45); --radius-lg: calc(var(--g-r) * 0.65); --radius-xl: var(--g-r);
+  --panel-r: var(--g-r);
+  --color-background: light-dark(oklch(from var(--g-p1) 0.965 0.015 h), oklch(from var(--g-p1) 0.14 0.025 h));
+  --color-card:       var(--g-fill);
+  --color-sidebar:    var(--g-fill);
+  --color-popover:    light-dark(oklch(1 0 0 / 0.82), oklch(from var(--g-hue1) 0.22 0.02 h / 0.9));
+  --color-muted:      light-dark(oklch(0.25 0.02 265 / 0.06), oklch(1 0 0 / 0.07));
+  --color-border:     light-dark(oklch(0.25 0.02 265 / 0.1), oklch(1 0 0 / 0.1));
+  --color-input:      light-dark(oklch(0.25 0.02 265 / 0.2), oklch(1 0 0 / 0.18));
+  --color-muted-foreground: light-dark(oklch(0.4 0.02 265), oklch(0.76 0.015 265));
+  /* On a coloured wallpaper brand text, accent lines and status text are a step darker in light mode */
+  --color-brand:       light-dark(oklch(from var(--brand-light, #3966a1) calc(l - 0.1) c h), var(--brand-dark, #73a3e2));
+  --color-highlight:   light-dark(oklch(from var(--accent-light, #ab7619) calc(l - 0.08) c h), var(--accent-dark, #cb9540));
+  --color-destructive: light-dark(oklch(0.46 0.19 27), oklch(0.72 0.16 25));
+  --color-success:     light-dark(oklch(0.42 0.1 155), oklch(0.8 0.14 155));
+  --color-warning:     light-dark(oklch(0.44 0.1 65), oklch(0.84 0.13 80));
+}
+/* The wallpaper: base gradient (body), orbs (html::before), the theme's pattern (body::before) and grain (body::after) */
+:root[data-design-theme] body { background-image: var(--g-base); background-attachment: fixed; }
+:root[data-design-theme]::before {
+  content: ""; position: fixed; inset: -10%; z-index: -1; pointer-events: none;
+  opacity: var(--g-orb-a);
+  background:
+    radial-gradient(30% 36% at 6% 4%, var(--g-o1) 0 32%, transparent 72%),
+    radial-gradient(24% 30% at 52% 46%, var(--g-o2) 0 32%, transparent 72%),
+    radial-gradient(28% 34% at 96% 6%, var(--g-o3) 0 32%, transparent 72%),
+    radial-gradient(22% 28% at 30% 100%, var(--g-o4) 0 32%, transparent 72%),
+    radial-gradient(26% 16% at 84% 86%, var(--g-o5) 0 32%, transparent 72%);
+  animation: glass-drift 36s ease-in-out infinite alternate;
+  animation-play-state: var(--g-motion, paused);
+}
+:root[data-design-theme] {
+  --g-o1: light-dark(oklch(from var(--g-c1, var(--g-p1)) 0.8 min(c, 0.17) h), oklch(from var(--g-c1, var(--g-p1)) 0.42 min(c, 0.2) h));
+  --g-o2: light-dark(oklch(from var(--g-c2, var(--g-p2)) 0.8 min(c, 0.17) h), oklch(from var(--g-c2, var(--g-p2)) 0.42 min(c, 0.2) h));
+  --g-o3: light-dark(oklch(from var(--g-c1, var(--g-p3)) 0.8 min(c, 0.17) h), oklch(from var(--g-c1, var(--g-p3)) 0.42 min(c, 0.2) h));
+  --g-o4: light-dark(oklch(from var(--g-c2, var(--g-p4)) 0.8 min(c, 0.17) h), oklch(from var(--g-c2, var(--g-p4)) 0.42 min(c, 0.2) h));
+  --g-o5: light-dark(oklch(from var(--g-c1, var(--g-p5)) 0.8 min(c, 0.17) h), oklch(from var(--g-c1, var(--g-p5)) 0.42 min(c, 0.2) h));
+}
+:root[data-design-theme] body::after {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  opacity: calc(var(--g-grain) / 100 * 0.12);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+@keyframes glass-drift {
+  0%   { transform: none; }
+  50%  { transform: translate3d(3%, 2%, 0) rotate(6deg) scale(1.06); }
+  100% { transform: translate3d(-2%, 3%, 0) rotate(-5deg) scale(1.03); }
+}
+/* Glass surfaces. Cards are a stacking context once they blur, so the one being used comes forward (its menus stay on top) */
+:root[data-design-theme] :is(.ui-card, .ui-list, .ui-dialog, .ui-menu, .ui-float) {
+  -webkit-backdrop-filter: var(--g-filter); backdrop-filter: var(--g-filter);
+}
+:root[data-design-theme] :is(.ui-card, .ui-list) { position: relative; }
+:root[data-design-theme] :is(.ui-card, .ui-list):focus-within { z-index: 1; }
+:root[data-design-theme] .ui-kiosk { background: transparent; }
+@media (min-width: 48rem) {
+  :root[data-design-theme] .ui-dialog { border-radius: calc(var(--g-r) * 1.1); }
+}
+@media (max-width: 47.99rem) { :root[data-design-theme] :is(.ui-card, .ui-list) { border-radius: var(--g-r); } }
+:root[data-design-theme] .ui-nav-item { border-radius: calc(var(--g-r) * 0.5); }
+:root[data-design-theme] .ui-button { border-radius: calc(var(--g-r) * 0.75); }
+:root[data-design-theme] .ui-input:focus-visible { border-color: var(--color-ring); box-shadow: 0 0 0 0.25rem color-mix(in oklab, var(--color-ring) 25%, transparent); }
+:root[data-design-theme] .ui-tabs { border-color: transparent; background: var(--color-muted); border-radius: calc(var(--g-r) * 0.75); }
+:root[data-design-theme] .ui-tab { border-radius: calc(var(--g-r) * 0.75); }
+:root[data-design-theme] .ui-page-title { letter-spacing: -0.025em; }
+/* The themes below restyle outline buttons and inputs, so hover and disabled are restated */
+:root[data-design-theme] .ui-btn-outline:hover:not(:disabled) { background-color: color-mix(in oklab, var(--color-foreground) 8%, transparent); }
+:root[data-design-theme] :is(.ui-button, .ui-input):disabled { background: var(--color-muted); color: var(--color-muted-foreground); }
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  :root[data-design-theme] { --g-a: 1; --g-filter: none; }
+  :root[data-design-theme] .ui-panel { --color-sidebar: var(--color-popover); }
+}
+
+/* Liquid Glass — clear glass with bright specular rims, a soft sheen across each pane, white glass selection,
+   glossy capsule controls (after Apple's Liquid Glass) */
+:root[data-design-theme="liquid"] {
+  --panel-line: light-dark(oklch(1 0 0 / 0.7), oklch(1 0 0 / 0.12));
+  --panel-shadow: var(--g-rim), 0 0 0 0.0625rem light-dark(oklch(0.25 0.03 265 / 0.07), oklch(0 0 0 / 0.4)), 0 1.5rem 3rem -1.25rem light-dark(oklch(0.3 0.08 265 / 0.25), oklch(0 0 0 / 0.6));
+  --g-base: linear-gradient(160deg, light-dark(#e0f2fe, #0b1426), light-dark(#ede9fe, #130f26) 50%, light-dark(#fce7f3, #1a0f1c));
+  --g-filter: blur(var(--g-blur-r)) saturate(2) brightness(1.06);
+  --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", var(--font-inter), system-ui, sans-serif;
+  --g-rim: inset 0 0.09rem 0 light-dark(oklch(1 0 0 / 0.9), oklch(1 0 0 / 0.18)), inset 0 -0.0625rem 0 light-dark(oklch(1 0 0 / 0.35), oklch(1 0 0 / 0.05));
+  --g-sheen: linear-gradient(115deg, light-dark(oklch(1 0 0 / 0.45), oklch(1 0 0 / 0.05)) 0, transparent 24%, transparent 72%, light-dark(oklch(1 0 0 / 0.2), oklch(1 0 0 / 0.03)));
+}
+:root[data-design-theme="liquid"] :is(.ui-card, .ui-list, .ui-dialog, .ui-menu) {
+  background-image: var(--g-sheen);
+  border-color: var(--panel-line);
+  box-shadow: var(--panel-shadow);
+}
+:root[data-design-theme="liquid"] .ui-panel { background-image: var(--g-sheen); }
+:root[data-design-theme="liquid"] .ui-nav-item.nav-active {
+  background: light-dark(oklch(1 0 0 / 0.6), color-mix(in oklab, var(--color-primary) 14%, transparent));
+  box-shadow: var(--g-rim), 0 0.25rem 1rem -0.25rem light-dark(oklch(0.3 0.08 265 / 0.25), oklch(0 0 0 / 0.5));
+}
+:root[data-design-theme="liquid"] .ui-btn-primary {
+  border-color: transparent;
+  background-image: linear-gradient(180deg, oklch(1 0 0 / 0.18), transparent 60%);
+  box-shadow: inset 0 0.0625rem 0 oklch(1 0 0 / 0.4), 0 0.5rem 1.25rem -0.5rem color-mix(in oklab, var(--color-primary) 70%, transparent);
+}
+:root[data-design-theme="liquid"] :is(.ui-btn-outline, .ui-input) {
+  background: light-dark(oklch(1 0 0 / 0.5), oklch(1 0 0 / 0.06));
+  border-color: light-dark(oklch(1 0 0 / 0.8), oklch(1 0 0 / 0.1));
+  box-shadow: var(--g-rim), 0 0 0 0.0625rem light-dark(oklch(0.25 0.03 265 / 0.06), oklch(0 0 0 / 0.3));
+}
+:root[data-design-theme="liquid"] .ui-tab[data-state="active"] { background: light-dark(oklch(1 0 0 / 0.75), oklch(1 0 0 / 0.12)); box-shadow: var(--g-rim), 0 0.125rem 0.5rem oklch(0 0 0 / 0.12); }
+:root[data-design-theme="liquid"] .ui-page-title { font-weight: 700; }
+
+/* Spatial — a command centre in smoked glass floating over deep space: glowing gradient edges, a faint grid,
+   HUD lettering, light that marks what is live (after visionOS) */
+:root[data-design-theme="spatial"] {
+  --panel-line: color-mix(in oklab, var(--g-hue1) 30%, transparent);
+  --panel-shadow: inset 0 0.0625rem 0 light-dark(oklch(1 0 0 / 0.8), oklch(1 0 0 / 0.1)), 0 1.5rem 3.5rem -1rem light-dark(oklch(0.3 0.05 250 / 0.18), oklch(0 0 0 / 0.7)), 0 0 2.5rem -1.5rem color-mix(in oklab, var(--g-hue1) 50%, transparent);
+  --g-base: radial-gradient(60% 60% at 50% 110%, light-dark(#dbeafe, #0b1636), transparent 70%), linear-gradient(light-dark(#eef4fb, #03060f), light-dark(#eef4fb, #03060f));
+  --font-ui: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --color-background: light-dark(#eef4fb, #03060f);
+  --g-fill: light-dark(oklch(1 0 0 / var(--g-a)), oklch(0.17 0.03 265 / var(--g-a)));
+  --g-edge: linear-gradient(135deg, color-mix(in oklab, var(--g-hue1) 75%, transparent), transparent 32%, transparent 68%, color-mix(in oklab, var(--g-hue2) 75%, transparent));
+}
+:root[data-design-theme="spatial"] body::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  --line: light-dark(oklch(0.3 0.03 250 / 0.07), oklch(1 0 0 / 0.045));
+  background-image: linear-gradient(var(--line) 0.0625rem, transparent 0.0625rem), linear-gradient(90deg, var(--line) 0.0625rem, transparent 0.0625rem);
+  background-size: 3rem 3rem;
+  -webkit-mask-image: radial-gradient(ellipse at 50% 55%, #000 15%, transparent 75%); mask-image: radial-gradient(ellipse at 50% 55%, #000 15%, transparent 75%);
+}
+:root[data-design-theme="spatial"] :is(.ui-card, .ui-list, .ui-dialog, .ui-menu) {
+  border-color: transparent;
+  box-shadow: var(--panel-shadow);
+}
+:root[data-design-theme="spatial"] :is(.ui-card, .ui-list)::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 0.0625rem; pointer-events: none;
+  background: var(--g-edge);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+:root[data-design-theme="spatial"] .ui-nav-section { font-family: var(--font-geist-mono), ui-monospace, monospace; letter-spacing: 0.14em; }
+:root[data-design-theme="spatial"] .ui-nav-item.nav-active { box-shadow: inset 0.1875rem 0 0 var(--color-highlight), -0.25rem 0 1.25rem -0.5rem var(--color-highlight); }
+:root[data-design-theme="spatial"] .ui-btn-primary { border-color: transparent; box-shadow: inset 0 0.0625rem 0 oklch(1 0 0 / 0.3), 0 0 1.25rem -0.25rem color-mix(in oklab, var(--color-primary) 75%, transparent); }
+:root[data-design-theme="spatial"] :is(.ui-btn-outline, .ui-input) {
+  background: light-dark(oklch(1 0 0 / 0.55), oklch(1 0 0 / 0.05));
+  border-color: light-dark(oklch(0.3 0.03 250 / 0.14), oklch(1 0 0 / 0.12));
+  box-shadow: none;
+}
+:root[data-design-theme="spatial"] .ui-tab[data-state="active"] { background: color-mix(in oklab, var(--color-primary) 14%, transparent); color: var(--color-foreground); box-shadow: inset 0 0 0 0.0625rem color-mix(in oklab, var(--color-highlight) 70%, transparent), 0 0 1rem -0.25rem color-mix(in oklab, var(--color-highlight) 60%, transparent); }
+:root[data-design-theme="spatial"] .ui-page-title {
+  font-weight: 500;
+  background: linear-gradient(90deg, var(--color-foreground) 30%, var(--color-brand));
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+:root[data-design-theme="spatial"] input.ui-page-title { caret-color: var(--color-foreground); }
+
+/* Expressive — bold tinted glass in your colours, large shapes that morph under the pointer and the finger, filled
+   selection, heavy type (after Material 3 Expressive) */
+:root[data-design-theme="expressive"] {
+  --panel-line: transparent;
+  --panel-shadow: inset 0 0.09rem 0 light-dark(oklch(1 0 0 / 0.8), oklch(1 0 0 / 0.1)), 0 0 0 0.0625rem color-mix(in oklab, var(--g-hue1) 12%, transparent), 0 1rem 2.5rem -1.25rem color-mix(in oklab, var(--g-hue1) 40%, transparent);
+  --g-base: radial-gradient(55% 60% at 10% 10%, light-dark(#ddd6fe, #2a1650), transparent 70%), radial-gradient(50% 55% at 95% 25%, light-dark(#fbcfe8, #3b1030), transparent 70%), radial-gradient(60% 60% at 50% 110%, light-dark(#fed7aa, #3a1a0c), transparent 70%), linear-gradient(light-dark(#f5f0ff, #150c24), light-dark(#f5f0ff, #150c24));
+  --font-ui: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --color-background: light-dark(#f5f0ff, #150c24);
+  --g-fill: light-dark(oklch(from var(--g-hue1) 0.99 0.015 h / var(--g-a)), oklch(from var(--g-hue1) 0.26 0.05 h / var(--g-a)));
+  --color-muted: light-dark(oklch(from var(--g-hue1) 0.5 0.1 h / 0.07), oklch(from var(--g-hue1) 0.8 0.08 h / 0.1));
+  --g-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+:root[data-design-theme="expressive"] :is(.ui-card, .ui-list, .ui-dialog, .ui-menu) {
+  border-color: var(--panel-line);
+  box-shadow: var(--panel-shadow);
+}
+:root[data-design-theme="expressive"] a.ui-card { transition: border-radius 0.5s var(--g-spring), translate 0.5s var(--g-spring), background-color 0.2s; }
+:root[data-design-theme="expressive"] a.ui-card:hover { border-bottom-right-radius: calc(var(--g-r) * 2.2); translate: 0 -0.125rem; }
+:root[data-design-theme="expressive"] .ui-nav-item { transition: border-radius 0.4s var(--g-spring); }
+:root[data-design-theme="expressive"] .ui-nav-item.nav-active {
+  background: var(--color-primary); color: var(--color-primary-foreground);
+  border-radius: 9999px;
+  box-shadow: 0 0.5rem 1.25rem -0.4rem color-mix(in oklab, var(--color-primary) 65%, transparent);
+}
+:root[data-design-theme="expressive"] .ui-nav-item.nav-active .nav-active-icon { color: var(--color-primary-foreground); }
+:root[data-design-theme="expressive"] .ui-button { font-weight: 600; transition: border-radius 0.35s var(--g-spring), scale 0.35s var(--g-spring), background-color 0.15s; }
+:root[data-design-theme="expressive"] .ui-button:active:not(:disabled) { border-radius: calc(var(--g-r) * 0.25); scale: 0.96; }
+:root[data-design-theme="expressive"] .ui-btn-primary { border-color: transparent; box-shadow: 0 0.5rem 1.25rem -0.5rem color-mix(in oklab, var(--color-primary) 70%, transparent); }
+:root[data-design-theme="expressive"] :is(.ui-btn-outline, .ui-input) { background: var(--color-muted); border-color: transparent; box-shadow: none; }
+:root[data-design-theme="expressive"] .ui-tab { font-weight: 600; transition: border-radius 0.35s var(--g-spring); }
+:root[data-design-theme="expressive"] .ui-tab[data-state="active"] { background: var(--color-primary); color: var(--color-primary-foreground); box-shadow: none; border-radius: calc(var(--g-r) * 0.35); }
+:root[data-design-theme="expressive"] .ui-page-title { font-weight: 800; letter-spacing: -0.035em; color: var(--color-brand); }
+
+@layer base {
+  /* Every scrollbar is thin and has no track of its own */
+  * { border-color: var(--color-border); scrollbar-width: thin; scrollbar-color: color-mix(in oklab, var(--color-foreground) 25%, transparent) transparent; }
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-ui);
+    /* Dark text on a light background reads thin, so light mode uses a slightly heavier weight (Geist is variable)
+       and the platform's default smoothing; dark mode keeps 400 + antialiasing so light text doesn't bloom */
+    font-weight: 450;
+    scrollbar-gutter: stable;
+    @variant dark {
+      font-weight: 400;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+  }
+  ::selection { background: color-mix(in oklab, var(--color-primary) 30%, transparent); }
+}
+
+@layer utilities {
+  @media (prefers-reduced-motion: reduce) {
+    /* Loading indicators keep moving (slowly, see below): at 1 ms an endless spin jumps to a random angle every frame */
+    :where(*:not([data-spinner], .update-bar)), ::before, ::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }
+    /* Endless ones that aren't a loading indicator stand still, or they would flicker */
+    .animate-pulse, :root[data-design-theme]::before { animation: none !important; }
+  }
+
+
+  /* The sidebar's active item */
+  .nav-active {
+    background: color-mix(in oklab, var(--color-primary) 14%, transparent); /* NAV_TINT in webapp-shared.ts */
+    color: var(--color-brand);
+    box-shadow: inset 0.1875rem 0 0 var(--color-highlight);
+  }
+
+  /* Signature line along the top of every page: brand fading into accent */
+  .brand-rule { background-image: linear-gradient(90deg, var(--color-primary), var(--color-highlight)); }
+  .nav-active-icon { color: var(--color-brand); }
+}
+
+/* Sliders for devices (components/ui/range.tsx): the part up to the knob is filled (--at: 0 to 1). touch-action: a finger
+   sliding across moves it, up or down scrolls the page */
+.ui-range {
+  --knob: var(--range, 1.5rem);
+  appearance: none;
+  height: var(--knob);
+  min-width: 0;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+  touch-action: pan-y;
+  outline: none;
+}
+.ui-range:disabled { cursor: not-allowed; opacity: 0.5; }
+.ui-range::-webkit-slider-runnable-track {
+  height: 50%;
+  border-radius: 99rem;
+  background: linear-gradient(to right, var(--color-primary) calc(var(--at) * (100% - var(--knob)) + var(--knob) / 2), color-mix(in oklab, currentColor 20%, transparent) 0);
+}
+.ui-range::-moz-range-track {
+  height: 50%;
+  border-radius: 99rem;
+  background: linear-gradient(to right, var(--color-primary) calc(var(--at) * (100% - var(--knob)) + var(--knob) / 2), color-mix(in oklab, currentColor 20%, transparent) 0);
+}
+.ui-range::-webkit-slider-thumb {
+  appearance: none;
+  width: var(--knob);
+  height: var(--knob);
+  margin-top: calc(var(--knob) / -4);
+  border: calc(var(--knob) / 8) solid white;
+  border-radius: 50%;
+  background: var(--color-primary);
+  box-shadow: 0 0.0625rem 0.25rem oklch(0 0 0 / 0.35);
+}
+.ui-range::-moz-range-thumb {
+  box-sizing: border-box;
+  width: var(--knob);
+  height: var(--knob);
+  border: calc(var(--knob) / 8) solid white;
+  border-radius: 50%;
+  background: var(--color-primary);
+  box-shadow: 0 0.0625rem 0.25rem oklch(0 0 0 / 0.35);
+}
+.ui-range:focus-visible::-webkit-slider-thumb { outline: 0.1875rem solid color-mix(in oklab, var(--color-ring) 60%, transparent); }
+.ui-range:focus-visible::-moz-range-thumb { outline: 0.1875rem solid color-mix(in oklab, var(--color-ring) 60%, transparent); }

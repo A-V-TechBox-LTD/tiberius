@@ -1,0 +1,51 @@
+---
+title: Apple HomePod
+description: What plays on each HomePod, with all its controls.
+---
+import { Steps, Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import Settings from '../../../components/Settings.astro';
+import Example from '../../../components/Example.astro';
+
+See and control what plays, whoever started it. Flows can play doorbell and alert sounds.
+
+## Let Tiberius in
+
+<Steps>
+
+1. On an iPhone or iPad, open the **Home** app.
+2. Tap the **More** button, then **Home Settings → Speakers & TV**.
+3. Choose **Anyone On the Same Network**, and keep **Require Password** off.
+
+</Steps>
+
+## Add it
+
+<Tabs syncKey="way">
+<TabItem label="With settings">
+
+<Settings of="homepod" />
+
+<Example of="homepod" />
+
+Then run `docker compose up -d`.
+
+</TabItem>
+<TabItem label="In Tiberius">
+
+<Steps>
+
+1. Open **Management → Integrations** and press **Add Integration**.
+2. Choose **Apple HomePod**.
+3. Keep **Find HomePods on the network** on, and add it.
+
+</Steps>
+
+</TabItem>
+</Tabs>
+
+<Aside type="tip" title="No sound?">Press **Test sound** on the HomePod's page. If it says the HomePod isn't following the clock, another program on the server uses UDP port 319 or 320.</Aside>
+
+To play Spotify on a HomePod, see [Spotify](../spotify/#play-on-homepods).
+
+
+<p class="checked">Checked December 2026: <a href="https://support.apple.com/guide/homepod/let-others-play-audio-apdb68d3dec5/homepod">Apple: let others play audio on HomePod</a></p>

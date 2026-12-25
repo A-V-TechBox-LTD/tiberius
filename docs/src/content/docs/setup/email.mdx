@@ -1,0 +1,60 @@
+---
+title: Email
+description: Let Tiberius send reminders by email.
+---
+import { Steps, Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import Settings from '../../../components/Settings.astro';
+import Example from '../../../components/Example.astro';
+
+Tiberius emails you before a sign-in or a secret expires. You need a mailbox that can send by SMTP.
+
+## Your provider
+
+<Tabs>
+<TabItem label="Gmail">
+
+<Steps>
+
+1. Turn on 2-Step Verification for the Google account.
+2. Open [App passwords](https://myaccount.google.com/apppasswords) and create one. It has 16 characters.
+3. Use host `smtp.gmail.com`, port `587`, SSL `false`, your Gmail address, and the app password.
+
+</Steps>
+
+Work and school accounts, and accounts with Advanced Protection, don't have app passwords.
+
+</TabItem>
+<TabItem label="Microsoft 365">
+
+<Steps>
+
+1. In the [Microsoft 365 admin center](https://admin.microsoft.com), open **Users → Active users** and choose the mailbox.
+2. Open **Mail → Manage email apps**, tick **Authenticated SMTP** and save.
+3. Use host `smtp.office365.com`, port `587`, SSL `false`, and the mailbox's address and password.
+
+</Steps>
+
+It doesn't work while security defaults are on in Entra ID.
+
+<Aside type="caution" title="Microsoft is ending this">
+From late January 2027, Microsoft gradually turns off sending with a password. Until 31 March 2027 an administrator can exempt mailboxes at [aka.ms/SMTPBasicAuthDiag](https://aka.ms/SMTPBasicAuthDiag). For a new setup, use another provider.
+</Aside>
+
+</TabItem>
+<TabItem label="Another provider">
+
+Look for "SMTP" in your provider's help. You need the server's name, its port, a username and a password.
+
+</TabItem>
+</Tabs>
+
+## Settings
+
+<Settings of="smtp" />
+
+<Example of="smtp" />
+
+A value set here is locked in **Admin Area → Connectivity → Email Settings**. Test it there.
+
+
+<p class="checked">Checked December 2026: <a href="https://support.google.com/accounts/answer/185833">Google</a> · <a href="https://learn.microsoft.com/en-us/exchange/clients-and-mobile-in-exchange-online/authenticated-client-smtp-submission">Microsoft SMTP AUTH</a> · <a href="https://techcommunity.microsoft.com/blog/exchange/reminder-smtp-auth-basic-authentication-will-be-disabled-by-default-soon/4583078">Microsoft's timeline</a></p>

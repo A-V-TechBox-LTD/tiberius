@@ -1,0 +1,58 @@
+---
+title: Anthropic (Claude)
+description: Ask Claude to build flows, scenes and dashboards.
+---
+import { Steps, Tabs, TabItem } from '@astrojs/starlight/components';
+import Settings from '../../../components/Settings.astro';
+import Example from '../../../components/Example.astro';
+import Shot from '../../../components/Shot.astro';
+
+You need a paid Claude plan: Pro, Max, Ultra, Team or Enterprise. It uses that plan. There is no API key.
+
+<Shot name="scene-ai" alt="A scene built by asking for it in the chat" />
+
+## Get a token
+
+Skip this if you sign in to Claude in Tiberius.
+
+<Steps>
+
+1. On any computer, [install Claude Code](https://code.claude.com/docs/en/setup).
+2. Run this and approve in the browser:
+
+   ```bash
+   claude setup-token
+   ```
+
+3. Copy the token it prints. It starts with `sk-ant-oat` and lasts a year.
+
+</Steps>
+
+## Add it
+
+<Tabs syncKey="way">
+<TabItem label="With settings">
+
+<Settings of="anthropic" />
+
+<Example of="anthropic" />
+
+Then run `docker compose up -d`.
+
+</TabItem>
+<TabItem label="In Tiberius">
+
+<Steps>
+
+1. Open **Management → Integrations** and press **Add Integration**.
+2. Choose **Anthropic**.
+3. Press **Sign in with Claude**, sign in, and paste the code Claude shows.
+4. Next to **Backup token**, press **Add** and sign in once more. It lasts a year and takes over when the first sign-in ends.
+
+</Steps>
+
+</TabItem>
+</Tabs>
+
+
+<p class="checked">Checked December 2026: <a href="https://code.claude.com/docs/en/authentication">Claude Code authentication</a></p>

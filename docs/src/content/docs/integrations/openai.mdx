@@ -1,0 +1,45 @@
+---
+title: OpenAI (ChatGPT)
+description: Ask ChatGPT to build flows, scenes and dashboards.
+---
+import { Steps, Tabs, TabItem } from '@astrojs/starlight/components';
+import Settings from '../../../components/Settings.astro';
+import Example from '../../../components/Example.astro';
+
+You need a ChatGPT plan that includes Codex. It uses that plan. There is no API key.
+
+## Allow sign-in with a code
+
+In ChatGPT, open [Settings → Security](https://chatgpt.com/#settings/Security) and turn on device code sign-in. In a company workspace, an administrator allows it in the workspace's permissions.
+
+## Add it
+
+<Tabs syncKey="way">
+<TabItem label="With settings">
+
+<Settings of="openai" />
+
+<Example of="openai" />
+
+Then run `docker compose up -d`.
+
+</TabItem>
+<TabItem label="In Tiberius">
+
+<Steps>
+
+1. Open **Management → Integrations** and press **Add Integration**.
+2. Choose **OpenAI**.
+3. Press **Sign in with ChatGPT**, then **Copy and open ChatGPT**, and enter the code there.
+
+</Steps>
+
+</TabItem>
+</Tabs>
+
+The sign-in itself can't be a setting: do it once in Tiberius, as in the other tab.
+
+With Claude connected too, press **Use OpenAI** on this page to choose who answers in the chat.
+
+
+<p class="checked">Checked December 2026: <a href="https://learn.chatgpt.com/docs/auth">OpenAI: Codex sign-in</a></p>

@@ -1,0 +1,236 @@
+[
+	{
+		"title": "Devices",
+		"items": [
+			{
+				"name": "Home",
+				"text": "Your rooms live on one page, with the weather, lights on, power in use and anything that needs a look. Or choose a dashboard as your Home."
+			},
+			{
+				"name": "Devices",
+				"text": "Every device in one list: search, filter, sort, and switch on or off in place."
+			},
+			{
+				"name": "Device page",
+				"text": "All controls, everything the device reports, and a history of every change."
+			},
+			{
+				"name": "Live updates",
+				"text": "Changes appear at once, without reloading."
+			},
+			{
+				"name": "Local first",
+				"text": "Shelly, Tuya and Roborock are controlled on your own network, and through the cloud only when a device doesn't answer there."
+			},
+			{
+				"name": "Remotes",
+				"text": "Broadlink remotes learn the buttons of your infrared remotes."
+			},
+			{
+				"name": "Vacuums",
+				"text": "Start, pause, dock, suction, mop, consumables, and a live map with its rooms."
+			},
+			{
+				"name": "Network",
+				"text": "UniFi internet, access points, switches and Wi-Fi, and every phone and computer: connected or not, block, reconnect."
+			},
+			{
+				"name": "Export & Import",
+				"text": "Dashboards, flows, scenes, areas and zones in one file, for another installation."
+			}
+		]
+	},
+	{
+		"title": "Cameras",
+		"items": [
+			{
+				"name": "Live video",
+				"text": "Reolink, Frigate, Tuya, and any camera with an RTSP address."
+			},
+			{
+				"name": "Large window",
+				"text": "Press a picture to enlarge it, then zoom and look around."
+			},
+			{
+				"name": "Camera controls",
+				"text": "Lights, siren, pan and tilt, presets, detection and recording, where the camera has them."
+			}
+		]
+	},
+	{
+		"title": "Dashboards",
+		"items": [
+			{
+				"name": "Editor",
+				"text": "Drag cards into place and size them, from an icon to a full page."
+			},
+			{
+				"name": "Cards",
+				"text": "Tiles, switches, blinds, gauges, graphs, history, thermostat, camera, vacuum map, media player, floor plan, map, people, weather, clock and text."
+			},
+			{
+				"name": "Pages",
+				"text": "Up to 20 pages, with buttons that count lights on, open blinds and alerts."
+			},
+			{
+				"name": "Wall screens",
+				"text": "Each dashboard has a short address, such as /kiosk/1. It fills the screen and keeps it awake."
+			},
+			{
+				"name": "Local and Public links",
+				"text": "Local opens without signing in on your own network. Public asks you to sign in."
+			},
+			{
+				"name": "Shelly Wall Display",
+				"text": "See and control its screen from Tiberius."
+			}
+		]
+	},
+	{
+		"title": "Automation",
+		"items": [
+			{
+				"name": "Flows",
+				"text": "Automations drawn as cards: when something happens, and conditions are true, then do this."
+			},
+			{
+				"name": "Starts with",
+				"text": "A device change, a time, an interval, sunrise or sunset, a person arriving or leaving, an MQTT message, or another flow."
+			},
+			{
+				"name": "Can do",
+				"text": "Control a device or a whole room, set a scene, wait, notify, send an MQTT message, start or switch another flow."
+			},
+			{
+				"name": "Test and Runs",
+				"text": "Try a flow now, and see what each run did."
+			},
+			{
+				"name": "Scenes",
+				"text": "Several devices set at once, in one press."
+			}
+		]
+	},
+	{
+		"title": "AI",
+		"items": [
+			{
+				"name": "Ask for it",
+				"text": "Describe a flow, scene or dashboard and Claude or ChatGPT builds it from your own devices. Changes can be undone."
+			},
+			{
+				"name": "Your own plan",
+				"text": "It uses the Claude or ChatGPT plan you already have. You sign in; there is no API key."
+			}
+		]
+	},
+	{
+		"title": "Music",
+		"items": [
+			{
+				"name": "HomePod",
+				"text": "What plays, all its controls, and test, doorbell and alert sounds for flows."
+			},
+			{
+				"name": "Spotify",
+				"text": "Search and play, choose the speaker, control playback, and play on HomePods from the Spotify app."
+			},
+			{
+				"name": "Volume",
+				"text": "Goes up only when you move the slider or a flow does it."
+			}
+		]
+	},
+	{
+		"title": "Location",
+		"items": [
+			{
+				"name": "Areas",
+				"text": "The rooms of your home and the devices in each."
+			},
+			{
+				"name": "Zones",
+				"text": "Home and other places on a map."
+			},
+			{
+				"name": "People",
+				"text": "Who is where, from their phones."
+			},
+			{
+				"name": "Arrive and leave",
+				"text": "An iPhone tells Tiberius when you come and go, also while the app is closed."
+			},
+			{
+				"name": "Weather",
+				"text": "Now and the next seven days, rain, wind, UV, sunrise and sunset."
+			}
+		]
+	},
+	{
+		"title": "Phone",
+		"items": [
+			{
+				"name": "App",
+				"text": "Add it to the Home Screen and it looks and works like an app."
+			},
+			{
+				"name": "Notifications",
+				"text": "Choose what for: flows, alarms, people, doors left open, devices offline, low batteries, device problems and integration problems."
+			},
+			{
+				"name": "Quiet hours",
+				"text": "Only alarms come through; the rest waits."
+			}
+		]
+	},
+	{
+		"title": "Look",
+		"items": [
+			{
+				"name": "Themes",
+				"text": "Liquid Glass, Spatial and Expressive styles, with your own colours, corners and motion."
+			},
+			{
+				"name": "Light and dark",
+				"text": "Each person's choice follows them to every device."
+			},
+			{
+				"name": "Your brand",
+				"text": "Your own name, icon and browser tab title."
+			},
+			{
+				"name": "Command palette",
+				"text": "Ctrl K (⌘K on a Mac) opens any page."
+			}
+		]
+	},
+	{
+		"title": "Users",
+		"items": [
+			{
+				"name": "Users and groups",
+				"text": "A group opens the User Area, the Admin Area, or both."
+			},
+			{
+				"name": "Microsoft 365",
+				"text": "Sign in with Microsoft; add people and groups from Entra ID."
+			},
+			{
+				"name": "Audit log",
+				"text": "Every sign-in and change, with search and filters."
+			},
+			{
+				"name": "Encryption",
+				"text": "Passwords and tokens are stored encrypted (AES-256-GCM)."
+			},
+			{
+				"name": "Email",
+				"text": "Sends reminders before a sign-in or secret expires."
+			},
+			{
+				"name": "Timezone",
+				"text": "One timezone, date and time format everywhere."
+			}
+		]
+	}
+]

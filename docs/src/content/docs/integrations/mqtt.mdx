@@ -1,0 +1,71 @@
+---
+title: MQTT
+description: Zigbee2MQTT, ESPHome and everything else on your broker.
+---
+import { Steps, Tabs, TabItem } from '@astrojs/starlight/components';
+import Settings from '../../../components/Settings.astro';
+import Example from '../../../components/Example.astro';
+
+Every device that announces itself on your MQTT broker appears by itself. Flows can wait for messages and send them.
+
+## Make devices announce themselves
+
+They use Home Assistant's format. You don't need Home Assistant.
+
+<Tabs>
+<TabItem label="Zigbee2MQTT">
+
+In its `configuration.yaml`:
+
+```yaml
+homeassistant:
+  enabled: true
+```
+
+</TabItem>
+<TabItem label="ESPHome">
+
+Add an `mqtt:` section with your broker to the device. Announcing is on by default.
+
+```yaml
+mqtt:
+  broker: 192.0.2.50
+  username: username
+  password: password
+```
+
+</TabItem>
+<TabItem label="Tasmota">
+
+Not supported: since version 12, Tasmota announces itself in a format of its own, which Tiberius doesn't read.
+
+</TabItem>
+</Tabs>
+
+## Add it
+
+<Tabs syncKey="way">
+<TabItem label="With settings">
+
+<Settings of="mqtt" />
+
+<Example of="mqtt" />
+
+Then run `docker compose up -d`.
+
+</TabItem>
+<TabItem label="In Tiberius">
+
+<Steps>
+
+1. Open **Management → Integrations** and press **Add Integration**.
+2. Choose **MQTT**.
+3. Enter the broker's address, and its login if it has one.
+
+</Steps>
+
+</TabItem>
+</Tabs>
+
+
+<p class="checked">Checked December 2026: <a href="https://www.zigbee2mqtt.io/guide/configuration/homeassistant.html">Zigbee2MQTT</a> · <a href="https://esphome.io/components/mqtt/">ESPHome</a> · <a href="https://tasmota.github.io/docs/Home-Assistant/">Tasmota</a></p>

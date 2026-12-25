@@ -1,0 +1,72 @@
+---
+title: Matter and Thread
+description: Matter devices of any brand.
+---
+import { Steps, Tabs, TabItem } from '@astrojs/starlight/components';
+import Settings from '../../../components/Settings.astro';
+import Example from '../../../components/Example.astro';
+
+Lights, plugs, blinds, sensors, locks, thermostats and more. A device can stay in Apple Home and work here too.
+
+## Turn it on
+
+<Tabs syncKey="way">
+<TabItem label="With settings">
+
+<Settings of="matter" />
+
+<Example of="matter" />
+
+Then run `docker compose up -d`.
+
+</TabItem>
+<TabItem label="In Tiberius">
+
+<Steps>
+
+1. Open **Management → Integrations** and press **Add Integration**.
+2. Choose **Matter**.
+3. Add it. There is nothing to fill in.
+
+</Steps>
+
+</TabItem>
+</Tabs>
+
+## Add a device
+
+<Tabs>
+<TabItem label="It is in Apple Home">
+
+<Steps>
+
+1. In the **Home** app, touch and hold the device and open its settings.
+2. Scroll to the end, tap **Turn On Pairing Mode** and copy the code. It works for a few minutes.
+3. In Tiberius, open the Matter integration, press **Add Device** and enter the code.
+
+</Steps>
+
+The code printed on the device doesn't work any more once it is paired.
+
+</TabItem>
+<TabItem label="It is new">
+
+A Wi-Fi or Thread device joins your network through a phone. Set it up in Apple Home first, then follow the other tab.
+
+A device on a network cable can be added directly, with the code printed on it.
+
+</TabItem>
+</Tabs>
+
+## Thread devices
+
+Battery sensors often use Thread. They need a Thread border router, such as a HomePod mini, and IPv6 on the server.
+
+If one isn't found, the server may not know the way to the Thread network. On Linux, with your network card's name in place of `eth0`:
+
+```bash
+sudo sysctl -w net.ipv6.conf.eth0.accept_ra=2
+sudo sysctl -w net.ipv6.conf.eth0.accept_ra_rt_info_max_plen=64
+```
+
+To keep this after a restart, put both in a file in `/etc/sysctl.d/`.
