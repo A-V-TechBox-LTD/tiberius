@@ -109,7 +109,7 @@ export function IntegrationDetail({ initial, signin }: { initial: IntegrationSum
   return (
     <>
       <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1">
-        <Link href="/user/management/integrations" className={cn(buttonVariants({ variant: "outline" }), "max-md:hidden")}><ArrowLeft className="h-4 w-4 mr-1.5" />Back</Link>
+        <Link href="/management/integrations" className={cn(buttonVariants({ variant: "outline" }), "max-md:hidden")}><ArrowLeft className="h-4 w-4 mr-1.5" />Back</Link>
         <h1 className={cn(pageTitle, "min-w-0 wrap-break-word")}>{i.name}</h1>
         {/* The state and the Local / Cloud chips are part of the details line, which stands under the name until all of it fits in one line */}
         <span className={"text-sm text-muted-foreground max-xl:order-last max-xl:w-full"}>

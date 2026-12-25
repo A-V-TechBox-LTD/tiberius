@@ -349,32 +349,32 @@ const editUser = async (p, name) => {
 const addFrom = async (p, what, from) => { await p.getByRole("button", { name: `Add ${what}` }).click(); await p.getByRole("menuitem", { name: from }).click(); };
 
 const scenes = [
-  { image: "iphone-navigation", path: "/api/health", admin: true, run: p => phones(p, ["/user", "/user/management", "/user/account"]) },
+  { image: "iphone-navigation", path: "/api/health", admin: true, run: p => phones(p, ["/", "/management", "/account"]) },
   { image: "iphone-native", path: "/api/health", admin: true, ...people, run: p => phones(p, [
-    "/user/configuration/security",
-    { path: "/user/configuration/security", run: page => addFrom(page, "User", "Local user") },
-    "/user/configuration/connectivity/email",
+    "/configuration/security",
+    { path: "/configuration/security", run: page => addFrom(page, "User", "Local user") },
+    "/configuration/connectivity/email",
   ]) },
-  { image: "iphone-settings", path: "/api/health", admin: true, run: p => phones(p, ["/user/configuration/settings", "/user/configuration/settings/visual", "/user/configuration/settings/timezone"]) },
+  { image: "iphone-settings", path: "/api/health", admin: true, run: p => phones(p, ["/configuration/settings", "/configuration/settings/visual", "/configuration/settings/timezone"]) },
   { image: "iphone-m365-email", path: "/api/health", admin: true,
     before: async () => {
       await auth.request.post(base + "/api/configuration/m365", { data: { enabled: true, clientId: "11111111-2222-3333-4444-555555555555", clientSecret: "shot", tenantId: "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee", expiryDate: "31-12-2027", reminderDays: 60, reminderEmail: "ops@example.com" } });
       await auth.request.post(base + "/api/configuration/email", { data: { enabled: true, host: "smtp.example.com", port: 465, ssl: true, user: "notify@example.com", password: "shot", fromName: "Webapp", fromEmail: "notify@example.com" } });
     },
-    run: p => phones(p, ["/user/configuration/connectivity/m365", "/user/configuration/connectivity/m365/setup-guide", "/user/configuration/connectivity/email"]) },
+    run: p => phones(p, ["/configuration/connectivity/m365", "/configuration/connectivity/m365/setup-guide", "/configuration/connectivity/email"]) },
   { image: "users-load-more", path: "/api/health", admin: true, before: () => addPeople(true), after: removePeople, run: p => phones(p, [
-    { path: "/user/configuration/security", run: q => q.evaluate(() => scrollTo(0, document.body.scrollHeight)) },
-    { path: "/user/configuration/security", run: q => q.getByLabel("Search users").fill("taylor") },
+    { path: "/configuration/security", run: q => q.evaluate(() => scrollTo(0, document.body.scrollHeight)) },
+    { path: "/configuration/security", run: q => q.getByLabel("Search users").fill("taylor") },
   ]) },
-  { image: "iphone-audit-account", path: "/api/health", admin: true, run: p => phones(p, ["/user/configuration/audit", "/user/account"]) },
+  { image: "iphone-audit-account", path: "/api/health", admin: true, run: p => phones(p, ["/configuration/audit", "/account"]) },
   { image: "iphone-users", path: "/api/health", admin: true, before() { addPeople(); this.id = sql("SELECT id FROM webapp_users WHERE username='alex.morgan'"); }, after: removePeople,
-    run(p) { return phones(p, ["/user/configuration/security", "/user/configuration/security?tab=groups", `/user/configuration/security/users/${num("users", this.id)}`]); } },
+    run(p) { return phones(p, ["/configuration/security", "/configuration/security?tab=groups", `/configuration/security/users/${num("users", this.id)}`]); } },
   // Configuration → Security: groups, two of them from Entra ID
-  { image: "security", path: "/user/configuration/security?tab=groups", admin: true, ...people, run: async () => {} },
-  { image: "user-area-start", path: "/user", admin: true, run: p => p.getByRole("button", { name: "Account menu" }).click() },
-  { image: "account-menu", path: "/user/configuration/settings", admin: true, run: p => p.getByRole("button", { name: "Account menu" }).click() },
-  { image: "command-palette", path: "/user/configuration/settings", admin: true, run: p => p.keyboard.press("Control+k") },
-  { image: "multiple-groups", path: "/user/configuration/security", admin: true, ...people, run: async p => {
+  { image: "security", path: "/configuration/security?tab=groups", admin: true, ...people, run: async () => {} },
+  { image: "user-area-start", path: "/", admin: true, run: p => p.getByRole("button", { name: "Account menu" }).click() },
+  { image: "account-menu", path: "/configuration/settings", admin: true, run: p => p.getByRole("button", { name: "Account menu" }).click() },
+  { image: "command-palette", path: "/configuration/settings", admin: true, run: p => p.keyboard.press("Control+k") },
+  { image: "multiple-groups", path: "/configuration/security", admin: true, ...people, run: async p => {
     await editUser(p, "Alex Morgan");
     await p.waitForTimeout(400);
     await p.evaluate(() => document.activeElement?.blur());
@@ -384,15 +384,15 @@ const scenes = [
     before: () => sql("INSERT IGNORE INTO webapp_users (email, display_name, source, azure_oid) VALUES ('shots@example.com','Shots','azure','oid-shots')"),
     after: () => sql("DELETE FROM webapp_users WHERE azure_oid='oid-shots'"),
     run: async () => {} },
-  { image: "accent-color", path: "/user/configuration/settings/visual", admin: true, run: async p => { await p.getByRole("button", { name: "Your own" }).click(); } },
-  { image: "themes-simple", path: "/user/configuration/settings/visual", admin: true, run: p => p.getByRole("button", { name: "Fine-tune" }).waitFor() },
-  { image: "sidebar-account-menu", path: "/user/configuration/settings", admin: true, run: p => p.getByRole("button", { name: "Account menu" }).click() },
-  { image: "audit-search", path: "/user/configuration/audit", admin: true, run: async p => {
+  { image: "accent-color", path: "/configuration/settings/visual", admin: true, run: async p => { await p.getByRole("button", { name: "Your own" }).click(); } },
+  { image: "themes-simple", path: "/configuration/settings/visual", admin: true, run: p => p.getByRole("button", { name: "Fine-tune" }).waitFor() },
+  { image: "sidebar-account-menu", path: "/configuration/settings", admin: true, run: p => p.getByRole("button", { name: "Account menu" }).click() },
+  { image: "audit-search", path: "/configuration/audit", admin: true, run: async p => {
     await p.getByRole("combobox", { name: "Event type" }).click();
     await p.getByRole("option", { name: "Sign-ins", exact: true }).click();
     await p.waitForTimeout(600);
   } },
-  { image: "update-screen", path: "/user/configuration/settings", admin: true, run: async p => {
+  { image: "update-screen", path: "/configuration/settings", admin: true, run: async p => {
     // Pretend an update started: the live stream announces "stopping" and the health probe fails
     await p.route("**/api/health", r => r.abort());
     await p.route("**/api/live", r => r.fulfill({ status: 200, headers: { "content-type": "text/event-stream" }, body: "event: stopping\ndata: {}\n\n" }));
@@ -401,13 +401,13 @@ const scenes = [
     await p.getByText("Updating to a new version").waitFor();
     await p.waitForTimeout(3200);
   } },
-  { image: "group-picker", path: "/user/configuration/security", admin: true, ...people, run: async p => {
+  { image: "group-picker", path: "/configuration/security", admin: true, ...people, run: async p => {
     await editUser(p, "Alex Morgan");
     await p.getByRole("combobox", { name: "Search groups" }).click();
     await p.keyboard.type("op");
     await p.waitForTimeout(300);
   } },
-  { image: "entra-wizard", path: "/user/configuration/security", admin: true, ...people, run: async p => {
+  { image: "entra-wizard", path: "/configuration/security", admin: true, ...people, run: async p => {
     // Microsoft Graph is unreachable in a test app: answer the directory request with sample people
     const people = ["Sam Taylor", "Jordan Lee", "Casey Brown", "Riley Chen", "Jamie Patel", "Avery Clark"];
     await p.route("**/api/configuration/users/entra", r => r.fulfill({ json: { users: Array.from({ length: 247 }, (_, i) => ({ oid: `oid-${i}`, email: `user${i}@example.com`, displayName: people[i] ?? `Person ${i}`, userId: null })) } }));
@@ -421,7 +421,7 @@ const scenes = [
     await d.getByRole("option", { name: "Users", exact: true }).click();
     await p.evaluate(() => document.activeElement?.blur());
   } },
-  { image: "whats-new-search", path: "/user/whats-new", admin: true, run: async p => {
+  { image: "whats-new-search", path: "/whats-new", admin: true, run: async p => {
     await p.getByRole("searchbox", { name: "Search What's New" }).fill("theme");
     await p.waitForTimeout(300);
   } },
@@ -437,7 +437,7 @@ const scenes = [
       sql("DELETE FROM webapp_users WHERE azure_oid='oid-shots'");
     },
     run: async () => {} },
-  { image: "remove-entra-user", path: "/user/configuration/security", admin: true,
+  { image: "remove-entra-user", path: "/configuration/security", admin: true,
     before: () => sql("INSERT INTO webapp_users (email, display_name, source, azure_oid) VALUES ('casey.brown@example.com','Casey Brown','azure','shot-a'),('riley.chen@example.com','Riley Chen','azure','shot-e')"),
     after: removePeople,
     run: async p => {
@@ -453,9 +453,9 @@ const scenes = [
     run(p) {
       const answer = sampleDevices(this.ids);
       return phones(p, [
-        "/user/management/integrations",
-        { path: "/user/management/devices", run: answer },
-        { path: "/user/management/devices", run: async page => { await answer(page); await page.locator("a:visible", { hasText: "Power Strip" }).first().click(); await page.waitForURL(/devices\/\d+-t2/); await answer(page); } },
+        "/management/integrations",
+        { path: "/management/devices", run: answer },
+        { path: "/management/devices", run: async page => { await answer(page); await page.locator("a:visible", { hasText: "Power Strip" }).first().click(); await page.waitForURL(/devices\/\d+-t2/); await answer(page); } },
       ]);
     } },
   { image: "devices", path: "/api/health", admin: true,
@@ -464,9 +464,9 @@ const scenes = [
     run(p) {
       const answer = sampleDevices(this.ids);
       return phones(p, [
-        { path: "/user/management/devices", run: answer },
-        { path: `/user/management/devices/${num("integrations", this.ids.shelly)}-s2`, run: answer },
-        { path: "/user/management/integrations", run: async page => {
+        { path: "/management/devices", run: answer },
+        { path: `/management/devices/${num("integrations", this.ids.shelly)}-s2`, run: answer },
+        { path: "/management/integrations", run: async page => {
           await page.getByRole("button", { name: "Add Integration" }).click();
           await page.getByRole("dialog").getByText("Shelly", { exact: true }).click();
         } },
@@ -478,9 +478,9 @@ const scenes = [
     run(p) {
       const answer = sampleDevices(this.ids);
       return phones(p, [
-        { path: `/user/management/devices/${num("integrations", this.ids.shelly)}-s4`, run: answer },
-        { path: `/user/management/integrations/${num("integrations", this.ids.shelly)}`, run: answer },
-        { path: "/user/management/integrations", run: async page => {
+        { path: `/management/devices/${num("integrations", this.ids.shelly)}-s4`, run: answer },
+        { path: `/management/integrations/${num("integrations", this.ids.shelly)}`, run: answer },
+        { path: "/management/integrations", run: async page => {
           await page.getByRole("button", { name: "Add Integration" }).click();
           await page.getByRole("dialog").getByText("Broadlink", { exact: true }).click();
           await page.getByRole("dialog").locator("textarea").fill("192.168.1.30\n192.168.1.31\n192.168.1.32");
@@ -493,8 +493,8 @@ const scenes = [
     run(p) {
       const answer = sampleDevices(this.ids);
       return phones(p, [
-        { path: `/user/management/integrations/${num("integrations", this.ids.broadlink)}`, run: answer },
-        { path: `/user/management/devices/${num("integrations", this.ids.broadlink)}-192.0.2.31`, run: answer },
+        { path: `/management/integrations/${num("integrations", this.ids.broadlink)}`, run: answer },
+        { path: `/management/devices/${num("integrations", this.ids.broadlink)}-192.0.2.31`, run: answer },
       ]);
     } },
   { image: "local-first", path: "/api/health", admin: true,
@@ -503,9 +503,9 @@ const scenes = [
     run(p) {
       const answer = sampleDevices(this.ids);
       return phones(p, [
-        "/user/management/integrations",
-        { path: `/user/management/devices/${num("integrations", this.ids.shelly)}-s1`, run: answer },
-        { path: `/user/management/devices/${num("integrations", this.ids.tuya)}-t3`, run: answer },
+        "/management/integrations",
+        { path: `/management/devices/${num("integrations", this.ids.shelly)}-s1`, run: answer },
+        { path: `/management/devices/${num("integrations", this.ids.tuya)}-t3`, run: answer },
       ]);
     } },
   { image: "dashboards", path: "/api/health", admin: true,
@@ -519,7 +519,7 @@ const scenes = [
     async before() { this.ids = await addSampleIntegrations(); this.dash = await addSampleDashboard(this.ids); },
     after: () => { sql("DELETE FROM webapp_dashboards"); sql("DELETE FROM webapp_integration_links"); sql("DELETE FROM webapp_integrations"); },
     async run(p) {
-      await p.goto(`${base}/user/management/dashboards/${num("dashboard_numbers", this.dash.id)}`, { waitUntil: "networkidle" });
+      await p.goto(`${base}/management/dashboards/${num("dashboard_numbers", this.dash.id)}`, { waitUntil: "networkidle" });
       await sampleDevices(this.ids)(p);
       await p.locator(".react-grid-item", { hasText: "Kitchen Lights" }).first().click({ position: { x: 12, y: 12 } });
     } },
@@ -541,7 +541,7 @@ const scenes = [
         devices: [{ ref: "1:s1", name: "Kitchen Lights", integration: "Home", kind: "light", online: true, values: [{ key: "light:0", label: "Light", kind: "switch", value: true }] }],
         scenes: [], areas: [], flows: [{ id: this.id, name: "Evening lights" }], home: true,
       } }));
-      await p.goto(`${base}/user/automations/flows/${num("flows", this.id)}`, { waitUntil: "networkidle" });
+      await p.goto(`${base}/automations/flows/${num("flows", this.id)}`, { waitUntil: "networkidle" });
     } },
   { image: "scenes-zones", path: "/api/health", admin: true,
     async before() {
@@ -556,7 +556,7 @@ const scenes = [
     after: () => { sql("DELETE FROM webapp_scenes"); sql("DELETE FROM webapp_zones"); sql("DELETE FROM webapp_integration_links"); sql("DELETE FROM webapp_integrations"); },
     run(p) {
       const answer = sampleDevices(this.ids);
-      return phones(p, ["/user/automations/scenes", { path: `/user/automations/scenes/${num("scenes", this.scene)}`, run: answer }, "/user/location/zones"]);
+      return phones(p, ["/automations/scenes", { path: `/automations/scenes/${num("scenes", this.scene)}`, run: answer }, "/location/zones"]);
     } },
   // The scene chat: the AI's answer is given here
   { image: "scene-ai", path: "/api/health", admin: true,
@@ -570,7 +570,7 @@ const scenes = [
       const actions = [a("shelly", "s1", "Kitchen Lights", "light:0", "Light", false), a("tuya", "t1", "Desk Lamp", "switch_led", "Light", true), a("shelly", "s4", "Living Room Blinds", "cover:0:position", "Position", 0)];
       await p.route("**/api/automations/scenes/*/assistant", r => r.fulfill({ contentType: "application/x-ndjson", body: [{ type: "result", result: { name: "Movie night", icon: "movie", actions } }, { type: "text", text: "**Movie night** is ready:\n\n- Kitchen lights off\n- Desk lamp on\n- Living room blinds closed\n\nCheck it and press Save." }].map(e => JSON.stringify(e) + "\n").join("") }));
       await p.setViewportSize({ width: 1440, height: 900 });
-      await p.goto(`${base}/user/automations/scenes/${num("scenes", this.id)}`, { waitUntil: "networkidle" });
+      await p.goto(`${base}/automations/scenes/${num("scenes", this.id)}`, { waitUntil: "networkidle" });
       await sampleDevices(this.ids)(p);
       if (!await p.getByLabel("Message to the AI").isVisible()) await p.getByRole("button", { name: "AI", exact: true }).click();
       await p.getByLabel("Message to the AI").fill("Movie night: kitchen dark, the desk lamp on, blinds closed");
@@ -593,10 +593,10 @@ const scenes = [
     after: () => { sql("DELETE FROM webapp_device_areas"); sql("DELETE FROM webapp_areas"); sql("DELETE FROM webapp_integration_links"); sql("DELETE FROM webapp_integrations"); },
     run(p) {
       const answer = sampleDevices(this.ids);
-      return phones(p, [{ path: "/user/location/areas", run: answer }, { path: `/user/location/areas/${num("areas", this.living)}`, run: answer }, "/user/management"]);
+      return phones(p, [{ path: "/location/areas", run: answer }, { path: `/location/areas/${num("areas", this.living)}`, run: answer }, "/management"]);
     } },
   // Home: the areas with their devices as they are now, over two more sensors (a climate one and an open door)
-  { image: "home", path: "/user", admin: true,
+  { image: "home", path: "/", admin: true,
     async before() {
       this.ids = sampleRows();
       const put = async (name, icon, devices) => {
@@ -627,9 +627,9 @@ const scenes = [
     run(p) {
       const answer = sampleDevices(this.ids);
       return phones(p, [
-        { path: `/user/management/integrations/${num("integrations", this.ids.shelly)}`, run: answer },
-        { path: "/user/management/integrations", run: page => page.getByRole("button", { name: "Add Integration" }).click() },
-        { path: "/user/management/integrations", run: async page => {
+        { path: `/management/integrations/${num("integrations", this.ids.shelly)}`, run: answer },
+        { path: "/management/integrations", run: page => page.getByRole("button", { name: "Add Integration" }).click() },
+        { path: "/management/integrations", run: async page => {
           await page.getByRole("button", { name: "Add Integration" }).click();
           await page.getByRole("dialog").getByText("Roborock", { exact: true }).click();
         } },
@@ -650,8 +650,8 @@ const scenes = [
     run(p) {
       const answer = answerMedia(mediaGroups(this.ids));
       return phones(p, [
-        { path: `/user/management/devices/${num("integrations", this.ids.spotify)}-sp`, run: answer },
-        { path: "/user/management/integrations", run: async page => {
+        { path: `/management/devices/${num("integrations", this.ids.spotify)}-sp`, run: answer },
+        { path: "/management/integrations", run: async page => {
           await page.getByRole("button", { name: "Add Integration" }).click();
           await page.getByRole("dialog").getByText("Spotify", { exact: true }).click();
         } },
@@ -662,7 +662,7 @@ const scenes = [
     async before() { this.ids = await addMediaIntegrations(); },
     after: () => { sql("DELETE FROM webapp_integration_links"); sql("DELETE FROM webapp_integrations"); },
     run(p) {
-      const answer = answerMedia(mediaGroups(this.ids)), path = `/user/management/devices/${num("integrations", this.ids.homepod)}-0a1b2c3d4e5f`;
+      const answer = answerMedia(mediaGroups(this.ids)), path = `/management/devices/${num("integrations", this.ids.homepod)}-0a1b2c3d4e5f`;
       return phones(p, [
         { path, run: answer },
         { path, run: async page => {
@@ -677,7 +677,7 @@ const scenes = [
     after: () => { sql("DELETE FROM webapp_integration_links"); sql("DELETE FROM webapp_integrations"); },
     async run(p) {
       await p.setViewportSize({ width: 1440, height: 900 });
-      await p.goto(`${base}/user/management/devices/${num("integrations", this.ids.homepod)}-0a1b2c3d4e5f`, { waitUntil: "load" });
+      await p.goto(`${base}/management/devices/${num("integrations", this.ids.homepod)}-0a1b2c3d4e5f`, { waitUntil: "load" });
       await answerMedia(mediaGroups(this.ids))(p);
       await p.waitForTimeout(800);
     } },
@@ -686,7 +686,7 @@ const scenes = [
     async before() { this.ids = await addMediaIntegrations(); },
     after: () => { sql("DELETE FROM webapp_integration_links"); sql("DELETE FROM webapp_integrations"); },
     run(p) {
-      const groups = mediaGroups(this.ids), spotify = groups.find(g => g.integration.provider === "spotify"), path = `/user/management/devices/${num("integrations", this.ids.spotify)}-sp`;
+      const groups = mediaGroups(this.ids), spotify = groups.find(g => g.integration.provider === "spotify"), path = `/management/devices/${num("integrations", this.ids.spotify)}-sp`;
       Object.assign(spotify.integration, { link: { local: 0, total: 1 }, soloist: true, signInEnds: "2027-06-21T10:00:00Z", reminderEmail: "alex@example.com", reminderDays: 14 });
       spotify.devices[0].details.push({ label: "Sign in again by", value: "21/06/2027" });
       spotify.devices[0].speakers = [{ name: "Living Room HomePod", state: "pair", text: "Waiting for the Spotify app" }];
@@ -703,7 +703,7 @@ const scenes = [
       const kiosk = async page => { await answerArtwork(page); await answerVacuumMap(page); await answerKiosk(page, this.dash, this.dash.groups, "Living Room Panel"); };
       return phones(p, [
         { path: `/kiosk/${numberOf(this.dash.token)}`, run: async page => { await kiosk(page); await page.getByText("Robot Vacuum").evaluate(e => e.scrollIntoView({ block: "start" })); } },
-        { path: `/user/management/dashboards/${num("dashboard_numbers", this.dash.id)}`, run: async page => {
+        { path: `/management/dashboards/${num("dashboard_numbers", this.dash.id)}`, run: async page => {
           await answerVacuumMap(page);
           await page.getByRole("button", { name: "Add cards" }).click();
         } },
@@ -715,9 +715,9 @@ const scenes = [
     run(p) {
       const answer = sampleDevices(this.ids);
       return phones(p, [
-        { path: "/user/management/devices", run: answer },
-        { path: `/user/management/devices/${num("integrations", this.ids.tuya)}-t3`, run: async page => { await answer(page); await page.getByText("Protocol", { exact: true }).scrollIntoViewIfNeeded(); } },
-        { path: `/user/management/devices/${num("integrations", this.ids.shelly)}-s2`, run: answer },
+        { path: "/management/devices", run: answer },
+        { path: `/management/devices/${num("integrations", this.ids.tuya)}-t3`, run: async page => { await answer(page); await page.getByText("Protocol", { exact: true }).scrollIntoViewIfNeeded(); } },
+        { path: `/management/devices/${num("integrations", this.ids.shelly)}-s2`, run: answer },
       ]);
     } },
   // The glass themes, one per phone: Liquid Glass on Devices, Spatial on a wall screen, Expressive's customization
@@ -728,13 +728,13 @@ const scenes = [
       const theme = (page, value) => page.request.post(`${base}/api/theme`, { data: { design: value } });
       const answer = sampleDevices(this.ids);
       return phones(p, [
-        { path: "/user/management/devices", run: async page => { await theme(page, "liquid"); await answer(page); } },
+        { path: "/management/devices", run: async page => { await theme(page, "liquid"); await answer(page); } },
         { path: "/api/health", run: async page => {
           await theme(page, "spatial");
           await page.goto(`${base}/kiosk/${numberOf(this.dash.token)}`, { waitUntil: "networkidle" });
           await answerKiosk(page, this.dash, answer.groups);
         } },
-        { path: "/user/configuration/settings/visual", run: async page => {
+        { path: "/configuration/settings/visual", run: async page => {
           await theme(page, "expressive");
           await page.reload({ waitUntil: "networkidle" });
           await page.getByRole("heading", { name: "Colours" }).evaluate(e => { e.scrollIntoView({ block: "start" }); scrollBy(0, -innerHeight / 3); });
@@ -745,14 +745,14 @@ const scenes = [
   { image: "theme-everywhere", path: "/api/health", admin: true,
     before: () => auth.request.post(`${base}/api/theme`, { data: { design: "expressive" } }),
     after: () => sql("DELETE FROM webapp_user_themes"),
-    run: p => phones(p, ["/user/configuration/settings", "/user/configuration/settings/visual"]) },
+    run: p => phones(p, ["/configuration/settings", "/configuration/settings/visual"]) },
   // Tuya's Search for Devices: the button on the integration's page, and what it found
   { image: "tuya-search", path: "/api/health", admin: true,
     async before() { this.ids = await addSampleIntegrations(); },
     after: () => { sql("DELETE FROM webapp_integration_links"); sql("DELETE FROM webapp_integrations"); },
     run(p) {
       const answer = sampleDevices(this.ids);
-      const page = `/user/management/integrations/${num("integrations", this.ids.tuya)}`;
+      const page = `/management/integrations/${num("integrations", this.ids.tuya)}`;
       return phones(p, [
         { path: page, run: answer },
         { path: page, run: async q => {
@@ -772,7 +772,7 @@ const scenes = [
         removeAis(); const ids = addAis();
         const integration = { id: ids.anthropic, provider: "anthropic", name: "Anthropic", method: "oauth", status: "connected", signedIn: true, account: "alex@example.com", model: "opus", effort: "high", signInEnds: "2027-01-20T10:00:00.000Z", backup: { ends: "2027-12-23T10:00:00.000Z", used }, checkedAt: new Date().toISOString() };
         await q.route(`**/api/management/integrations/${ids.anthropic}/devices`, r => r.fulfill({ json: { integration, devices: [], models: [{ value: "opus", label: "Opus 5.6", efforts: ["low", "medium", "high", "xhigh", "max"] }], answers: { id: ids.anthropic, name: "Anthropic" } } }));
-        await q.goto(`${base}/user/management/integrations/${num("integrations", ids.anthropic)}`, { waitUntil: "networkidle" });
+        await q.goto(`${base}/management/integrations/${num("integrations", ids.anthropic)}`, { waitUntil: "networkidle" });
       } });
       return phones(p, [page(false), page(true)]);
     } },
@@ -794,7 +794,7 @@ const scenes = [
       const answer = [{ type: "result", result: { name: "Evening lights", graph } }, { type: "text", text: "At sunset the kitchen lights turn on and you get a notification. Check it and press Save." }];
       await p.route("**/api/automations/flows/*/assistant", r => r.fulfill({ contentType: "application/x-ndjson", body: answer.map(e => JSON.stringify(e) + "\n").join("") }));
       await p.setViewportSize({ width: 1280, height: 800 });
-      await p.goto(`${base}/user/automations/flows/${num("flows", this.id)}`, { waitUntil: "networkidle" });
+      await p.goto(`${base}/automations/flows/${num("flows", this.id)}`, { waitUntil: "networkidle" });
       await p.getByRole("button", { name: "AI", exact: true }).click();
       await p.getByLabel("Message to the AI").fill("At sunset turn on the kitchen lights and tell me");
       await p.keyboard.press("Enter");
@@ -805,17 +805,17 @@ const scenes = [
     before() { this.ids = addAis(); },
     after: () => { sql("DELETE FROM webapp_flows"); removeAis(); },
     run(p) {
-      const page = (provider, more) => ({ path: `/user/management/integrations/${num("integrations", this.ids[provider])}`, run: async q => {
+      const page = (provider, more) => ({ path: `/management/integrations/${num("integrations", this.ids[provider])}`, run: async q => {
         await q.route("**/devices", r => r.fulfill({ json: { integration: { id: Number(this.ids[provider]), provider, name: provider === "openai" ? "OpenAI" : "Anthropic", method: "oauth", status: "connected", statusMessage: null, checkedAt: new Date().toISOString(), signedIn: true, ...more.integration }, devices: [], models: more.models } }));
         await q.reload({ waitUntil: "networkidle" });
       } });
       return phones(p, [
         page("openai", { integration: { account: "alex@example.com", model: "gpt-6.3-astra" }, models: [{ value: "gpt-6.3-astra", label: "GPT-6.3 Astra", efforts: ["low", "medium", "high", "xhigh"] }] }),
         page("anthropic", { integration: { account: "alex@example.com", model: "opus", effort: "high" }, models: [{ value: "opus", label: "Opus 5.6", efforts: ["low", "medium", "high", "xhigh", "max"] }] }),
-        { path: "/user/automations/flows", run: async q => {
+        { path: "/automations/flows", run: async q => {
           removeAis(); this.ids = addAis();   // opening its page found that nobody is signed in
           const { id } = await (await auth.request.post(base + "/api/automations/flows", { data: { name: "Evening lights", enabled: true, graph: { cards: [], wires: [] } } })).json();
-          await q.goto(`${base}/user/automations/flows/${num("flows", id)}`, { waitUntil: "networkidle" });
+          await q.goto(`${base}/automations/flows/${num("flows", id)}`, { waitUntil: "networkidle" });
           await q.getByRole("button", { name: "AI", exact: true }).click();
           await q.waitForTimeout(400);
           await q.getByRole("button", { name: /^Who answers/ }).click();
@@ -832,7 +832,7 @@ const scenes = [
       const answer = [{ type: "result", result: { name: "Bedtime reminder", graph } }, { type: "text", text: "I rebuilt the flow from your file:\n\n- **When:** every day at `22:30`\n- **And:** only on weekdays\n- **Then:** a notification\n\nCheck it and press Save." }];
       await p.route("**/api/automations/flows/*/assistant", r => r.fulfill({ contentType: "application/x-ndjson", body: answer.map(e => JSON.stringify(e) + "\n").join("") }));
       await p.setViewportSize({ width: 1440, height: 900 });
-      await p.goto(`${base}/user/automations/flows/${num("flows", this.id)}`, { waitUntil: "networkidle" });
+      await p.goto(`${base}/automations/flows/${num("flows", this.id)}`, { waitUntil: "networkidle" });
       await p.getByRole("button", { name: "AI", exact: true }).click();
       const file = [{ id: "a1", type: "inject", name: "22:30", crontab: "30 22 * * *", wires: [["b2"]] }, { id: "b2", type: "switch", name: "Weekday?", wires: [["c3"], []] }, { id: "c3", type: "notify", name: "Bedtime", wires: [] }];
       await p.locator("input[type=file]").setInputFiles({ name: "bedtime.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(file)) });
@@ -867,7 +867,7 @@ const scenes = [
     async run(p) {
       await answerWeather(p);
       await p.setViewportSize({ width: 1280, height: 800 });
-      await p.goto(`${base}/user/management/dashboards/${num("dashboard_numbers", this.id)}`, { waitUntil: "networkidle" });
+      await p.goto(`${base}/management/dashboards/${num("dashboard_numbers", this.id)}`, { waitUntil: "networkidle" });
       await sampleDevices(this.ids)(p);
       await p.locator(".react-grid-item", { hasText: "Kitchen Lights" }).first().click({ position: { x: 12, y: 12 } });
     } },
@@ -878,7 +878,7 @@ const scenes = [
     async run(p) {
       const answer = sampleDevices(this.ids), shots = [];
       await p.setViewportSize({ width: 1240, height: 1000 });
-      await p.goto(`${base}/user/management/dashboards/${num("dashboard_numbers", this.dash.id)}`, { waitUntil: "load" });
+      await p.goto(`${base}/management/dashboards/${num("dashboard_numbers", this.dash.id)}`, { waitUntil: "load" });
       await answer(p);
       shots.push((await p.screenshot()).toString("base64"));
       await p.goto(`${base}/kiosk/${numberOf(this.dash.token)}`, { waitUntil: "load" });
@@ -915,7 +915,7 @@ const scenes = [
     async open(p) {
       await answerWeather(p);
       await p.setViewportSize({ width: 1440, height: 900 });
-      await p.goto(`${base}/user/management/dashboards/${num("dashboard_numbers", this.id)}`, { waitUntil: "networkidle" });
+      await p.goto(`${base}/management/dashboards/${num("dashboard_numbers", this.id)}`, { waitUntil: "networkidle" });
       const answer = sampleDevices(this.ids);
       [["Front Door", 82], ["Bedroom Window", 64], ["Garage Door", 33], ["Balcony Door", 12]].forEach(([name, value], n) => answer.groups[1].devices.push({ id: `b${n + 1}`, name, model: "Door Sensor", kind: "sensor", online: true, via: "local", changedAt: null, details: [], controls: [], readings: [{ key: "battery", label: "Battery", value: `${value} %` }] }));
       await answer(p);
@@ -952,7 +952,7 @@ const scenes = [
     after: () => scenes.find(s => s.image === "flow-ai").after(),
     async run(p) {
       await p.setViewportSize({ width: 1280, height: 800 });
-      await p.goto(`${base}/user/automations/flows/${num("flows", this.id)}`, { waitUntil: "networkidle" });
+      await p.goto(`${base}/automations/flows/${num("flows", this.id)}`, { waitUntil: "networkidle" });
       await p.getByRole("button", { name: "AI", exact: true }).click();
       await p.getByRole("button", { name: /^Who answers/ }).click();
     } },
@@ -977,7 +977,7 @@ const scenes = [
       await answerWeather(p);
       await p.route("**/snapshot?*", r => r.fulfill({ contentType: "image/svg+xml", body: GARDEN }));
       await p.setViewportSize({ width: 1440, height: 900 });
-      await p.goto(`${base}/user/management/dashboards/${num("dashboard_numbers", this.id)}`, { waitUntil: "networkidle" });
+      await p.goto(`${base}/management/dashboards/${num("dashboard_numbers", this.id)}`, { waitUntil: "networkidle" });
       await sampleDevices(this.ids)(p);
       await p.locator("[data-card=blinds]").click();
       const add = p.getByRole("group", { name: "On the card" }).getByRole("button", { name: "Buttons" });
@@ -999,7 +999,7 @@ const scenes = [
         return [`${e.integrationId}:${e.deviceId}${e.control ? `:c:${e.control}` : e.reading ? `:r:${e.reading}` : ""}@${hours}`, points];
       })) } }));
       await p.setViewportSize({ width: 1440, height: 900 });
-      await p.goto(`${base}/user/management/dashboards/${num("dashboard_numbers", this.id)}`, { waitUntil: "networkidle" });
+      await p.goto(`${base}/management/dashboards/${num("dashboard_numbers", this.id)}`, { waitUntil: "networkidle" });
       const answer = sampleDevices(this.ids);
       answer.groups[0].devices.push({ id: "s9", name: "House Meter", model: "Shelly EM Gen3", kind: "switch", online: true, via: "local", changedAt: null, power: 96.8, energy: 512000, details: [],
         controls: [{ type: "switch", key: "switch:0", label: "Power", on: false }],
@@ -1026,7 +1026,7 @@ const scenes = [
       await p.route("**/snapshot?*", r => r.fulfill({ contentType: "image/svg+xml", body: GARDEN }));
       await p.route("**/devices/0?*", r => r.fulfill({ json: { integration, device, events: [], total: 0 } }));
       await p.setViewportSize({ width: 1280, height: 720 });
-      await p.goto(`${base}/user/management/devices/${num("integrations", this.ids.reolink)}-0`, { waitUntil: "load" });
+      await p.goto(`${base}/management/devices/${num("integrations", this.ids.reolink)}-0`, { waitUntil: "load" });
       await p.locator("img[alt^=Live]").waitFor();
       await p.getByRole("button", { name: /^Open .* large$/ }).click();
       await p.mouse.move(860, 420);
@@ -1053,10 +1053,10 @@ const scenes = [
         await page.route("**/live?*", r => r.abort());
         await page.route("**/snapshot?*", r => r.fulfill({ contentType: "image/svg+xml", body: GARDEN }));
         await page.route("**/devices/0?*", r => r.fulfill({ json: { integration, device, events: [], total: 0 } }));
-        await page.goto(`${base}/user/management/devices/${num("integrations", this.ids.reolink)}-0`, { waitUntil: "load" });
+        await page.goto(`${base}/management/devices/${num("integrations", this.ids.reolink)}-0`, { waitUntil: "load" });
         await page.locator("img[alt^=Live]").waitFor();
       };
-      return phones(p, [{ path: "/user/management/integrations", run: add }, { path: "/api/health", run: open }]);
+      return phones(p, [{ path: "/management/integrations", run: add }, { path: "/api/health", run: open }]);
     } },
   // Everything a device reports (a made-up doorbell)
   { image: "device-report", path: "/api/health", admin: true,
@@ -1075,7 +1075,7 @@ const scenes = [
       await p.route("**/snapshot?*", r => r.fulfill({ contentType: "image/svg+xml", body: GARDEN }));
       await p.route("**/devices/0?*", r => r.fulfill({ json: { integration, device, events: [], total: 0 } }));
       await p.setViewportSize({ width: 1440, height: 900 });
-      await p.goto(`${base}/user/management/devices/${num("integrations", this.ids.reolink)}-0`, { waitUntil: "load" });
+      await p.goto(`${base}/management/devices/${num("integrations", this.ids.reolink)}-0`, { waitUntil: "load" });
       await p.locator("img[alt^=Live]").waitFor();
       await p.getByText(/^Everything else it reports/).click();
     } },
@@ -1094,7 +1094,7 @@ const scenes = [
       await p.route("**/songs?*", r => r.fulfill({ json: { results } }));
       await p.route("**/devices/player?*", r => r.fulfill({ json: { integration, device, events: [], total: 0 } }));
       await p.setViewportSize({ width: 1440, height: 900 });
-      await p.goto(`${base}/user/management/devices/${num("integrations", this.id)}-player`, { waitUntil: "load" });
+      await p.goto(`${base}/management/devices/${num("integrations", this.id)}-player`, { waitUntil: "load" });
       await p.getByLabel("Search a song to play").fill("morning light");
       await p.getByRole("option").first().waitFor();
     } },
@@ -1116,7 +1116,7 @@ const scenes = [
       await p.route("**/snapshot?*", r => r.fulfill({ contentType: "image/svg+xml", body: displayScreen() }));
       await p.route("**/devices/wd?*", r => r.fulfill({ json: { integration, device, events: [], total: 0 } }));
       await p.setViewportSize({ width: 1440, height: 900 });
-      await p.goto(`${base}/user/management/devices/${num("integrations", this.ids.shelly)}-wd`, { waitUntil: "load" });
+      await p.goto(`${base}/management/devices/${num("integrations", this.ids.shelly)}-wd`, { waitUntil: "load" });
       await p.locator("img[alt^='Screen of']").waitFor();
       await p.waitForTimeout(500);
     } },
@@ -1127,7 +1127,7 @@ const scenes = [
     async run(p) {
       const answer = sampleDevices(this.ids);
       await p.setViewportSize({ width: 1600, height: 900 });
-      await p.goto(`${base}/user/management/devices`, { waitUntil: "load" });
+      await p.goto(`${base}/management/devices`, { waitUntil: "load" });
       await answer(p);
     } },
   // A device page in four columns (a made-up vacuum and home)
@@ -1149,7 +1149,7 @@ const scenes = [
       await answerVacuumMap(p);
       await p.route("**/devices/rr1?*", r => r.fulfill({ json: { integration, device, events, total: events.length } }));
       await p.setViewportSize({ width: 1600, height: 1000 });
-      await p.goto(`${base}/user/management/devices/${num("integrations", this.id)}-rr1`, { waitUntil: "networkidle" });
+      await p.goto(`${base}/management/devices/${num("integrations", this.id)}-rr1`, { waitUntil: "networkidle" });
     } },
   // A device's Activity, one page at a time (a made-up light)
   { image: "activity-pages", path: "/api/health", admin: true,
@@ -1162,7 +1162,7 @@ const scenes = [
       await p.route("**/api/live", r => r.abort());
       await p.route("**/devices/s1?*", r => r.fulfill({ json: { integration, device, events, total: 47 } }));
       await p.setViewportSize({ width: 1600, height: 1000 });
-      await p.goto(`${base}/user/management/devices/${num("integrations", this.id)}-s1`, { waitUntil: "networkidle" });
+      await p.goto(`${base}/management/devices/${num("integrations", this.id)}-s1`, { waitUntil: "networkidle" });
     } },
   // Long names and states in full on an integration's device cards (made-up devices)
   { image: "full-names", path: "/api/health", admin: true,
@@ -1183,7 +1183,7 @@ const scenes = [
       await p.route("**/api/live", r => r.abort());
       await p.route("**/api/management/integrations/*/devices", r => r.fulfill({ json: { integration, devices } }));
       await p.setViewportSize({ width: 1280, height: 800 });
-      await p.goto(`${base}/user/management/integrations/${num("integrations", this.id)}`, { waitUntil: "networkidle" });
+      await p.goto(`${base}/management/integrations/${num("integrations", this.id)}`, { waitUntil: "networkidle" });
     } },
   // Suggestions while an address is typed, then the picked one on the map
   { image: "zone-search", path: "/api/health", admin: true,
@@ -1199,8 +1199,8 @@ const scenes = [
         await q.getByRole("option").first().waitFor();
       };
       return phones(p, [
-        { path: "/user/location/zones", run: type },
-        { path: "/user/location/zones", run: async q => { await type(q); await q.getByRole("option").first().click(); await q.waitForTimeout(2500); } },
+        { path: "/location/zones", run: type },
+        { path: "/location/zones", run: async q => { await type(q); await q.getByRole("option").first().click(); await q.waitForTimeout(2500); } },
       ]);
     } },
   // Two people on the map, one at Home, with what their phones tell
@@ -1219,7 +1219,7 @@ const scenes = [
     after: () => { sql("DELETE FROM webapp_users WHERE email IN ('alex@example.com', 'sam@example.com')"); sql("DELETE FROM webapp_zones"); },
     async run(p) {
       await p.setViewportSize({ width: 1280, height: 800 });
-      await p.goto(`${base}/user/location/people`, { waitUntil: "networkidle" });
+      await p.goto(`${base}/location/people`, { waitUntil: "networkidle" });
       await p.getByRole("button", { name: /^Sam/ }).click();
       await p.waitForTimeout(1800);
     } },
@@ -1267,7 +1267,7 @@ const scenes = [
       const of = (provider, name) => ({ id: Number(this.ids[provider]), provider, name, method: "key", status: "connected", statusMessage: "Connected", checkedAt: new Date().toISOString() });
       const d = (id, name, model, kind, via, radio, value) => ({ id, name, model, kind, online: true, via, radio, changedAt: null, details: [], controls: value ? [] : [{ type: "switch", key: "switch", label: "Power", on: true }], readings: value ? [{ key: "state", label: "State", value, group: "sensor", track: true }] : [] });
       await p.setViewportSize({ width: 1280, height: 800 });
-      await p.goto(`${base}/user/management/devices`, { waitUntil: "load" });
+      await p.goto(`${base}/management/devices`, { waitUntil: "load" });
       await answerMedia([
         { integration: of("shelly", "Home"), devices: [d("1", "Balcony Door", "Shelly BLU Door/Window", "sensor", "cloud", "bluetooth", "Closed"), d("2", "Bedroom Window", "Shelly BLU Door/Window", "sensor", "cloud", "bluetooth", "Open"), d("3", "Hall Relay", "Shelly Plus 1", "switch", "local"), d("4", "Garden Pump", "Shelly Plug S", "plug", "cloud")] },
         { integration: of("tuya", "Smart Life"), devices: [d("5", "Garage Sensor", "Door sensor", "sensor", "cloud", "zigbee", "Closed"), d("6", "Leak Sensor", "Water sensor", "sensor", "cloud", "hub", "Dry"), d("7", "Desk Lamp", "Smart Bulb", "light", "local")] },
@@ -1286,7 +1286,7 @@ const scenes = [
     async run(p) {
       const one = (id, name, kind, on) => ({ id, name, kind, online: true, via: "local", details: [], changedAt: null, readings: [], controls: [{ type: "switch", key: "switch", label: "Power", on }] });
       const blinds = { ...one("s4", "Living Room Blinds", "cover"), readings: [{ key: "state", label: "State", value: "Stopped", track: true }], controls: [{ type: "number", key: "cover:0:position", label: "Position", value: 40, min: 0, max: 100, step: 1, unit: "%" }] };
-      await p.goto(`${base}/user`, { waitUntil: "load" });
+      await p.goto(`${base}/`, { waitUntil: "load" });
       await answerKiosk(p, this.dash, [{ integration: { id: 991, provider: "shelly", name: "Home" }, devices: [one("l1", "Floor Lamp", "light", true), one("l2", "Desk Lamp", "light", false), blinds, one("k1", "Counter Lights", "light", true), one("k2", "Coffee Machine", "plug", false), vacuum("rr1", "Robot Vacuum", "Cleaning")] }], "My Home");
       await p.getByRole("combobox", { name: "What Home shows" }).click();
     } },
@@ -1307,7 +1307,7 @@ const scenes = [
     },
     after: () => sql("DELETE FROM webapp_dashboards"),
     async run(p) {
-      await p.goto(`${base}/user/management/dashboards/${num("dashboard_numbers", this.dash.id)}`, { waitUntil: "networkidle" });
+      await p.goto(`${base}/management/dashboards/${num("dashboard_numbers", this.dash.id)}`, { waitUntil: "networkidle" });
       await p.locator("nav[aria-label='Dashboard pages'] [aria-current=page]").click();
     } },
   // Gauges and graphs, open blinds on the page buttons, and the buttons' sizes: one dashboard
@@ -1322,7 +1322,7 @@ const scenes = [
     async run(p) {
       await p.setViewportSize({ width: 1280, height: 800 });
       await this.home.answer(p, this.dash);
-      await p.goto(base + (image === "button-sizes" ? `/user/management/dashboards/${num("dashboard_numbers", this.dash.id)}` : `/kiosk/${numberOf(this.dash.token)}`), { waitUntil: "load" });
+      await p.goto(base + (image === "button-sizes" ? `/management/dashboards/${num("dashboard_numbers", this.dash.id)}` : `/kiosk/${numberOf(this.dash.token)}`), { waitUntil: "load" });
       await p.waitForTimeout(2500);
       if (image === "blinds-notice") await p.getByRole("button", { name: /Blinds/ }).first().click();
       if (image === "button-sizes") {
@@ -1338,7 +1338,7 @@ const scenes = [
       await p.setViewportSize({ width: 1280, height: 800 });
       await this.home.answer(p);
       await p.route("**/screen?*", x => x.fulfill({ json: { ok: true } }));
-      await p.goto(`${base}/user/management/devices/1-disp`, { waitUntil: "load" });
+      await p.goto(`${base}/management/devices/1-disp`, { waitUntil: "load" });
       const at = await p.locator("[data-screen]").boundingBox();
       await p.mouse.move(at.x + at.width * 0.5, at.y + at.height * 0.47);
       await p.mouse.down();
@@ -1352,7 +1352,7 @@ const scenes = [
       await p.setViewportSize({ width: 1280, height: 800 });
       await p.route("**/api/live", r => r.abort());
       await p.route("**/api/management/integrations/*/devices*", r => r.fulfill({ json: { integration, devices: unifiDevices() } }));
-      await p.goto(`${base}/user/management/integrations/1?tab=clients`, { waitUntil: "load" });
+      await p.goto(`${base}/management/integrations/1?tab=clients`, { waitUntil: "load" });
       await p.locator("table").getByText("Alex's phone").waitFor();
     } },
   // What docker-compose.yml can bring
@@ -1362,7 +1362,7 @@ const scenes = [
     async run(p) {
       await p.setViewportSize({ width: 1280, height: 800 });
       await p.route("**/api/live", r => r.abort());
-      await p.goto(`${base}/user/management/integrations`, { waitUntil: "load" });
+      await p.goto(`${base}/management/integrations`, { waitUntil: "load" });
     } },
   { image: "export-import", path: "/api/health", admin: true,
     async before() {
@@ -1375,7 +1375,7 @@ const scenes = [
     after: () => { for (const t of ["areas", "scenes", "flows", "dashboards"]) sql(`DELETE FROM webapp_${t}`); },
     async run(p) {
       await p.setViewportSize({ width: 1280, height: 800 });
-      await p.goto(`${base}/user/configuration/settings/backup`, { waitUntil: "load" });
+      await p.goto(`${base}/configuration/settings/backup`, { waitUntil: "load" });
       await p.getByText("Good morning").waitFor();
     } },
   // The three integrations of v0.1.211: a Matter device being added; what a broker and a UniFi console bring
@@ -1383,7 +1383,7 @@ const scenes = [
     before: () => auth.request.post(base + "/api/management/integrations", { data: { provider: "matter", name: "Matter" } }),
     after: () => sql("DELETE FROM webapp_integrations"),
     async run(p) {
-      await p.goto(`${base}/user/management/integrations/1`, { waitUntil: "networkidle" });
+      await p.goto(`${base}/management/integrations/1`, { waitUntil: "networkidle" });
       await p.getByRole("button", { name: "Add Device" }).click();
     } },
   ...[["mqtt", "Broker", "MQTT", (d, sw, say) => [
@@ -1404,7 +1404,7 @@ const scenes = [
       const integration = { id: this.id, number: 1, provider: image, name, method: image === "mqtt" ? "broker" : "local", status: "connected", statusMessage: null, checkedAt: new Date().toISOString(), address: image === "mqtt" ? "192.0.2.50" : "192.0.2.1" };
       await p.route("**/api/live", r => r.abort());
       await p.route("**/api/management/integrations/*/devices*", r => r.fulfill({ json: { integration, devices: devices(d, sw, say) } }));
-      await p.goto(`${base}/user/management/integrations/1`, { waitUntil: "load" });
+      await p.goto(`${base}/management/integrations/1`, { waitUntil: "load" });
       await p.getByText("Desk Switch").or(p.getByText("Hall Lamp")).first().waitFor();
     } })),
   // Sockets as buttons, on a dashboard
@@ -1483,7 +1483,7 @@ const scenes = [
       await p.setViewportSize({ width: 1280, height: 800 });
       await p.route("**/api/live**", r => r.abort());
       await p.route("**/devices/weather?*", r => r.fulfill({ json: { integration: { id: Number(this.id), provider: "weather", name: "Weather", method: "home", status: "connected", statusMessage: "1 device", checkedAt: new Date().toISOString() }, device, events: [], total: 0 } }));
-      await p.goto(`${base}/user/management/devices/${num("integrations", this.id)}-weather`, { waitUntil: "load" });
+      await p.goto(`${base}/management/devices/${num("integrations", this.id)}-weather`, { waitUntil: "load" });
       await p.getByText("Feels like").waitFor();
     } },
   { image: "add-integration", path: "/api/health", admin: true,
@@ -1491,7 +1491,7 @@ const scenes = [
     after: () => sql("DELETE FROM webapp_integrations"),
     async run(p) {
       await p.setViewportSize({ width: 1280, height: 800 });
-      await p.goto(`${base}/user/management/integrations`, { waitUntil: "load" });
+      await p.goto(`${base}/management/integrations`, { waitUntil: "load" });
       await p.getByRole("button", { name: "Add Integration" }).click();
     } },
   { image: "lasting-links", path: "/api/health", admin: true,
@@ -1505,17 +1505,17 @@ const scenes = [
       await p.setViewportSize({ width: 1280, height: 800 });
       // What every real installation answers; a test key can be too simple for it
       await p.route("**/api/location/phone/link", async r => { const a = await r.fetch(); await r.fulfill({ json: { ...await a.json(), lasting: true } }); });
-      await p.goto(`${base}/user/location/people`, { waitUntil: "load" });
+      await p.goto(`${base}/location/people`, { waitUntil: "load" });
       await p.getByRole("button", { name: "My phone" }).click();
       await p.getByText("they stay the same").waitFor();
     } },
-  { image: "one-area", path: "/user/configuration/settings/visual", admin: true,
+  { image: "one-area", path: "/configuration/settings/visual", admin: true,
     after: () => sql("DELETE FROM webapp_user_themes"),
     async run(p) {
       await p.setViewportSize({ width: 1280, height: 800 });
       await p.getByRole("button", { name: "Fine-tune" }).waitFor();
     } },
-  { image: "theme-mode", path: "/user/configuration/settings/visual", admin: true,
+  { image: "theme-mode", path: "/configuration/settings/visual", admin: true,
     after: () => sql("DELETE FROM webapp_user_themes"),
     async run(p) {
       await p.setViewportSize({ width: 1280, height: 800 });
@@ -1526,7 +1526,7 @@ const scenes = [
     after: () => sql("DELETE FROM webapp_push_subscriptions WHERE endpoint LIKE '%/shot_'; DELETE FROM webapp_notification_prefs"),
     async run(p) {
       await p.setViewportSize({ width: 1280, height: 800 });
-      await p.goto(`${base}/user/configuration/settings/notifications`, { waitUntil: "load" });
+      await p.goto(`${base}/configuration/settings/notifications`, { waitUntil: "load" });
       await p.getByText("iPhone", { exact: true }).waitFor();
     } },
   { image: "dashboard-links", path: "/api/health", admin: true,
@@ -1534,11 +1534,11 @@ const scenes = [
     after: () => { sql("DELETE FROM webapp_dashboards"); },
     async run(p) {
       await p.setViewportSize({ width: 1280, height: 800 });
-      await p.goto(`${base}/user/management/dashboards`, { waitUntil: "load" });
+      await p.goto(`${base}/management/dashboards`, { waitUntil: "load" });
       await p.getByRole("button", { name: "Copy local link of Hallway Panel" }).click();
       await p.getByText(/^http.*kiosk\/1$/).evaluate(e => { e.textContent = "http://192.0.2.10:8028/kiosk/1"; });
     } },
-  { image: "browser-tab-title", path: "/user/configuration/settings/name", admin: true, run: p => p.getByText("Browser tab title", { exact: true }).scrollIntoViewIfNeeded() },
+  { image: "browser-tab-title", path: "/configuration/settings/name", admin: true, run: p => p.getByText("Browser tab title", { exact: true }).scrollIntoViewIfNeeded() },
 ];
 
 const b = await chromium.launch({ executablePath: process.env.CHROMIUM ?? "/opt/pw-browsers/chromium" });

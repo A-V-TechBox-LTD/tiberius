@@ -29,7 +29,7 @@ function syncThemeColor() {
 // Pulled down to refresh: for a page that reads its own list (the Audit Log)
 export const PULL_REFRESH = "webapp-pull-refresh";
 
-const INTEGRATIONS = "/user/management/integrations";
+const INTEGRATIONS = "/management/integrations";
 
 // Phone shell after iOS 26: a title bar that turns to glass once content scrolls under it and shows the page title when
 // the large title has scrolled away (with a back button on pages below a tab or a page), and a floating glass tab bar that shrinks
@@ -41,22 +41,22 @@ export function MobileShell({ webapp }: { webapp: WebappInfo }) {
   const nav = useNavPath();
   const tabs: Tab[] = [
     HOME,
-    { href: "/user/management", label: "Management", icon: Briefcase },
-    { href: "/user/account", label: "Account", icon: CircleUserRound },
+    { href: "/management", label: "Management", icon: Briefcase },
+    { href: "/account", label: "Account", icon: CircleUserRound },
   ];
   // Pages below a tab: Management, Automations, Location and Configuration pages under Management, What's New under Account;
   // anything else under the first one
   const isTab = tabs.some(t => t.href === path);
   const tab = isTab ? tabs.find(t => t.href === path)!
     : HOME_PREFIXES.some(p => path.startsWith(p)) ? tabs[1]
-    : path === "/user/whats-new" ? tabs[tabs.length - 1]
+    : path === "/whats-new" ? tabs[tabs.length - 1]
     : tabs[0];
   // The back button goes one level up: to the page above when it has a title (Security → a person), else to the tab. A device
   // opened from the Integrations page or from an integration goes back there
   const [trail, setTrail] = useState({ path, from: "" });
   if (trail.path !== path) setTrail({ path, from: trail.path });
   const up = path.slice(0, path.lastIndexOf("/"));
-  const opener = up === "/user/management/devices" && trail.from.startsWith(INTEGRATIONS) ? { href: trail.from, label: trail.from === INTEGRATIONS ? PAGE_TITLES[INTEGRATIONS] : "Integration" } : null;
+  const opener = up === "/management/devices" && trail.from.startsWith(INTEGRATIONS) ? { href: trail.from, label: trail.from === INTEGRATIONS ? PAGE_TITLES[INTEGRATIONS] : "Integration" } : null;
   const parent = isTab ? null : opener ?? PAGE_PARENTS[up] ?? (PAGE_TITLES[up] ? { href: up, label: PAGE_TITLES[up] } : tab);
 
   const [scrolled, setScrolled] = useState(false);

@@ -1,6 +1,6 @@
 "use client";
 
-// Email Settings on a phone (/user/configuration/connectivity/email), grouped like an iOS Mail account: each change saved as you leave the field,
+// Email Settings on a phone (/configuration/connectivity/email), grouped like an iOS Mail account: each change saved as you leave the field,
 // no Save button. A field set by an environment variable shows the variable instead of a control.
 import { useState } from "react";
 import { toast } from "sonner";

@@ -602,7 +602,7 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-25",
     title: "Everything in one place: no more Admin Area",
-    description: "All settings are now in Configuration, in the same menu as everything else. Everyone picks their own style under Settings → Visual. Audit, Connectivity, Security, the colours, the name and the timezone are there for administrators only. Old addresses lead to the new ones.",
+    description: "All settings are now in Configuration, in the same menu as everything else. Everyone picks their own style under Settings → Visual. Audit, Connectivity, Security, the colours, the name and the timezone are there for administrators only. Addresses are shorter too, without /user or /admin; the old ones still work.",
     image: "one-area",
   },
 ];

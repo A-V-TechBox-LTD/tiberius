@@ -209,7 +209,7 @@ export function DevicesPage() {
       </div>
       {unread ? <DevicesUnread onRetry={read} />
         : !groups ? <RowsSkeleton rows={8} boxed />
-        : !groups.length ? <EmptyState icon={PlugZap} title="No devices yet" description="Add an integration to see its devices here." action={<Link href="/user/management/integrations" className={buttonVariants()}>Go to Integrations</Link>} />
+        : !groups.length ? <EmptyState icon={PlugZap} title="No devices yet" description="Add an integration to see its devices here." action={<Link href="/management/integrations" className={buttonVariants()}>Go to Integrations</Link>} />
         : (
           <>
             <div className="mb-4 flex gap-2 overflow-x-auto pb-1 md:hidden">
@@ -223,12 +223,12 @@ export function DevicesPage() {
 
             {failures.map(g => (
               <p key={g.integration.id} className="mb-3 text-sm text-destructive">
-                <Link href={`/user/management/integrations/${g.integration.number}`} className="font-medium underline-offset-2 hover:underline">{g.integration.name}</Link>: {g.error}
+                <Link href={`/management/integrations/${g.integration.number}`} className="font-medium underline-offset-2 hover:underline">{g.integration.name}</Link>: {g.error}
               </p>
             ))}
 
             {!everything.length ? (
-              <EmptyState icon={PlugZap} title="No devices" description="The integrations gave no devices. Open one to sign in or check it." action={<Link href="/user/management/integrations" className={buttonVariants({ size: "sm", variant: "outline" })}>Go to Integrations</Link>} />
+              <EmptyState icon={PlugZap} title="No devices" description="The integrations gave no devices. Open one to sign in or check it." action={<Link href="/management/integrations" className={buttonVariants({ size: "sm", variant: "outline" })}>Go to Integrations</Link>} />
             ) : !shown.length ? (
               <EmptyState icon={SearchX} title="No matching devices" description="Try other words, or clear the filters." action={<Button size="sm" variant="outline" onClick={clear}>Clear filters</Button>} />
             ) : (

@@ -196,7 +196,7 @@ export function IntegrationForm({ open, onOpenChange, added, editing, onSaved }:
     else toast.success(editing ? "Saved and connected" : "Integration added and connected");
     close(false);
     if (editing && json.integration) onSaved?.({ ...json, integration: json.integration, devices: json.devices ?? [] });
-    else router.push(`/user/management/integrations/${json.number}`);
+    else router.push(`/management/integrations/${json.number}`);
   }
 
   const secretPlaceholder = editingSame ? KEEP : undefined;

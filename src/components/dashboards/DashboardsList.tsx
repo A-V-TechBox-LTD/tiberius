@@ -33,7 +33,7 @@ export function DashboardsList({ dashboards, addresses }: { dashboards: Item[]; 
     const j = await res?.json().catch(() => null);
     setBusy(false);
     if (!res?.ok) { toast.error(j?.error ?? "Couldn't create the dashboard"); return; }
-    router.push(`/user/management/dashboards/${j.number}`);
+    router.push(`/management/dashboards/${j.number}`);
   }
 
   return (
@@ -56,7 +56,7 @@ export function DashboardsList({ dashboards, addresses }: { dashboards: Item[]; 
               <div className="flex flex-1 items-center gap-3">
                 <ListTile icon={MonitorSmartphone} />
                 <span className="min-w-0 flex-1">
-                  <Link href={`/user/management/dashboards/${d.number}`} className="block wrap-break-word font-semibold after:absolute after:inset-0 after:rounded-xl">{d.name}</Link>
+                  <Link href={`/management/dashboards/${d.number}`} className="block wrap-break-word font-semibold after:absolute after:inset-0 after:rounded-xl">{d.name}</Link>
                   <span className="block wrap-break-word text-xs text-muted-foreground">{d.pages} page{d.pages === 1 ? "" : "s"} · {d.cards} card{d.cards === 1 ? "" : "s"}</span>
                 </span>
               </div>

@@ -34,7 +34,7 @@ export function AreaSelect({ integrationId, deviceId, deviceName }: { integratio
   }
 
   if (!areas) return <span className="text-muted-foreground">…</span>;
-  if (!areas.length) return <Link href="/user/location/areas" className="text-brand hover:underline">Add areas</Link>;
+  if (!areas.length) return <Link href="/location/areas" className="text-brand hover:underline">Add areas</Link>;
   return (
     <Select value={value} onValueChange={change}>
       <SelectTrigger className="ml-auto h-auto min-h-8 w-auto min-w-0 max-w-full leading-tight [&>span]:line-clamp-2" aria-label={`Area of ${deviceName}`}><SelectValue /></SelectTrigger>

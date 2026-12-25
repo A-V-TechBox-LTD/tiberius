@@ -18,7 +18,7 @@ export async function GET(req: NextRequest) {
   const [state, idText, verifier] = (req.cookies.get(SPOTIFY_STATE_COOKIE)?.value ?? "").split(".");
   const id = Number(idText);
   const back = async (query: string) => {
-    const res = NextResponse.redirect(new URL(`/user/management/integrations${id ? `/${await numberOf(integrations, id)}` : ""}?${query}`, base));
+    const res = NextResponse.redirect(new URL(`/management/integrations${id ? `/${await numberOf(integrations, id)}` : ""}?${query}`, base));
     res.cookies.delete({ name: SPOTIFY_STATE_COOKIE, path: "/api/management/spotify" });
     return res;
   };

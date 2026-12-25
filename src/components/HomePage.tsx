@@ -90,7 +90,7 @@ export function HomePage({ areas, scenes, choice }: { areas: Area[]; scenes: Sce
         {weather && <Pill href={hrefOf(outside!)} icon={<WeatherIcon code={weather.now.code} day={weather.now.day} className="h-3.5 w-3.5" />}>{Math.round(weather.now.temperature)}° outside</Pill>}
         {groups && lights > 0 && <Pill icon={<Lightbulb className="h-3.5 w-3.5" />}>{lights} light{lights === 1 ? "" : "s"} on</Pill>}
         {power !== null && <Pill icon={<Zap className="h-3.5 w-3.5" />}>{formatPower(power)}</Pill>}
-        {alert && <Pill alert href={warnings.length + offline === 1 ? hrefOf(warnings[0] ?? all.find(x => !x.device.online)!) : "/user/management/devices"} icon={<TriangleAlert className="h-3.5 w-3.5 shrink-0" />}>{alert}</Pill>}
+        {alert && <Pill alert href={warnings.length + offline === 1 ? hrefOf(warnings[0] ?? all.find(x => !x.device.online)!) : "/management/devices"} icon={<TriangleAlert className="h-3.5 w-3.5 shrink-0" />}>{alert}</Pill>}
         {scenes.length > 0 && (
           <div className="flex flex-wrap items-center gap-2 lg:ml-auto">
             {scenes.map(s => {
@@ -106,9 +106,9 @@ export function HomePage({ areas, scenes, choice }: { areas: Area[]; scenes: Sce
         : shown.length ? (
           <Pack steady className="gap-3" cards={shown.map(({ area, items: list }) => ({ key: String(area.id), wide: Math.min(4, Math.ceil(list.length / 5)), node: <AreaCard area={area} items={list} update={update} /> }))} />
         )
-        : silent ? <EmptyState icon={CloudOff} title="Your devices aren't answering" description="They show here as soon as their integrations answer." action={<Link href="/user/management/integrations" className={buttonVariants()}>Integrations</Link>} />
-        : <EmptyState icon={House} title="Your rooms go here" description="Put your devices in areas and they show here, live." action={<Link href="/user/location/areas" className={buttonVariants()}>Areas</Link>} />}
-      {groups && shown.length > 0 && loose > 0 && <Link href="/user/location/areas" className="mt-3 inline-block text-sm text-muted-foreground hover:text-foreground hover:underline">{loose} device{loose === 1 ? "" : "s"} in no area</Link>}
+        : silent ? <EmptyState icon={CloudOff} title="Your devices aren't answering" description="They show here as soon as their integrations answer." action={<Link href="/management/integrations" className={buttonVariants()}>Integrations</Link>} />
+        : <EmptyState icon={House} title="Your rooms go here" description="Put your devices in areas and they show here, live." action={<Link href="/location/areas" className={buttonVariants()}>Areas</Link>} />}
+      {groups && shown.length > 0 && loose > 0 && <Link href="/location/areas" className="mt-3 inline-block text-sm text-muted-foreground hover:text-foreground hover:underline">{loose} device{loose === 1 ? "" : "s"} in no area</Link>}
     </>
   );
 }
@@ -128,7 +128,7 @@ function AreaCard({ area, items, update }: { area: Area; items: DeviceItem[]; up
   return (
     <section className="ui-card @container rounded-xl border border-edge bg-card px-3.5 py-2.5 shadow-xs">
       <div className="flex items-center gap-2.5 pb-1">
-        <Link href={`/user/location/areas/${area.number}`} className="flex min-w-0 flex-1 items-center gap-2.5 font-medium hover:underline">
+        <Link href={`/location/areas/${area.number}`} className="flex min-w-0 flex-1 items-center gap-2.5 font-medium hover:underline">
           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-primary/10 text-brand">{createElement(areaIcon(area.icon), { className: "h-4 w-4" })}</span>
           <span className="min-w-0 wrap-break-word">{area.name}</span>
         </Link>

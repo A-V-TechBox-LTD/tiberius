@@ -1,6 +1,6 @@
 "use client";
 
-// A group on a phone (/user/configuration/security/groups/[id]): every change is saved the moment it is made. From md it is edited in
+// A group on a phone (/configuration/security/groups/[id]): every change is saved the moment it is made. From md it is edited in
 // a dialog (GroupDialog)
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -43,7 +43,7 @@ export function GroupSettings({ group }: { group: Group }) {
       <ListSection>
         <ListRow label={<span className="block text-center">Remove Group</span>} tone="destructive" onClick={() => setRemoving(true)} />
       </ListSection>
-      <RemoveGroupDialog group={removing ? group : null} onClose={() => setRemoving(false)} onRemoved={() => goUp(router, "/user/configuration/security?tab=groups")} />
+      <RemoveGroupDialog group={removing ? group : null} onClose={() => setRemoving(false)} onRemoved={() => goUp(router, "/configuration/security?tab=groups")} />
     </>
   );
 }

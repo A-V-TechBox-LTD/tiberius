@@ -242,7 +242,7 @@ export function DashboardEditor({ initial, said, ais }: { initial: { id: number;
       {/* One line: back, the name (edit in place), saved, totals; Local, Public, Open, Delete and Add cards on the right */}
       <div className="@container mb-4">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <Button asChild variant="outline" size="icon" className="h-9 w-9 shrink-0 max-md:hidden"><Link href="/user/management/dashboards" aria-label="Back to Dashboards"><ChevronLeft className="h-4 w-4" /></Link></Button>
+        <Button asChild variant="outline" size="icon" className="h-9 w-9 shrink-0 max-md:hidden"><Link href="/management/dashboards" aria-label="Back to Dashboards"><ChevronLeft className="h-4 w-4" /></Link></Button>
         <input value={name} maxLength={100} onChange={e => setName(e.target.value)} aria-label="Dashboard name"
           className="ui-page-title min-w-0 max-w-full flex-1 basis-40 rounded-md bg-transparent text-xl font-semibold tracking-tight outline-none hover:bg-accent/50 focus:bg-accent/50 md:flex-none md:text-2xl [field-sizing:content]" />
         <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-xs font-medium", saved.state === "error" ? "bg-destructive/15 text-destructive" : "bg-success/15 text-success")}>{status}</span>
@@ -250,7 +250,7 @@ export function DashboardEditor({ initial, said, ais }: { initial: { id: number;
         <div className="ml-auto flex shrink-0 items-center gap-2">
           {ais.length > 0 && <Button variant="outline" onClick={() => narrow() ? setChatSheet(true) : setChatOpen(o => !o)} aria-label="AI" aria-pressed={chatOpen} title="AI" className={cn(HEAD, chatOpen && "lg:bg-accent")}><Sparkles className="h-4 w-4 text-brand @5xl:mr-1.5" /><span className="@max-5xl:hidden">AI</span></Button>}
           <DashboardLinks name={name} number={initial.number} addresses={initial.addresses} className={HEAD} label="@max-5xl:hidden" openClassName="max-md:h-9 max-md:w-9" />
-          <DeleteDashboard className="max-md:h-9 max-md:w-9" id={initial.id} name={name} onDeleted={() => router.push("/user/management/dashboards")} />
+          <DeleteDashboard className="max-md:h-9 max-md:w-9" id={initial.id} name={name} onDeleted={() => router.push("/management/dashboards")} />
           <Button onClick={() => { setSelected(null); setAdding(true); }} disabled={page.cards.length >= MAX_CARDS} title={page.cards.length >= MAX_CARDS ? `A page holds ${MAX_CARDS} cards` : undefined} aria-label="Add cards" className="@max-md:h-9 @max-md:w-9 @max-md:px-0"><Plus className="h-4 w-4 @md:mr-1.5" /><span className="@max-md:hidden">Add cards</span></Button>
         </div>
       </div>

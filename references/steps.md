@@ -1383,3 +1383,8 @@ Check: `docker buildx build --platform linux/amd64,linux/arm64 .` without binfmt
 - The menu grew to 13 rows for an administrator, 59 px too tall at 1280×720. Closer rows on low screens fixed it; the text size stayed.
 - In a style that is dark by itself (Spatial), pressing Dark saved nothing, so the next style was light again. It is saved now.
 - After moving pages, delete `.next/types` before `tsc`: it still names the old ones.
+
+## No /user in the addresses (v0.1.234)
+
+- Asked for by the user. The pages moved from `src/app/user/` to the route group `src/app/(signed-in)/`; `/user/:path*` redirects to `/:path*`, so bookmarks, Home Screen icons and links keep working. See conventions, "Routes".
+- The manifest's `id` is still `/user`: without an `id` a browser knows an installed app by its `start_url`, and changing that would have made it a second app.

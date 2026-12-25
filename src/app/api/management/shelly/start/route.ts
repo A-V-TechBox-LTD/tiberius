@@ -11,7 +11,7 @@ export async function GET(req: NextRequest) {
   await requireUser();
   const id = Number(req.nextUrl.searchParams.get("id"));
   const i = Number.isInteger(id) && id > 0 ? await getIntegration(id) : null;
-  if (!i || i.config.provider !== "shelly" || i.config.method !== "oauth") return NextResponse.redirect(new URL("/user/management/integrations", getBaseUrl(req)));
+  if (!i || i.config.provider !== "shelly" || i.config.method !== "oauth") return NextResponse.redirect(new URL("/management/integrations", getBaseUrl(req)));
 
   const state = crypto.randomBytes(16).toString("hex");
   const url = new URL(SHELLY_LOGIN_URL);

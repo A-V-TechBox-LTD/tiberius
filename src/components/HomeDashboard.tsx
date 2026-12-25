@@ -14,7 +14,7 @@ export function HomeDashboard({ choice, token, initial }: { choice: HomeChoice; 
     <>
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <h1 className={cn(pageTitle, "mr-auto")}>Home</h1>
-        <Link href={`/user/management/dashboards/${choice.current!.number}`} className={buttonVariants({ variant: "outline" })}><Pencil className="mr-1.5 h-4 w-4" />Edit</Link>
+        <Link href={`/management/dashboards/${choice.current!.number}`} className={buttonVariants({ variant: "outline" })}><Pencil className="mr-1.5 h-4 w-4" />Edit</Link>
         <HomePicker {...choice} />
       </div>
       <Kiosk key={token} token={token} initial={initial} embedded />

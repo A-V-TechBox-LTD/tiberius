@@ -63,7 +63,7 @@ export default function AppSidebar({ user, webapp }: Props) {
   const paletteItems: PaletteItem[] = [
     { group: "Pages", ...HOME },
     ...sections.flatMap(section => section.items.map(item => ({ group: section.title, ...item }))),
-    ...(user.isAdmin ? [{ group: "Account", href: "/user/whats-new", label: "What's New", icon: Sparkles }] : []),
+    ...(user.isAdmin ? [{ group: "Account", href: "/whats-new", label: "What's New", icon: Sparkles }] : []),
   ];
 
   return (

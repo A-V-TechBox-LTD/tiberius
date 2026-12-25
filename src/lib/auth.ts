@@ -65,7 +65,7 @@ export async function requireUser(signedOut = "/login") {
 
 // The administrators' pages in Configuration, and everything they save. Every such page and API asks this itself: leaving
 // them out of the menu protects nothing. A user who isn't one is sent to Home
-export async function requireAdmin(signedOut = "/login", notAdmin = "/user") {
+export async function requireAdmin(signedOut = "/login", notAdmin = "/") {
   const user = await requireUser(signedOut);
   return user.isAdmin ? user : redirect(notAdmin);
 }

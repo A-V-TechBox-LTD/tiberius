@@ -29,7 +29,7 @@ export function GroupsTab({ groups, add, onChanged }: { groups: Group[]; add: Re
       {groups.length === 0 ? <div className="p-4"><EmptyState icon={ShieldCheck} title="No groups yet" description="A group says what the people in it are: administrators or users." /></div> : (
         <div className="divide-y">
           {groups.map(g => (
-            <SecurityRow key={g.id} noun="group" name={g.name} line={[members(g), g.description].filter(Boolean).join(" · ")} page={`/user/configuration/security/groups/${g.number}`}
+            <SecurityRow key={g.id} noun="group" name={g.name} line={[members(g), g.description].filter(Boolean).join(" · ")} page={`/configuration/security/groups/${g.number}`}
               chips={<><SourceChip entra={g.entra} />{opens(g).map(p => <Chip key={p}>{p}</Chip>)}</>}
               onEdit={() => setEditing(g)} onRemove={() => setRemoving(g)} />
           ))}

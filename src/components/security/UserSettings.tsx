@@ -1,6 +1,6 @@
 "use client";
 
-// A person on a phone (/user/configuration/security/users/[id]), as in iOS Settings: every change is saved the moment it is made.
+// A person on a phone (/configuration/security/users/[id]), as in iOS Settings: every change is saved the moment it is made.
 // From md they are edited in a dialog (UserDialog)
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -101,7 +101,7 @@ export function UserSettings({ user, groups, isSelf }: { user: PagedUser; groups
         </DialogContent>
       </Dialog>
 
-      <RemoveUserDialog user={removing ? user : null} groups={groups} onClose={() => setRemoving(false)} onRemoved={() => goUp(router, "/user/configuration/security")} />
+      <RemoveUserDialog user={removing ? user : null} groups={groups} onClose={() => setRemoving(false)} onRemoved={() => goUp(router, "/configuration/security")} />
     </>
   );
 }

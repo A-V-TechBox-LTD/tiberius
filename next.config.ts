@@ -7,15 +7,16 @@ const nextConfig: NextConfig = {
   // stays out of the standalone output; the arm64 image then carries no amd64-only binary
   images: { unoptimized: true },
   outputFileTracingExcludes: { "*": ["node_modules/sharp/**", "node_modules/@img/**"] },
-  // There is no landing page: the site root opens the login screen
   async redirects() {
     const to = (source: string, destination: string, has?: { type: "query"; key: string; value: string }[]) => ({ source, destination, permanent: false, ...(has ? { has } : {}) });
-    const C = "/user/configuration", tab = (value: string) => [{ type: "query" as const, key: "tab", value }];
+    const C = "/configuration", tab = (value: string) => [{ type: "query" as const, key: "tab", value }];
     return [
-      to("/", "/login"),
+      // Every address began with /user until v0.1.233
+      to("/user", "/"),   // with the line below alone it would lead to an empty address
+      to("/user/:path+", "/:path+"),
       // The Admin Area, there until v0.1.232, and the addresses its pages had before (bookmarks, installed apps); the first
       // match counts
-      to("/admin/:section(management|automations|location)/:path*", "/user/:section/:path*"),
+      to("/admin/:section(management|automations|location)/:path*", "/:section/:path*"),
       to("/admin/settings", `${C}/settings/visual`, tab("themes")),
       to("/admin/settings", `${C}/settings/:tab`, tab("(?<tab>name|timezone|notifications)")),
       to("/admin/settings/(general|name)", `${C}/settings/name`),
@@ -30,8 +31,8 @@ const nextConfig: NextConfig = {
       to("/admin/email", `${C}/connectivity/email`),
       to("/admin/integrations/:path*", `${C}/connectivity/:path*`),
       to("/admin/:page(audit|connectivity|security)/:path*", `${C}/:page/:path*`),
-      to("/admin/:page(account|whats-new)", "/user/:page"),
-      to("/admin/system", "/user/management"),
+      to("/admin/:page(account|whats-new)", "/:page"),
+      to("/admin/system", "/management"),
       to("/admin/:path*", `${C}/settings`),
     ];
   },

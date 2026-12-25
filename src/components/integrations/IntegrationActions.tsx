@@ -31,7 +31,7 @@ export function IntegrationActions({ integration: i, onSaved }: { integration: I
     setBusy(false);
     if (!res?.ok) { failed("Couldn't remove the integration"); return; }
     toast.success(`Removed ${i.name}`);
-    router.push("/user/management/integrations");
+    router.push("/management/integrations");
     router.refresh();
   }
 

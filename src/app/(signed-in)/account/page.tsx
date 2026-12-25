@@ -20,7 +20,7 @@ export default async function Page() {
           media={<Avatar name={name} className="my-1 h-14 w-14 text-lg" />}
         />
       </ListSection>
-      {user.isAdmin && <ListSection><ListRow href="/user/whats-new" label="What's New" media={<ListTile icon={Sparkles} />} /></ListSection>}
+      {user.isAdmin && <ListSection><ListRow href="/whats-new" label="What's New" media={<ListTile icon={Sparkles} />} /></ListSection>}
       <LogoutRow />
     </div>
   );

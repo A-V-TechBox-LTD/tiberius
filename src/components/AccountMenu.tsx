@@ -40,7 +40,7 @@ export function AccountMenu({ user }: Props) {
           {user.isAdmin && (
             <>
               <DropdownMenuPrimitive.Item asChild className={menuItem}>
-                <Link href="/user/whats-new"><Sparkles className="h-4 w-4 text-muted-foreground" />What&apos;s New</Link>
+                <Link href="/whats-new"><Sparkles className="h-4 w-4 text-muted-foreground" />What&apos;s New</Link>
               </DropdownMenuPrimitive.Item>
               <DropdownMenuPrimitive.Separator className="my-1 h-px bg-border" />
             </>

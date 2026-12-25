@@ -290,13 +290,13 @@ function Editor({ initial, initialRuns, said, ais, dirty, setDirty }: FlowPagePr
     if (!res?.ok) { failed("Couldn't delete the flow"); return; }
     toast.success(`Deleted ${name}`);
     setDirty(false);
-    router.push("/user/automations/flows");
+    router.push("/automations/flows");
   }
 
   const back = () => {
     if (dirty && !leaveAnyway()) return;
     setDirty(false);
-    router.push("/user/automations/flows");
+    router.push("/automations/flows");
   };
 
   const settings = selected && (

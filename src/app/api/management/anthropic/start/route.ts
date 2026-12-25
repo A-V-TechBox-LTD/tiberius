@@ -12,7 +12,7 @@ export async function GET(req: NextRequest) {
   const base = getBaseUrl(req);
   const id = Number(req.nextUrl.searchParams.get("id"));
   const i = Number.isInteger(id) && id > 0 ? await getIntegration(id) : null;
-  if (!i || !isAiIntegration(i) || i.config.provider !== "anthropic") return NextResponse.redirect(new URL("/user/management/integrations", base));
+  if (!i || !isAiIntegration(i) || i.config.provider !== "anthropic") return NextResponse.redirect(new URL("/management/integrations", base));
   try {
     const res = NextResponse.redirect(await startClaudeSignIn(id, req.nextUrl.searchParams.get("for") === "backup" ? "backup" : "sign-in"));
     res.headers.set("Referrer-Policy", "no-referrer");

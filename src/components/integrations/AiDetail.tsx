@@ -153,7 +153,7 @@ export function AiDetail({ initial }: { initial: IntegrationDevices }) {
   return (
     <>
       <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1">
-        <Link href="/user/management/integrations" className={cn(buttonVariants({ variant: "outline" }), "max-md:hidden")}><ArrowLeft className="h-4 w-4 mr-1.5" />Back</Link>
+        <Link href="/management/integrations" className={cn(buttonVariants({ variant: "outline" }), "max-md:hidden")}><ArrowLeft className="h-4 w-4 mr-1.5" />Back</Link>
         <h1 className={cn(pageTitle, "min-w-0 wrap-break-word")}>{i.name}</h1>
         <span className="text-sm text-muted-foreground max-xl:order-last max-xl:w-full"><span className="mr-1.5"><StatusPill status={i.status} /></span>{meta}</span>
         <div className="ml-auto flex shrink-0 items-center gap-2">
@@ -229,7 +229,7 @@ export function AiDetail({ initial }: { initial: IntegrationDevices }) {
             {group.answers && (
               <div className="flex items-center justify-between gap-4">
                 <span className="text-sm font-medium">AI chat<span className="block text-xs font-normal text-muted-foreground">
-                  {group.answers.id === i.id ? "Answers" : `${group.answers.name} answers`} in <Link href="/user/automations/flows" className={link}>Flows</Link> and <Link href="/user/management/dashboards" className={link}>Dashboards</Link>.
+                  {group.answers.id === i.id ? "Answers" : `${group.answers.name} answers`} in <Link href="/automations/flows" className={link}>Flows</Link> and <Link href="/management/dashboards" className={link}>Dashboards</Link>.
                 </span></span>
                 {group.answers.id !== i.id && <Button variant="outline" size="sm" onClick={answerChats} loading={busy} className="shrink-0">Use {i.name}</Button>}
               </div>

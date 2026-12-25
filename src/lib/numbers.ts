@@ -2,7 +2,7 @@ import { asc, count, lte } from "drizzle-orm";
 import type { MySqlColumn, MySqlTable } from "drizzle-orm/mysql-core";
 import { db } from "./db";
 
-// The number an item has in a page's address (/user/automations/flows/1): its place among those there are now, oldest
+// The number an item has in a page's address (/automations/flows/1): its place among those there are now, oldest
 // first, so the only flow is always 1. Its id, which only grows, stays inside: requests that read or change an item use the
 // id, so a number that moved after a deletion never changes another item. Dashboards keep theirs (dashboards/store.ts).
 type Numbered = MySqlTable & { id: MySqlColumn };
