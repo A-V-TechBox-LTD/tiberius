@@ -69,7 +69,7 @@ export function AreaPage({ initial, areas }: { initial: Area; areas: Area[] }) {
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-brand max-sm:hidden"><AreaIcon icon={area.icon} className="h-5 w-5" /></span>
         <h1 className={cn(pageTitle, "min-w-0 wrap-break-word max-sm:flex-1")}>{area.name}</h1>
         <span className="text-sm text-muted-foreground max-sm:order-last max-sm:w-full">
-          {count} device{count === 1 ? "" : "s"}{on ? ` · ${on} on` : ""}{offline ? <> · <span className="text-destructive">{offline} offline</span></> : null}{groups && missing.length ? <> · <span className="text-destructive">{missing.length} not answering</span></> : null}
+          {count} device{count === 1 ? "" : "s"}{on ? ` · ${on} on` : ""}{offline ? <> · <span className="whitespace-nowrap text-destructive">{offline} offline</span></> : null}{groups && missing.length ? <> · <span className="text-destructive">{missing.length} not answering</span></> : null}
         </span>
         <div className="ml-auto flex shrink-0 items-center gap-2">
           <Button variant="outline" onClick={choose} loading={opening} aria-label="Devices" title="Devices" className={COMPACT.button}><ListChecks className={COMPACT.icon} /><span className={COMPACT.text}>Devices</span></Button>

@@ -1388,3 +1388,10 @@ Check: `docker buildx build --platform linux/amd64,linux/arm64 .` without binfmt
 
 - Asked for by the user. The pages moved from `src/app/user/` to the route group `src/app/(signed-in)/`; `/user/:path*` redirects to `/:path*`, so bookmarks, Home Screen icons and links keep working. See conventions, "Routes".
 - The manifest's `id` is still `/user`: without an `id` a browser knows an installed app by its `start_url`, and changing that would have made it a second app.
+
+## What the page scan found on phones (v0.1.235)
+
+- Asked for by the user. The vacuum's Start, Pause, Stop and Dock were wider than their buttons: the button's own phone padding won over the narrow one.
+- On a dashboard opened on a phone, low tiles with a slider cut off their name and the slider's knob: they are taller now and at least half a line wide. The scan only reported it at one width; look at its pictures (`shots`) too.
+- "1 offline" no longer breaks between its two words; the total under Devices leaves out how many are online on a phone; the Integration menu of Add cards shows its whole word (a `SelectTrigger` is `w-full`, so `flex-auto` needs `w-auto`).
+- On a tablet the pictures under Card type were too narrow and lost their icon and buttons: never narrower than 8rem now.

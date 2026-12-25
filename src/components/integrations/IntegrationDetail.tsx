@@ -115,7 +115,7 @@ export function IntegrationDetail({ initial, signin }: { initial: IntegrationSum
         <span className={"text-sm text-muted-foreground max-xl:order-last max-xl:w-full"}>
           <span className="mr-1.5"><StatusPill status={i.status} /></span>
           {i.status === "connected" && i.link?.total ? <span className={"mr-1.5"}><LinkChips link={i.link} /></span> : null}
-          {meta}{offline ? <> · <span className="text-destructive">{offline} offline</span></> : null}
+          {meta}{offline ? <> · <span className="whitespace-nowrap text-destructive">{offline} offline</span></> : null}
         </span>
         {clients.length > 0 && (
           <div className="max-md:order-last max-md:w-full">

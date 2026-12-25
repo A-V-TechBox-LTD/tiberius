@@ -166,7 +166,7 @@ export function DeviceCard({ integration, device: d, onChange, access, className
           <div className={cn("relative z-10 gap-1.5", d.kind === "vacuum" ? "grid grid-cols-4" : "flex flex-wrap")}>
             {buttons.map(c => {
               const { Icon, word } = d.kind === "vacuum" ? pressLook(d.kind, c) : { Icon: undefined, word: c.label };
-              return <Button key={c.key} size="sm" variant="outline" className={cn("h-7 flex-auto text-xs", d.kind === "vacuum" ? "min-w-0 px-1" : "px-2.5")} aria-label={c.label} loading={busy === c.key} disabled={!!busy} onClick={() => press(c)}>{Icon && <Icon aria-hidden className="mr-1 h-3.5 w-3.5 shrink-0" />}{word}</Button>;
+              return <Button key={c.key} size="sm" variant="outline" className={cn("h-7 flex-auto text-xs", d.kind === "vacuum" ? "min-w-0 px-1 max-md:px-1" : "px-2.5 max-md:px-2.5")} aria-label={c.label} loading={busy === c.key} disabled={!!busy} onClick={() => press(c)}>{Icon && <Icon aria-hidden className="mr-1 h-3.5 w-3.5 shrink-0" />}{word}</Button>;
             })}
           </div>
         )}

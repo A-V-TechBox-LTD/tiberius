@@ -14,7 +14,7 @@ import type { Device } from "@/lib/integrations/types";
 import { DashContext, type Dash } from "./context";
 import { DashCard } from "./cards";
 import { PageBar } from "./PageBar";
-import { DRAWN, PHONE, floatingBar, gridMetrics, phoneSpan, readingOrder, rowsOf, useRem } from "./grid";
+import { DRAWN, PHONE, floatingBar, gridMetrics, phoneHeight, phoneSpan, readingOrder, rowsOf, useRem } from "./grid";
 import { DateTimeProvider } from "@/components/DateTimeProvider";
 import type { DateTimePrefs } from "@/lib/datetime";
 import { appendSamples, type LiveSamples } from "@/lib/live-client";
@@ -268,7 +268,7 @@ export function Kiosk({ token, initial, embedded }: { token: string; initial: Ki
         <div ref={area} {...swipe} className={embedded ? undefined : phone || scrolls ? "min-h-0 flex-1 overflow-y-auto" : "min-h-0 flex-1"}>
           {box && (phone ? (
             <div className="grid grid-flow-dense grid-cols-4 items-start" style={{ gap }}>
-              {readingOrder(page.cards).map(c => <div key={c.id} style={{ gridColumn: `span ${phoneSpan(c)}`, height: c.type === "device" ? undefined : Math.max(c.h * rem * 1.75, rem * (c.type === "text" && c.size !== "text" ? 2 : 3)) }}><DashCard card={c} natural /></div>)}
+              {readingOrder(page.cards).map(c => <div key={c.id} style={{ gridColumn: `span ${phoneSpan(c)}`, height: phoneHeight(c) && `${phoneHeight(c)}rem` }}><DashCard card={c} natural /></div>)}
             </div>
           ) : (
             <div className="mx-auto" style={{ width: rem * DRAWN * scale, height: height * scale }}>

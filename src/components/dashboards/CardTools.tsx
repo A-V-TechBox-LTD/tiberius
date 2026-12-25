@@ -281,7 +281,7 @@ function PanelContent({ panel, card, areas, scenes, uploadImage, onChange, onDon
   return <OptionsPanel card={card} areas={areas} set={set} uploadImage={uploadImage} />;
 }
 
-// All types in one line, or two when there are many
+// All types in one line, or two when there are many; fewer in a line where a picture would be narrower than 8rem (a tablet)
 const typeColumns = (n: number) => n > 5 ? Math.ceil(n / 2) : n;
 
 // Every type the card can be, each drawn with what the card shows now
@@ -291,7 +291,7 @@ function TypePanel({ card, onChange }: { card: Card; onChange: Change }) {
   const drafts = styles.map((s): Draft => ({ name: card.name, icon: card.icon, color: card.color, ...s.draft }));
   return (
     <Previews drafts={drafts}>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(var(--types),minmax(0,1fr))]" style={{ "--types": typeColumns(styles.length) } as React.CSSProperties}>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(max(8rem,(100%-(var(--types)-1)*0.75rem)/var(--types)),1fr))]" style={{ "--types": typeColumns(styles.length) } as React.CSSProperties}>
         {styles.map((s, n) => {
           const on = inStyle(card, s);
           return (

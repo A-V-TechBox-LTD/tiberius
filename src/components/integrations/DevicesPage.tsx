@@ -304,10 +304,10 @@ export function DevicesPage() {
                     </tbody>
                   </table>
                 </div>
-                {/* One line; where both don't fit, the pages go above the totals */}
+                {/* One line (a phone leaves out how many are online: the rest says it); where both don't fit, the pages go above the totals */}
                 <div className="flex flex-wrap-reverse items-center gap-x-4 max-md:justify-center">
                   <p className="mt-4 text-sm text-muted-foreground md:shrink-0 md:whitespace-nowrap">
-                    {filtered ? `${shown.length} of ` : ""}{all.length} {words.one}{all.length === 1 ? "" : "s"} · {online} {words.on} · <span className={cn("whitespace-nowrap", !clients && all.length > online && "text-destructive")}>{all.length - online} {words.off}</span>{!clients && ` · ${on} on`}{metered.length ? <> · <span className="whitespace-nowrap">{formatPower(power)} now</span></> : ""}
+                    {filtered ? `${shown.length} of ` : ""}{all.length} {words.one}{all.length === 1 ? "" : "s"} · <span className="max-md:hidden">{online} {words.on} · </span><span className={cn("whitespace-nowrap", !clients && all.length > online && "text-destructive")}>{all.length - online} {words.off}</span>{!clients && ` · ${on} on`}{metered.length ? <> · <span className="whitespace-nowrap">{formatPower(power)} now</span></> : ""}
                   </p>
                   {shown.length > LIST_SIZES[0] && <div className="min-w-0 grow basis-[21rem]"><Pagination sizes={LIST_SIZES} page={current} pages={pages} pageSize={pageSize} onPage={setPage} onPageSize={n => { setPageSize(n); setPage(1); }} /></div>}
                 </div>

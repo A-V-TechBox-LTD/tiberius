@@ -207,6 +207,8 @@ Every date and time a person sees or types follows Settings → Timezone: timezo
 
 **A narrow card keeps its text on the full width**: more than one small button never stands beside the text (it leaves about 5rem, and "2 pages · 5 cards" wraps); the buttons get a line of their own under it, filling the card (dashboards, scenes). `scan-pages.mjs` reports a count on two lines as WRAPPED.
 
+**A `Button` has its own phone sizes** (`max-md:px-4`, `max-md:h-9`…), which win over a plain `px-1` on a phone: a narrow one needs `max-md:px-1` too. A tile with a slider or buttons takes at least half a line on a phone and is tall enough for them (`phoneSpan`, `phoneHeight` in `grid.ts`).
+
 **Titles have no count**: "Controls", "Sensors", "Lights", never "Controls - 7" (the user removed the numbers from every section and card title). A total that is worth saying is in the page's own line ("12 devices · 2 offline").
 
 **The administrators' pages (Audit, Connectivity, Security) keep their original layout, a centred column (`pageInner`, 64rem) of single cards, with tabs, `Save` in `formFooter` and the description under the title. Never apply a layout change to them unless the user asks for that exact page** (v0.1.165 made them full width against their wish; v0.1.175 put them back). Every other page uses the whole width; its cards keep their size: a wider screen fits more cards in a row (`auto-fill` grids in `ui-conventions.ts`), it never stretches one card across the page.

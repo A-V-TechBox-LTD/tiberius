@@ -124,7 +124,7 @@ function Chooser({ areas, onAdd, onWeather }: { areas: Area[]; onAdd: (d: Draft[
         <DialogDescription className="sr-only">Choose what to see, then the device, then the cards to put on the page.</DialogDescription>
         <label className="relative block min-w-0 flex-1 max-lg:mr-10">
           <Search aria-hidden className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input type="search" value={query} onChange={e => { setQuery(e.target.value); setDevice(null); if (extra) setKind("all"); }} placeholder="Name, brand, room, watts…" aria-label="Search devices and values" className="pl-8" />
+          <Input type="search" value={query} onChange={e => { setQuery(e.target.value); setDevice(null); if (extra) setKind("all"); }} placeholder="Name, brand, room…" aria-label="Search devices and values" className="pl-8" />
         </label>
         <div className={cn("flex min-w-0 gap-2 max-lg:basis-full", pressed && "max-lg:hidden")}>
           <Menu label="Kind" value={kind} choices={kinds} onChange={k => { setKind(k); setDevice(null); if (EXTRA.includes(k)) { setQuery(""); setArea("all"); setFrom("all"); } }} />
@@ -185,7 +185,7 @@ function Menu({ label, value, choices, disabled, onChange }: { label: string; va
   const now = choices.find(c => c.key === value) ?? choices[0];
   return (
     <Select value={now.key} onValueChange={onChange} disabled={disabled}>
-      <SelectTrigger aria-label={label} className={cn("min-w-0 gap-2 max-lg:flex-1 max-md:gap-1 max-md:px-2.5 max-md:text-sm lg:w-auto lg:max-w-56", now.key !== "all" && "border-primary")}>
+      <SelectTrigger aria-label={label} className={cn("min-w-0 gap-2 max-lg:w-auto max-lg:flex-auto max-md:gap-1 max-md:px-2 max-md:text-sm lg:w-auto lg:max-w-56", now.key !== "all" && "border-primary")}>
         <SelectValue><span className="flex min-w-0 items-center gap-2"><now.Icon aria-hidden className="h-4 w-4 shrink-0 text-brand max-md:hidden" /><span className="truncate max-md:hidden">{now.name}</span><span className="truncate md:hidden">{now.key === "all" ? label : now.name}</span></span></SelectValue>
       </SelectTrigger>
       <SelectContent align="end" className="max-h-(--radix-select-content-available-height)">
