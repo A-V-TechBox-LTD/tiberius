@@ -62,5 +62,8 @@ for (const size of [192, 512]) {
   save(`public/icons/app-${size}.png`, await png(logo, size));
   save(`public/icons/maskable-${size}.png`, await png(maskable, size));
 }
+// The iPhone app
+save("ios/Tiberius/Assets.xcassets/AppIcon.appiconset/icon.png", await png(square, 1024));
+save("ios/Tiberius/Assets.xcassets/Logo.imageset/logo.png", await png(logo, 512));
 save("public/icons/badge-96.png", await png(badge, 96));
 await browser.close();

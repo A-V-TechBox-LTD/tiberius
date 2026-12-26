@@ -1,0 +1,262 @@
+[
+ {
+  "title": "Your home",
+  "pictures": [
+   {
+    "name": "showcase",
+    "title": "Dashboard",
+    "text": "Cards for everything you use, dragged where you want them"
+   },
+   {
+    "name": "gallery/areas-home",
+    "title": "Home",
+    "text": "Every room with its devices"
+   },
+   {
+    "name": "floorplan-villa",
+    "title": "Floorplan in 3D",
+    "text": "Drawn by AI from a simple sketch, with your devices on it"
+   },
+   {
+    "name": "floorplan",
+    "title": "Floorplan",
+    "text": "Or your own picture of each floor"
+   },
+   {
+    "name": "gallery/floorplans",
+    "title": "Floorplans",
+    "text": "One for each floor"
+   },
+   {
+    "name": "gallery/dashboard-editor",
+    "title": "Dashboard editor",
+    "text": "Move, resize and add cards"
+   },
+   {
+    "name": "gallery/dashboards",
+    "title": "Dashboards",
+    "text": "One for each screen"
+   },
+   {
+    "name": "wall-dashboard",
+    "title": "Wall screen",
+    "text": "A dashboard on any screen in the house"
+   }
+  ]
+ },
+ {
+  "title": "Devices",
+  "pictures": [
+   {
+    "name": "gallery/devices",
+    "title": "Devices",
+    "text": "Search, filter and switch"
+   },
+   {
+    "name": "gallery/device-blinds",
+    "title": "Blinds",
+    "text": "Position, slats and what happened"
+   },
+   {
+    "name": "gallery/device-music",
+    "title": "Music",
+    "text": "Play, search and choose the speaker"
+   },
+   {
+    "name": "gallery/device-camera",
+    "title": "Camera",
+    "text": "Live, with its history"
+   },
+   {
+    "name": "gallery/device-vacuum",
+    "title": "Vacuum",
+    "text": "The map, and the rooms to clean"
+   }
+  ]
+ },
+ {
+  "title": "On your phone",
+  "pictures": [
+   {
+    "name": "gallery/phone-1",
+    "title": "Devices on a phone",
+    "text": "The list, blinds and music"
+   },
+   {
+    "name": "gallery/phone-2",
+    "title": "Rooms and floors",
+    "text": "Areas, a floorplan and the menu"
+   },
+   {
+    "name": "gallery/phone-3",
+    "title": "The rest",
+    "text": "Scenes, people and settings"
+   },
+   {
+    "name": "voice",
+    "title": "Talk to your home",
+    "text": "Press the microphone and ask"
+   }
+  ]
+ },
+ {
+  "title": "Automations",
+  "pictures": [
+   {
+    "name": "gallery/flow",
+    "title": "Flow",
+    "text": "Cards joined by lines, without code"
+   },
+   {
+    "name": "gallery/flows",
+    "title": "Flows",
+    "text": "Turn each one on or off"
+   },
+   {
+    "name": "gallery/scene",
+    "title": "Scene",
+    "text": "Several devices at once"
+   },
+   {
+    "name": "gallery/scenes",
+    "title": "Scenes",
+    "text": "Run them with one press"
+   },
+   {
+    "name": "scene-ai",
+    "title": "Made by AI",
+    "text": "Describe it, and AI builds it"
+   }
+  ]
+ },
+ {
+  "title": "Location",
+  "pictures": [
+   {
+    "name": "gallery/areas",
+    "title": "Areas",
+    "text": "The rooms of your home"
+   },
+   {
+    "name": "gallery/area",
+    "title": "One area",
+    "text": "All its devices together"
+   },
+   {
+    "name": "gallery/zones",
+    "title": "Zones",
+    "text": "The places flows know"
+   },
+   {
+    "name": "gallery/people",
+    "title": "People",
+    "text": "Who is where"
+   }
+  ]
+ },
+ {
+  "title": "Integrations",
+  "pictures": [
+   {
+    "name": "gallery/integrations",
+    "title": "Integrations",
+    "text": "All in one place, with their state"
+   },
+   {
+    "name": "add-integration",
+    "title": "Add an integration",
+    "text": "A short form, checked at once"
+   },
+   {
+    "name": "gallery/integration-network",
+    "title": "UniFi",
+    "text": "Your network and who is on it"
+   },
+   {
+    "name": "gallery/integration-ai",
+    "title": "AI",
+    "text": "Claude or ChatGPT, with your own plan"
+   },
+   {
+    "name": "speaker",
+    "title": "A speaker in the room",
+    "text": "An Echo Dot that talks to Tiberius"
+   }
+  ]
+ },
+ {
+  "title": "Settings",
+  "pictures": [
+   {
+    "name": "gallery/settings-visual",
+    "title": "Visual",
+    "text": "Light or dark, styles and colours"
+   },
+   {
+    "name": "gallery/settings-notifications",
+    "title": "Notifications",
+    "text": "For each device"
+   },
+   {
+    "name": "gallery/settings-backup",
+    "title": "Backup",
+    "text": "Take what you made with you"
+   },
+   {
+    "name": "gallery/settings-branding",
+    "title": "Branding",
+    "text": "Your own tagline"
+   },
+   {
+    "name": "gallery/settings-timezone",
+    "title": "Timezone",
+    "text": "Dates and times as you write them"
+   },
+   {
+    "name": "gallery/microsoft-365",
+    "title": "Microsoft 365",
+    "text": "Sign in with a work account"
+   },
+   {
+    "name": "gallery/email",
+    "title": "Email",
+    "text": "Your own mail server"
+   },
+   {
+    "name": "gallery/users",
+    "title": "Users",
+    "text": "Who may use Tiberius"
+   },
+   {
+    "name": "gallery/user",
+    "title": "One user",
+    "text": "Groups and access"
+   },
+   {
+    "name": "gallery/groups",
+    "title": "Groups",
+    "text": "What each group may do"
+   },
+   {
+    "name": "gallery/group",
+    "title": "One group",
+    "text": "Its members and permissions"
+   },
+   {
+    "name": "gallery/audit",
+    "title": "Audit",
+    "text": "Every change, and who made it"
+   },
+   {
+    "name": "gallery/whats-new",
+    "title": "What's New",
+    "text": "Every new feature, with pictures"
+   },
+   {
+    "name": "gallery/sign-in",
+    "title": "Sign in",
+    "text": "With a local or a Microsoft account"
+   }
+  ]
+ }
+]

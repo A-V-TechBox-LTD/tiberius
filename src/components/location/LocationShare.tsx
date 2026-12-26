@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect } from "react";
+import { inApp } from "@/lib/iphone-app";
 import { isPhone, sendHere } from "@/lib/phone-info";
 
 const NEAR = 15, SOON = 5000, LATEST = 60_000;   // metres moved and ms since the last report
 
 // Tiberius open on a phone: says which phone it is (Location → People), asks for the location (the phone shows its own
 // question) and says where it is while it is open, for the flows that depend on it. A web page gets no location once it
-// is closed or hidden: the phone's own automations take over there (PhoneDialog)
+// is closed or hidden: the iPhone app or the phone's own automations take over there (PhoneDialog)
 export function LocationShare() {
   useEffect(() => {
     if (!isPhone()) return;
@@ -31,9 +32,9 @@ export function LocationShare() {
     const shown = async () => {
       stop();
       if (document.visibilityState !== "visible") return;
-      if (!window.isSecureContext || !navigator.geolocation) { say({ problem: "insecure" }); return; }
+      if (!inApp() && (!window.isSecureContext || !navigator.geolocation)) { say({ problem: "insecure" }); return; }
       // Said no before: asked again only once it was allowed in the phone's settings
-      if (refused) refused = (await navigator.permissions?.query({ name: "geolocation" }).catch(() => null))?.state !== "granted";
+      if (refused) refused = !inApp() && (await navigator.permissions?.query({ name: "geolocation" }).catch(() => null))?.state !== "granted";
       last = null;
       say();
       if (document.visibilityState === "visible") start();

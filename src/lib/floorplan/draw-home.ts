@@ -56,6 +56,22 @@ const marble: Pen = (x, rnd) => {
   for (let i = 0; i < 26; i++) { let a = rnd(0, 1024), b = rnd(0, 1024); x.strokeStyle = `rgba(110,105,100,${rnd(.06, .2)})`; x.lineWidth = rnd(1, 4); x.beginPath(); x.moveTo(a, b); for (let n = 0; n < 9; n++) { a += rnd(-20, 90); b += rnd(-50, 80); x.lineTo(a, b); } x.stroke(); }
 };
 const paving: Pen = (x, rnd) => { grains("#77756f", 9000, 3, .05)(x, rnd); tiles(3, 40, 6, 52, 64, "#5d5a54")(x, rnd); for (let i = 0; i < 14000; i++) { x.fillStyle = `rgba(0,0,0,${rnd(.02, .07)})`; x.fillRect(rnd(0, 1024), rnd(0, 1024), 3, 3); } };
+// A pool's water: small tiles under it, and the net of light the sun draws through it
+const ripples: Pen = x => {
+  const all = x.createImageData(1024, 1024), turn = 2 * Math.PI, one = 1024 / 16;
+  for (let y = 0, at = 0; y < 1024; y++) for (let c = 0; c < 1024; c++, at += 4) {
+    const px = c / 1024 * turn - 250, py = y / 1024 * turn - 250;
+    let ix = px, iy = py, sum = 1;
+    for (let n = 1; n <= 5; n++) {
+      const t = 9 * (1 - 3.5 / n), was = ix;
+      ix = px + Math.cos(t - ix) + Math.sin(t + iy); iy = py + Math.sin(t - iy) + Math.cos(t + was);
+      sum += 1 / Math.hypot(px / (Math.sin(ix + t) / .005), py / (Math.cos(iy + t) / .005));
+    }
+    const light = Math.min(1, Math.abs(1.17 - (sum / 5) ** 1.4) ** 8), joint = c % one < 2 || y % one < 2 ? .9 : 1;
+    all.data[at] = (52 + 190 * light) * joint; all.data[at + 1] = (150 + 100 * light) * joint; all.data[at + 2] = (178 + 72 * light) * joint; all.data[at + 3] = 255;
+  }
+  x.putImageData(all, 0, 0);
+};
 const FLOOR: Record<Home["rooms"][number]["floor"], [Pen, number, number]> = {   // how it is drawn, how many metres that is, how dull it is
   wood: [planks(31, 34, 52, 61, 14), 2, .5], light_wood: [planks(36, 30, 67, 75, 14), 2, .55], dark_wood: [planks(25, 28, 25, 33, 14), 2, .45],
   tile: [tiles(2, 210, 6, 80, 85, "#a7abae"), 1.2, .35], dark_tile: [tiles(2, 215, 8, 27, 32, "#1d2024"), 1.2, .35], marble: [marble, 1.8, .2],
@@ -72,7 +88,7 @@ type Plain = keyof typeof PLAIN;
 
 // ---- The home, as few shapes as there are materials ----
 
-type Stuff = Plain | "glass" | `floor:${string}` | `#${string}`;
+type Stuff = Plain | "glass" | "pool" | `floor:${string}` | `#${string}`;
 function build(h: Home) {
   const parts = new Map<Stuff, T.BufferGeometry[]>(), tall: T.BufferGeometry[] = [];
   const add = (stuff: Stuff, g: T.BufferGeometry, m?: T.Matrix4) => {
@@ -234,7 +250,13 @@ function furnish(f: Home["furniture"][number], rnd: () => number, boxed: Boxed, 
     }
     case "tree": { const r = Math.min(w, d) / 2; pipe("trunk", .08, .13, .9, 0, 0, 0, 12); plant(r, .9, 44, .8); break; }
     case "hedge": { box("leaf2", w, .7, d, 0, 0, 0, .1); const n = Math.min(220, Math.round(w * d * 60)); for (let i = 0; i < n; i++) ball(i % 2 ? "leaf" : "leaf2", .07 + rnd() * .05, (rnd() - .5) * w * .95, .62 + rnd() * .1, (rnd() - .5) * d * .95); break; }
-    case "pool": box("stone", w, .05, d, 0, .006, 0, .02); box("water", w - .5, .012, d - .5, 0, .052, 0, .004); break;
+    case "pool": {
+      const rim = Math.min(.25, w / 5, d / 5), a = w - 2 * rim, b = d - 2 * rim, g = new T.PlaneGeometry(a, b), uv = g.getAttribute("uv");
+      for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * a, uv.getY(i) * b);   // in metres, as the floors have it
+      put("pool", g, 0, .02, 0, new T.Euler(-Math.PI / 2, 0, 0));
+      for (const s of [-1, 1]) { box("stone", w, .13, rim, 0, .006, s * (d - rim) / 2, .02); box("stone", rim, .13, b + .02, s * (w - rim) / 2, .006, 0, .02); }
+      break;
+    }
     case "sunbed": box("wood", w, .06, d * .7, 0, .26, d * .15, .02); put("wood", boxed(w, .06, d * .38, .02), 0, .4, back + d * .17, new T.Euler(.65, 0, 0)); box((f.color as Stuff | undefined) ?? "linen", w * .92, .08, d * .68, 0, .31, d * .15, .035); put((f.color as Stuff | undefined) ?? "linen", boxed(w * .92, .08, d * .36, .035), 0, .46, back + d * .19, new T.Euler(.65, 0, 0)); legs("wood", .27, w / 2 - .06, d / 2 - .12); break;
     case "parasol": { pipe("steel", .02, .02, 1.5, 0, 0, 0, 12); pipe("dark", .22, .24, .06, 0, 0, 0); put((f.color as Stuff | undefined) ?? "#e8ddc6", new T.ConeGeometry(Math.min(w, d) / 2, .35, 8), 0, 1.6, 0); break; }
     case "grill": box("dark", w, .5, d * .8, 0, .35, 0, .04); put("steel", new T.CylinderGeometry(d * .38, d * .38, w * .98, 28, 1, false, 0, Math.PI), 0, .85, 0, new T.Euler(0, 0, Math.PI / 2)); legs("dark", .36, w / 2 - .06, d * .3); break;
@@ -278,6 +300,7 @@ export function drawHome(h: Home): HomeDrawing {
   const textures: T.Texture[] = [];
   const material = (s: Stuff): T.Material => {
     if (s === "glass") return new T.MeshStandardMaterial({ color: "#cfe8f6", transparent: true, opacity: .28, roughness: .05, depthWrite: false });
+    if (s === "pool") { const map = canvas(ripples, 3); textures.push(map); return new T.MeshStandardMaterial({ map, roughness: .12 }); }
     if (s.startsWith("floor:")) { const [pen, metres, dull] = FLOOR[s.slice(6) as keyof typeof FLOOR], map = canvas(pen, metres); textures.push(map); return new T.MeshStandardMaterial({ map, roughness: dull }); }
     if (s.startsWith("#")) return new T.MeshStandardMaterial({ color: s, roughness: .85 });
     const [color, roughness, metalness] = PLAIN[s as Plain].map(String) as [string, string, string];

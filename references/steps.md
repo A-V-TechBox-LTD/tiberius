@@ -1473,3 +1473,10 @@ Check: `docker buildx build --platform linux/amd64,linux/arm64 .` without binfmt
 ## One way to the AI on a floorplan (v0.1.246)
 
 - The user had "Make it in 3D" removed from an empty floorplan: it opened the same chat as **AI** at the top. One action, one button. The empty page says to press AI, so there the button shows its name on a phone too.
+
+## The villa, the Gallery and the iPhone app (v0.1.247)
+
+- Asked for by the user: a really nice 3D floorplan on GitHub and the website, a gallery of every page, and a free app for their own Tiberius's address. See conventions, "Documentation" and "The iPhone App".
+- Water in a pool was a flat blue: it now has a net of light and a stone rim (`draw-home.ts`, `pool`), for everyone's drawings.
+- Drawing the villa with ten lamps takes 20 minutes without a graphics card, and nothing else may draw meanwhile.
+- Two runs of a picture script on one database mix up again when the first is ended with a plain `kill` (see v0.1.242): `pkill -9`.

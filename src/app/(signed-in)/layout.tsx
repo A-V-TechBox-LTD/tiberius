@@ -3,6 +3,7 @@ import { getWebappInfo } from "@/lib/webapp";
 import AppSidebar from "@/components/AppSidebar";
 import { PageScroll } from "@/components/PageScroll";
 import { LocationShare } from "@/components/location/LocationShare";
+import { AppTouch } from "@/components/iphone/AppTouch";
 import { DateTimeProvider } from "@/components/DateTimeProvider";
 import { getDateTimePrefs } from "@/lib/datetime-server";
 import { headers } from "next/headers";
@@ -20,6 +21,7 @@ export default async function UserLayout({ children }: { children: React.ReactNo
       </main>
       <PageScroll />
       <LocationShare />
+      <AppTouch />
     </div>
   );
 }

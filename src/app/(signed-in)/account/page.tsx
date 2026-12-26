@@ -4,9 +4,10 @@ import { pageWrapper } from "@/lib/ui-conventions";
 import { PageHeader } from "@/components/ui/page-header";
 import { Avatar } from "@/components/BrandMark";
 import { ListSection, ListRow, ListTile } from "@/components/ui/inset-list";
+import { AppSettingsRow } from "@/components/iphone/AppSettingsRow";
 import { LogoutRow } from "@/components/LogoutRow";
 
-// A phone's Account tab: what the desktop account menu offers, so who is signed in, What's New (administrators) and Log out
+// A phone's Account tab: what the desktop account menu offers, so who is signed in, What's New (administrators), the iPhone app's own settings and Log out
 export default async function Page() {
   const user = await requireUser();
   const name = user.displayName || user.email;
@@ -21,6 +22,7 @@ export default async function Page() {
         />
       </ListSection>
       {user.isAdmin && <ListSection><ListRow href="/whats-new" label="What's New" media={<ListTile icon={Sparkles} />} /></ListSection>}
+      <AppSettingsRow />
       <LogoutRow />
     </div>
   );

@@ -70,7 +70,7 @@ const pad = "p-[clamp(0.1875rem,min(4cqi,7cqh),0.875rem)]";
 function IconBubble({ card, r, color, className, onPress, label }: { card: Card; r: Resolved; color: string | null; className?: string; onPress?: () => void; label?: string }) {
   const Tag = onPress ? "button" : "span";
   return (
-    <Tag {...(onPress ? { type: "button" as const, onClick: onPress, "aria-label": label } : {})}
+    <Tag {...(onPress ? { type: "button" as const, onClick: onPress, "aria-label": label, "data-touch": true } : {})}
       className={cn("flex aspect-square w-[min(2.4em,84cqh,84cqi)] shrink-0 items-center justify-center rounded-full", className)}
       style={{ background: color ?? "var(--color-muted)", color: color ? "white" : "var(--color-muted-foreground)" }}>
       <CardIcon icon={card.icon} resolved={r} className="h-1/2 w-1/2" />
@@ -236,7 +236,7 @@ function ButtonCard({ card, dash }: { card: Card; dash: Dash }) {
   }
   return (
     <Shell color={color}>
-      <button type="button" onClick={press} disabled={card.action === "none"} aria-label={name}
+      <button type="button" data-touch onClick={press} disabled={card.action === "none"} aria-label={name}
         className={cn("flex min-h-0 flex-1 flex-col items-center justify-center gap-[0.35em] text-center text-[clamp(0.625rem,min(11cqi,14cqh),3rem)] leading-tight transition-opacity disabled:cursor-default [@container(min-aspect-ratio:2/1)]:flex-row [@container(min-aspect-ratio:2/1)]:gap-[0.6em] [@container(min-aspect-ratio:2/1)]:text-left [@container(min-aspect-ratio:2/1)]:text-[clamp(0.625rem,min(8cqi,28cqh),3rem)]", pad, busy && "opacity-60")}>
         <span className="flex aspect-square w-[min(3em,84cqh,84cqi)] shrink-0 items-center justify-center rounded-full"
           style={{ background: color ?? "var(--color-muted)", color: color ? "white" : "var(--color-muted-foreground)" }}>
@@ -575,7 +575,7 @@ function Badge({ at, dash, rule }: { at: { entity: EntityRef; x: number; y: numb
   const color = colorOf({ color: "state" }, r);
   const alert = entityAlerting(at.entity, rule, dash.devices);
   return (
-    <button type="button" disabled={!sw || !r.online} onClick={() => sw && setSwitch(dash, target(at.entity), sw, !sw.on)}
+    <button type="button" data-touch disabled={!sw || !r.online} onClick={() => sw && setSwitch(dash, target(at.entity), sw, !sw.on)}
       title={r.name} aria-label={`${r.name}: ${r.entry && !r.online ? "Offline" : r.state}`}
       className={cn("absolute flex -translate-x-1/2 -translate-y-1/2 items-center gap-1 rounded-full border border-edge bg-card/90 px-2 py-0.5 text-[clamp(0.6875rem,2.5cqi,0.9375rem)] shadow-sm backdrop-blur disabled:cursor-default", alert && "ring-2 ring-warning")}
       style={{ left: `${at.x}%`, top: `${at.y}%` }}>

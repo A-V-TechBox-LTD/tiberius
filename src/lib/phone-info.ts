@@ -3,6 +3,7 @@
 // What this phone's browser tells about it, and sending it to Tiberius (Location → People)
 import { browserTimezone } from "@/lib/datetime";
 import type { Here, Phone } from "@/lib/location/people-types";
+import { inApp } from "@/lib/iphone-app";
 import { standalone } from "@/lib/standalone";
 
 // Phones only: a tablet or computer stays at home when its person leaves
@@ -42,7 +43,7 @@ async function phoneInfo(): Promise<Phone> {
   return {
     model: iphone ? "iPhone" : model && model !== "K" ? model.slice(0, 100) : "Android phone",
     system: iphone ? iosVersion(ua) : `Android ${android ?? ""}`.trim(),
-    app: standalone() ? "Home Screen app" : browser(ua),
+    app: inApp() ? "iPhone app" : standalone() ? "Home Screen app" : browser(ua),
     screen: `${screen.width} × ${screen.height}`, language: navigator.language, timezone: browserTimezone(),
     notifications: "Notification" in window && Notification.permission === "granted",
     ...(battery ? { battery: Math.round(battery.level * 100), charging: battery.charging } : {}),

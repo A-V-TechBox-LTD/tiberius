@@ -39,3 +39,8 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# the iPhone app
+ios/*.xcodeproj
+ios/Tiberius/Info.plist
+ios/build

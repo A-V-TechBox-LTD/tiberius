@@ -11,6 +11,7 @@ import { openDashboards } from "@/lib/dashboards/access";
 import { OpenDashboards } from "./OpenDashboards";
 import { afterLogin } from "@/lib/after-login";
 import { LoginForm } from "./LoginForm";
+import { AppAddress } from "@/components/iphone/AppAddress";
 import { Spinner } from "@/components/ui/spinner";
 
 // Rendered on the server so the name and Microsoft button are right on first paint. Anyone already signed in
@@ -34,6 +35,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           {dashboards ? <OpenDashboards dashboards={dashboards} /> : <Suspense fallback={<div className="flex justify-center py-4"><Spinner className="h-5 w-5 text-muted-foreground" /></div>}>
             <LoginForm localLogin={localLogin} microsoftLogin={microsoftLogin} />
           </Suspense>}
+          <AppAddress />
         </CardContent>
       </Card>
     </div>

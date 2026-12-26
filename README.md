@@ -17,6 +17,10 @@ One place for your smart home. Tiberius brings Shelly, Tuya, Matter, Reolink, Un
 - **On your iPhone:** works like an app, with notifications and arriving and leaving
 - **Users:** local or Microsoft 365 sign-in, groups, and a log of every change
 
+Your home in 3D, drawn by AI from a simple sketch, with every device where it is:
+
+<a href="docs/src/assets/floorplan-villa-dark.webp"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/src/assets/floorplan-villa-dark.webp"><img alt="A villa in 3D seen from above, with its lights on and every device in its place" src="docs/src/assets/floorplan-villa-light.webp"></picture></a>
+
 <table>
 <tr><th>Floorplans</th><th>Wall screen</th></tr>
 <tr>
@@ -24,6 +28,8 @@ One place for your smart home. Tiberius brings Shelly, Tuya, Matter, Reolink, Un
 <td width="50%"><a href="docs/src/assets/wall-dashboard-dark.webp"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/src/assets/wall-dashboard-dark.webp"><img alt="A dashboard on a wall screen" src="docs/src/assets/wall-dashboard-light.webp"></picture></a></td>
 </tr>
 </table>
+
+**[See every page in the gallery](https://claudeailab.github.io/Tiberius/gallery/)**
 
 ## Get started
 

@@ -10,6 +10,7 @@ import { SettingRow } from "@/components/ui/setting-row";
 import { Switch } from "@/components/ui/switch";
 import { save } from "@/lib/instant-save";
 import { KINDS, type NotifyPrefs } from "@/lib/notifications/kinds";
+import { useInApp } from "@/lib/iphone-app";
 import { sendTestNotification, subscribeThisDevice, thisEndpointId, unsubscribeThisDevice, useNeedsHomeScreen, usePushSupported } from "@/lib/push-client";
 import type { PushDevice } from "@/lib/push-devices";
 import { groupColumns, groupTitle, rowCard, rowList } from "@/lib/ui-conventions";
@@ -60,7 +61,7 @@ export function NotificationSettings({ devices, initial }: { devices: PushDevice
 
 // This device's switch, then the user's other devices
 function Devices({ devices, refresh, formatDate }: { devices: PushDevice[]; refresh: () => void; formatDate: (d: string) => string }) {
-  const supported = usePushSupported(), needsHomeScreen = useNeedsHomeScreen();
+  const supported = usePushSupported(), needsHomeScreen = useNeedsHomeScreen(), inApp = useInApp();
   const [thisId, setThisId] = useState<string | null>(null);
   const [working, setWorking] = useState(false), [testing, setTesting] = useState(false);
   const [reading, read] = useTransition();
@@ -88,7 +89,7 @@ function Devices({ devices, refresh, formatDate }: { devices: PushDevice[]; refr
 
   return (
     <Card title="Your devices" icon={Bell}>
-      <SettingRow inline label="This device" description={needsHomeScreen ? "An iPhone gives notifications only to apps on its Home Screen" : !supported ? "This browser can't get notifications. Open Tiberius at its https address." : "Get notifications here"}>
+      <SettingRow inline label="This device" description={needsHomeScreen ? "An iPhone gives notifications only to apps on its Home Screen" : inApp ? "The iPhone app has no notifications yet. Tiberius on the Home Screen, added from Safari, does" : !supported ? "This browser can't get notifications. Open Tiberius at its https address." : "Get notifications here"}>
         <Switch aria-label="Notifications on this device" checked={busy ? wanted : !!mine?.enabled} disabled={busy || !supported || needsHomeScreen} onCheckedChange={allow} />
       </SettingRow>
       {mine?.enabled && !busy && (

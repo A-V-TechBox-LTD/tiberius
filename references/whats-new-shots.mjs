@@ -1,5 +1,5 @@
 // Captures the What's New screenshots (light + dark WebP) into public/whats-new/.
-// Usage: copy into a scratch dir with playwright installed, start the app on :8028 (admin / pass) and load the generic sample data (references/sample-data.sql),
+// Usage: copy (with villa.mjs) into a scratch dir with playwright installed, start the app on :8028 (admin / pass) and load the generic sample data (references/sample-data.sql),
 // then: node whats-new-shots.mjs /home/user/webapp/public/whats-new [image ...]   (no image names = all scenes)
 // For a new feature: add a scene here and an entry in src/lib/whats-new.ts with the same image name.
 // All data in shots is generic: no real people, places, companies, domains or IPs, and no names from anyone's home.
@@ -8,6 +8,7 @@ import { chromium } from "playwright";
 import { writeFileSync } from "fs";
 import { execSync } from "child_process";
 import crypto from "crypto";
+import { ON_VILLA, VILLA } from "./villa.mjs";
 
 // MARIADB: the command that opens the test database, when it isn't that container
 const sql = q => execSync(`${process.env.MARIADB ?? "docker exec testdb mariadb -uroot -ppw webapp"} -N -e "${q}"`).toString().trim();
@@ -398,7 +399,7 @@ const drawPlan = async (name = "Ground Floor", flip = false) => {
 const ON_PLAN = [["l1", "Living Room Light", "light", 27, 34, true], ["l2", "Kitchen Light", "light", 62, 20, true], ["l3", "Bedroom Light", "light", 25, 80, false], ["l4", "Bathroom Light", "light", 42, 76, false], ["l5", "Office Light", "light", 60, 68, true],
   ["p1", "TV", "plug", 45, 30, true], ["p2", "Coffee Machine", "plug", 74, 26, false], ["p3", "Desk", "plug", 53, 52, true], ["p4", "Bedside", "plug", 20, 62, false], ["b1", "Living Room Blinds", "cover", 18, 6, "Open"], ["b2", "Bedroom Blinds", "cover", 4.5, 77, "Closed"],
   ["c1", "Terrace Camera", "camera", 94, 9, null], ["v1", "Vacuum", "vacuum", 36, 51, "Charging"], ["s1", "Living Room Sensor", "sensor", 36, 13, "21.6 °C"], ["d1", "Terrace Door", "sensor", 77.8, 40, "Open"], ["m1", "Kitchen Speaker", "media", 54, 9, null]];
-const planGroup = () => ({ integration: { id: 900, number: 1, provider: "shelly", name: "Home", method: "key", status: "connected", statusMessage: null, hosts: [], checkedAt: null }, devices: ON_PLAN.map(([id, name, kind, , , now]) => ({
+const planGroup = (on = ON_PLAN) => ({ integration: { id: 900, number: 1, provider: "shelly", name: "Home", method: "key", status: "connected", statusMessage: null, hosts: [], checkedAt: null }, devices: on.map(([id, name, kind, , , now]) => ({
   id, name, kind, online: true, via: "local", model: "Sample", details: [], changedAt: null,
   readings: kind === "sensor" ? [{ key: "r", label: id === "d1" ? "Door" : "Temperature", value: now, ...(id === "d1" ? { track: true } : {}) }] : kind === "cover" || kind === "vacuum" ? [{ key: "state", label: "State", value: now, track: true, quiet: true }] : [],
   controls: ["light", "plug"].includes(kind) ? [{ type: "switch", key: "on", label: "Power", on: now }] : kind === "cover" ? [["open", "Open"], ["stop", "Stop"], ["close", "Close"]].map(([k, label]) => ({ type: "button", key: `cover:0:${k}`, label })).concat({ type: "number", key: "cover:0:position", label: "Position", value: now === "Open" ? 70 : 0, min: 0, max: 100, step: 1, unit: "%" }) : [],
@@ -408,23 +409,24 @@ const planGroup = () => ({ integration: { id: 900, number: 1, provider: "shelly"
 // a bath, and "add a terrace, and make the sofa green"
 const HOME_3D = {"light":"evening","walls":[{"from":[0,0],"to":[11,0],"outer":true},{"from":[11,0],"to":[11,7.25],"outer":true},{"from":[11,7.25],"to":[0,7.25],"outer":true},{"from":[0,7.25],"to":[0,0],"outer":true},{"from":[0,3.63],"to":[11,3.63],"outer":false},{"from":[4.5,0],"to":[4.5,7.25],"outer":false},{"from":[8,3.63],"to":[8,7.25],"outer":false}],"openings":[{"type":"window","at":[2,0],"width":1.75},{"type":"sliding_door","at":[7.5,0],"width":2.5},{"type":"window","at":[0,5.44],"width":1.38},{"type":"window","at":[11,5.5],"width":1.5},{"type":"door","at":[2.88,3.63],"width":1},{"type":"door","at":[6.75,3.63],"width":1},{"type":"passage","at":[4.5,4.25],"width":1},{"type":"passage","at":[8,5.75],"width":1}],"rooms":[{"name":"Kitchen","polygon":[[0,0],[4.5,0],[4.5,3.63],[0,3.63]],"floor":"tile"},{"name":"Living room","polygon":[[4.5,0],[11,0],[11,3.63],[4.5,3.63]],"floor":"wood"},{"name":"Bedroom","polygon":[[0,3.63],[4.5,3.63],[4.5,7.25],[0,7.25]],"floor":"light_wood"},{"name":"Hall","polygon":[[4.5,3.63],[8,3.63],[8,7.25],[4.5,7.25]],"floor":"wood"},{"name":"Bath","polygon":[[8,3.63],[11,3.63],[11,7.25],[8,7.25]],"floor":"dark_tile"},{"name":"Terrace","polygon":[[4.5,-3],[11,-3],[11,0],[4.5,0]],"floor":"decking"}],"furniture":[{"type":"fridge","at":[0.5,0.47],"size":[0.6,0.6],"face":"down"},{"type":"counter","at":[1.2,0.47],"size":[0.8,0.6],"face":"down"},{"type":"kitchen_sink","at":[2,0.47],"size":[0.8,0.6],"face":"down"},{"type":"counter","at":[2.7,0.47],"size":[0.6,0.6],"face":"down"},{"type":"hob","at":[3.3,0.47],"size":[0.6,0.6],"face":"down"},{"type":"counter","at":[4,0.47],"size":[0.8,0.6],"face":"down"},{"type":"table","at":[1.2,2.3],"size":[1.4,0.8],"face":"down"},{"type":"chair","at":[0.85,1.65],"size":[0.45,0.45],"face":"down"},{"type":"chair","at":[1.55,1.65],"size":[0.45,0.45],"face":"down"},{"type":"chair","at":[0.85,2.95],"size":[0.45,0.45],"face":"up"},{"type":"chair","at":[1.55,2.95],"size":[0.45,0.45],"face":"up"},{"type":"rug","at":[9,1.75],"size":[2.4,2.6],"face":"right"},{"type":"sofa","at":[7.9,1.75],"size":[0.95,2.2],"face":"right","color":"#4f7a57"},{"type":"coffee_table","at":[9.1,1.75],"size":[0.6,1.1],"face":"right"},{"type":"tv","at":[10.62,1.75],"size":[0.4,1.8],"face":"left"},{"type":"armchair","at":[9.2,3.05],"size":[0.85,0.85],"face":"up"},{"type":"plant","at":[10.5,3.2],"size":[0.45,0.45],"face":"left"},{"type":"bookshelf","at":[4.76,1.9],"size":[0.35,1.6],"face":"right"},{"type":"armchair","at":[5.7,0.75],"size":[0.85,0.85],"face":"down"},{"type":"plant","at":[4.87,0.5],"size":[0.45,0.45],"face":"down"},{"type":"rug","at":[2,5.3],"size":[2.4,1.6],"face":"up"},{"type":"bed","at":[2,6.07],"size":[1.6,2],"face":"up"},{"type":"nightstand","at":[0.95,6.85],"size":[0.45,0.45],"face":"up"},{"type":"nightstand","at":[3.05,6.85],"size":[0.45,0.45],"face":"up"},{"type":"wardrobe","at":[4.12,6.1],"size":[0.6,1.7],"face":"left"},{"type":"dresser","at":[1.1,3.93],"size":[1.2,0.45],"face":"down"},{"type":"rug","at":[6.2,5.3],"size":[1.6,2],"face":"up"},{"type":"dresser","at":[6.2,6.88],"size":[1.2,0.4],"face":"up"},{"type":"plant","at":[4.95,6.75],"size":[0.45,0.45],"face":"up"},{"type":"washer","at":[8.42,4.02],"size":[0.6,0.6],"face":"down"},{"type":"bath","at":[9.95,4.1],"size":[1.7,0.75],"face":"down"},{"type":"sink","at":[9.3,6.84],"size":[0.8,0.48],"face":"up"},{"type":"toilet","at":[10.3,6.74],"size":[0.38,0.68],"face":"up"},{"type":"table","at":[9.3,-1.6],"size":[1.4,0.8],"face":"down"},{"type":"chair","at":[8.95,-2.25],"size":[0.45,0.45],"face":"down"},{"type":"chair","at":[9.65,-2.25],"size":[0.45,0.45],"face":"down"},{"type":"chair","at":[8.95,-0.95],"size":[0.45,0.45],"face":"up"},{"type":"chair","at":[9.65,-0.95],"size":[0.45,0.45],"face":"up"},{"type":"plant","at":[4.9,-0.45],"size":[0.45,0.45],"face":"up"},{"type":"plant","at":[10.6,-0.45],"size":[0.45,0.45],"face":"up"}]};
 // The page draws it itself, which needs WebGL: a browser of its own does it once for both pictures and leaves it saved
-async function draw3d(items) {
-  const { id } = await (await auth.request.post(base + "/api/management/floorplans", { data: { name: "Ground Floor" } })).json();
-  await auth.request.put(`${base}/api/management/floorplans/${id}`, { data: { name: "Ground Floor", plan: { imageId: null, ratio: 1.5, items } } });
+async function draw3d(items, { home = HOME_3D, on = ON_PLAN, name = "Ground Floor", talk = true, lights = true } = {}) {
+  const { id } = await (await auth.request.post(base + "/api/management/floorplans", { data: { name } })).json();
+  await auth.request.put(`${base}/api/management/floorplans/${id}`, { data: { name, plan: { imageId: null, ratio: 1.5, items } } });
   const gl = await chromium.launch({ executablePath: process.env.CHROMIUM ?? "/opt/pw-browsers/chromium", args: ["--use-gl=angle", "--use-angle=gl-egl", "--ignore-gpu-blocklist", "--disable-gpu-compositing"] });
   try {
     const p = await (await gl.newContext({ viewport: { width: 1280, height: 800 }, storageState: adminState, serviceWorkers: "block" })).newPage();
-    await p.route("**/api/management/devices**", r => r.fulfill({ json: { groups: [planGroup()] } }));
-    await p.route("**/floorplans/*/assistant", r => r.fulfill({ contentType: "application/x-ndjson", body: JSON.stringify({ type: "result", result: { home: HOME_3D } }) + "\n" }));
+    await p.route("**/api/management/devices**", r => r.fulfill({ json: { groups: [planGroup(on)] } }));
+    await p.route("**/floorplans/*/assistant", r => r.fulfill({ contentType: "application/x-ndjson", body: JSON.stringify({ type: "result", result: { home } }) + "\n" }));
     await p.goto(`${base}/floorplans/${num("floorplans", id)}`, { waitUntil: "networkidle" });
     await p.getByRole("button", { name: "AI", exact: true }).click();
     await p.getByLabel("Message to the AI").fill("My home"); await p.keyboard.press("Enter");
     // One light for each lamp; without a graphics card this takes minutes
-    const lamps = items.filter(i => i.entity.deviceId.startsWith("l")).length;
-    for (let n = 0; n < 300 && (await saved(id)).filter(i => i.drawn).length < lamps; n++) await p.waitForTimeout(2000);
+    const lamps = lights ? items.filter(i => i.entity.deviceId.startsWith("l")).length : 0;
+    for (let n = 0; n < 1800 && (!JSON.parse(sql(`SELECT plan FROM webapp_floorplans WHERE id=${id}`)).imageId || (await saved(id)).filter(i => i.drawn).length < lamps); n++) await p.waitForTimeout(2000);
   } finally { await gl.close(); }
-  const talk = [{ role: "user", text: "Make my home in 3D from this drawing\n\n*sketch.png*" }, { role: "assistant", text: "Your home is ready, with the walls, doors and windows where you drew them. I took it as 11 m wide, as written." }, { role: "user", text: "Add a terrace, and make the sofa green" }, { role: "assistant", text: "Done: a wooden terrace behind the living room, with a sliding door to it, and a green sofa. The rest is as it was." }];
-  sql(`INSERT INTO webapp_ai_talks (kind, target_id, messages) VALUES ('floorplan', ${id}, '${JSON.stringify(talk).replace(/\\/g, "\\\\\\\\").replace(/"/g, '\\"')}')`);
+  if (!talk) return id;
+  const said = [{ role: "user", text: "Make my home in 3D from this drawing\n\n*sketch.png*" }, { role: "assistant", text: "Your home is ready, with the walls, doors and windows where you drew them. I took it as 11 m wide, as written." }, { role: "user", text: "Add a terrace, and make the sofa green" }, { role: "assistant", text: "Done: a wooden terrace behind the living room, with a sliding door to it, and a green sofa. The rest is as it was." }];
+  sql(`INSERT INTO webapp_ai_talks (kind, target_id, messages) VALUES ('floorplan', ${id}, '${JSON.stringify(said).replace(/\\/g, "\\\\\\\\").replace(/"/g, '\\"')}')`);
   return id;
 }
 const saved = async id => JSON.parse(sql(`SELECT plan FROM webapp_floorplans WHERE id=${id}`)).items;
@@ -462,15 +464,15 @@ function showcase() {
     { id: "garden", name: "Garden", cards: [lamp(4, 0, 0, 6, 3)] }] };
   const wave = (mid, high, turn) => Array.from({ length: 118 }, (_, i) => [Date.now() - (118 - i) * 72e4, Math.round((mid + high * Math.sin(i / 19 + turn) + high / 9 * Math.sin(i / 3)) * 10) / 10]);
   const day = n => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10), svg = body => ({ contentType: "image/svg+xml", headers: { "X-Picture": "1" }, body });
-  return { id, layout, async answer(p, dash) {
-    const integration = { id, number: 1, provider: "shelly", name: "Home", method: "key", status: "connected", hosts: [], checkedAt: new Date().toISOString() };
+  const integration = { id, number: 1, provider: "shelly", name: "Home", method: "key", status: "connected", hosts: [], checkedAt: new Date().toISOString() }, groups = [{ integration, devices }];
+  return { id, layout, groups, async answer(p, dash) {
     await answerVacuumMap(p);
     await p.route("https://i.scdn.co/**", x => x.fulfill(svg(ARTWORK[x.request().url().split("/").pop()])));
     await p.route("**/history**", x => x.fulfill({ json: { series: { [`${id}:in:r:t@24`]: wave(20.6, 0.9, 2), [`${id}:out:r:t@24`]: wave(12.5, 4, 1.4) } } }));
     await p.route("**/events", x => x.fulfill({ contentType: "text/event-stream", body: "event: hello\ndata: {}\n\n" }));
     await p.route("**/snapshot**", x => x.fulfill(svg(GARDEN))); await p.route(/\/live\?/, x => x.fulfill(svg(GARDEN)));
     await p.route("**/weather", x => x.fulfill({ json: { weather: { now: { temperature: 14.2, humidity: 62, wind: 9, code: 2, day: true }, days: [2, 0, 61, 3, 0].map((code, n) => ({ date: day(n), code, max: 17 - n % 3, min: 8 + n % 2 })) } } }));
-    await answerKiosk(p, { token: dash.token, layout }, [{ integration, devices }], "Home");
+    await answerKiosk(p, { token: dash.token, layout }, groups, "Home");
   } };
 }
 
@@ -1644,6 +1646,22 @@ const scenes = [
       await p.getByText("The rest is as it was").waitFor();
     },
     after: () => { sql("DELETE FROM webapp_floorplans; DELETE FROM webapp_ai_talks; DELETE FROM webapp_dashboard_images WHERE dashboard_id<0"); removeAis(); } },
+  // The villa: in the evening with its lamps on (dark), and by day (light). For the README and the documentation; goes to docs/src/assets
+  { image: "floorplan-villa", path: "/api/health", admin: true,
+    async before() {
+      addAis();
+      this.plans = {};
+      for (const [mode, light] of [["dark", "evening"], ["light", "day"]]) this.plans[mode] = await draw3d(ON_VILLA.map(([id, , , x, y]) => ({ id, entity: { integrationId: 900, deviceId: id }, x, y })), { home: VILLA(light), on: ON_VILLA, name: "Villa", talk: false, lights: light === "evening" });
+      removeAis();
+    },
+    async run(p) {
+      const dark = await p.evaluate(() => matchMedia("(prefers-color-scheme: dark)").matches);
+      await p.route("**/api/management/devices**", r => r.fulfill({ json: { groups: [planGroup(ON_VILLA.map(d => dark || d[2] !== "light" ? d : [...d.slice(0, 5), false]))] } }));
+      await p.setViewportSize({ width: 1600, height: 1000 });
+      await p.goto(`${base}/floorplans/${num("floorplans", this.plans[dark ? "dark" : "light"])}`, { waitUntil: "networkidle" });
+      await p.waitForTimeout(1500);
+    },
+    after: () => sql("DELETE FROM webapp_floorplans; DELETE FROM webapp_dashboard_images WHERE dashboard_id<0") },
   // The microphone button: something done, a question answered, a door that asks first. What is said and what comes of it are given here
   { image: "voice", path: "/api/health", admin: true,
     before() {

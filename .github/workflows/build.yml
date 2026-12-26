@@ -130,3 +130,113 @@ jobs:
       - name: Publish
         id: deploy
         uses: actions/deploy-pages@v5
+
+  # Whether this push changed the iPhone app: a Mac is only used then
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      ios: ${{ steps.look.outputs.ios }}
+    steps:
+      - id: look
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RANGE: ${{ github.event.before }}...${{ github.sha }}
+        # The build job itself counts too
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then echo "ios=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          FILES=$(gh api "repos/$GITHUB_REPOSITORY/compare/$RANGE" --jq '.files[].filename')
+          echo "ios=$(grep -vE '\.md$' <<< "$FILES" | grep -qE '^(ios/|\.github/workflows/build\.yml$)' && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
+  # Tiberius for iPhone (ios/): tested on a simulator with a real Tiberius, then built unsigned
+  ios:
+    needs: changes
+    if: ${{ github.ref == 'refs/heads/main' && needs.changes.outputs.ios == 'true' }}
+    runs-on: xcode-27
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          package-manager-cache: false
+
+      - name: Make the Xcode project
+        run: |
+          sudo xcode-select -s /Applications/Xcode.app
+          xcodebuild -version
+          brew install xcodegen mariadb
+          cd ios && xcodegen
+
+      # Unsigned: installed with Sideloadly or AltStore, which sign it
+      - name: Build the app
+        run: |
+          set -o pipefail
+          cd ios
+          xcodebuild build -project Tiberius.xcodeproj -scheme Tiberius -configuration Release -sdk iphoneos \
+            -destination 'generic/platform=iOS' -derivedDataPath build CURRENT_PROJECT_VERSION=$GITHUB_RUN_NUMBER \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" | grep -E "error|warning: |BUILD" || true
+          test -d build/Build/Products/Release-iphoneos/Tiberius.app
+          mkdir Payload && cp -R build/Build/Products/Release-iphoneos/Tiberius.app Payload/
+          zip -qry Tiberius.ipa Payload
+
+      - name: Start a Tiberius to test with
+        env:
+          TIBERIUS_DB_HOST: 127.0.0.1
+          TIBERIUS_DB_NAME: tiberius
+          TIBERIUS_DB_USER: tiberius
+          TIBERIUS_DB_PASSWORD: test
+          TIBERIUS_ENCRYPTION_KEY: a-key-only-for-this-test-0123456789
+          TIBERIUS_ADMIN_USERNAME: admin
+          TIBERIUS_ADMIN_PASSWORD: pass
+          TIBERIUS_HOME_NAME: Home
+          TIBERIUS_HOME_LATITUDE: 40
+          TIBERIUS_HOME_LONGITUDE: -30
+          TIBERIUS_HOME_RADIUS: 150
+          PORT: 8028
+        run: |
+          brew services start mariadb
+          for i in $(seq 30); do mariadb-admin ping >/dev/null 2>&1 && break; sleep 1; done
+          mariadb -e "CREATE DATABASE tiberius; CREATE USER tiberius@'127.0.0.1' IDENTIFIED BY 'test'; CREATE USER tiberius@localhost IDENTIFIED BY 'test'; GRANT ALL ON tiberius.* TO tiberius@'127.0.0.1'; GRANT ALL ON tiberius.* TO tiberius@localhost"
+          npm install --no-audit --no-fund && npm run build
+          cp -R public .next/standalone/ && cp -R .next/static .next/standalone/.next/
+          nohup node .next/standalone/server.js > "$RUNNER_TEMP/tiberius.log" 2>&1 &
+          for i in $(seq 60); do curl -sf http://localhost:8028/api/health && exit 0; sleep 1; done
+          cat "$RUNNER_TEMP/tiberius.log"; exit 1
+
+      - name: Test the app
+        run: |
+          PHONE=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | test("iOS")) | .value[] | select(.name | test("^iPhone [0-9]+ Pro$"))] | last | .udid')
+          xcrun simctl boot "$PHONE" && xcrun simctl bootstatus "$PHONE" -b > /dev/null
+          xcrun simctl status_bar "$PHONE" override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4
+          cd ios
+          xcodebuild test -project Tiberius.xcodeproj -scheme Tiberius -destination "id=$PHONE" -derivedDataPath build \
+            -resultBundlePath "$RUNNER_TEMP/test.xcresult" CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual > "$RUNNER_TEMP/test.log" 2>&1 || FAILED=1
+          grep -E "error:|Test Case|\*\* TEST" "$RUNNER_TEMP/test.log" | head -60
+          test -z "$FAILED"
+          # Home when it was closed, away since: only the app can have said so
+          AWAY=$(mariadb -N -e "SELECT COUNT(*) FROM tiberius.webapp_people_zones WHERE inside = 0")
+          test "$AWAY" = 1 || { echo "::error::Tiberius wasn't told that its person left"; mariadb -e "SELECT inside, since FROM tiberius.webapp_people_zones"; exit 1; }
+
+      - name: The pictures of the test
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/pictures"
+          xcrun xcresulttool export attachments --path "$RUNNER_TEMP/test.xcresult" --output-path "$RUNNER_TEMP/out" || exit 0
+          jq -r '.[].attachments[] | [.exportedFileName, .suggestedHumanReadableName] | @tsv' "$RUNNER_TEMP/out/manifest.json" | while IFS=$'\t' read -r FILE NAME; do cp "$RUNNER_TEMP/out/$FILE" "$RUNNER_TEMP/pictures/${NAME%%_*}.${FILE##*.}"; done
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: iphone-pictures
+          path: ${{ runner.temp }}/pictures
+          retention-days: 7
+
+      - name: Publish the app
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view iphone-app > /dev/null 2>&1 || gh release create iphone-app --prerelease --target "$GITHUB_SHA" --title "Tiberius for iPhone" --notes "The unsigned app, to install with Sideloadly or AltStore. Replaced after every change."
+          gh release upload iphone-app ios/Tiberius.ipa --clobber
