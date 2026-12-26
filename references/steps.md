@@ -1450,3 +1450,8 @@ Check: `docker buildx build --platform linux/amd64,linux/arm64 .` without binfmt
 - Pictures: use an app with an empty database of its own and TZ=UTC. Two apps, each with its own database, take them twice as fast.
 - Saving stopped with "Changed in another window" when nobody else had changed anything: a save reached the server while the browser was too busy (drawing without a graphics card) to take the answer within 20 s, and newer work was then sent with the old version. `useAutosave` now sends such a save again as it was first (`lost`), then the newer work.
 - Test pitfall: Playwright scripts catch SIGTERM, close their browser and carry on with the next scene. End them with `kill -9`, or two runs write to one database and mix up the pictures.
+
+## Smaller tables (v0.1.243)
+
+- Asked for by the user, with sizes from their database. Values of graphs repeated device and name in the row and again in the index: 90,000 of them took 14.6 MiB, now 3.5 right after the upgrade and about 6.5 as they come in minute by minute. HomePods' Spotify sign-ins were gzip → base64 → hex, 2.7 times their size, now bytes. Device activity is kept 90 days instead of a year.
+- `makeLeaner()` (`src/lib/db/leaner.ts`) brings the old tables over at startup and removes the old one only afterwards. Names in `webapp_sample_series` are compared as they are written (utf8mb4_bin): the usual collation takes "Temp" and "temp" for one.

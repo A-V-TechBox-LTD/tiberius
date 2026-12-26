@@ -4,7 +4,7 @@ import { and, eq } from "drizzle-orm";
 import type { Playing, SpotifySession } from "@/lib/airplay/spotify";
 import { db } from "@/lib/db";
 import { homepod_playing, homepod_spotify, homepod_volumes } from "@/lib/db/schema";
-import { decrypt, encrypt } from "@/lib/encryption";
+import { decryptBytes, encryptBytes } from "@/lib/encryption";
 import { shared } from "@/lib/shared";
 import { saveSpotify } from "./spotify";
 import { getIntegration, listIntegrations, updateIntegration, type Integration } from "./store";
@@ -35,13 +35,13 @@ export async function soloistKey(): Promise<string | null> {
 
 export async function spotifySession(integrationId: number, deviceId: string): Promise<SpotifySession | null> {
   const [row] = await db.select().from(homepod_spotify).where(and(eq(homepod_spotify.integrationId, integrationId), eq(homepod_spotify.deviceId, deviceId))).limit(1);
-  try { return row ? JSON.parse((await promisify(gunzip)(Buffer.from(decrypt(row.data), "base64"))).toString()) : null; }
+  try { return row ? JSON.parse((await promisify(gunzip)(decryptBytes(row.data))).toString()) : null; }
   catch { return null; }                                  // unreadable (encryption key changed): chosen in Spotify again
 }
 
 export async function saveSpotifySession(integrationId: number, deviceId: string, session: SpotifySession) {
   if (!await getIntegration(integrationId)) return;
-  const data = encrypt((await promisify(gzip)(JSON.stringify(session))).toString("base64"));
+  const data = encryptBytes(await promisify(gzip)(JSON.stringify(session)));
   await db.insert(homepod_spotify).values({ integrationId, deviceId, data }).onDuplicateKeyUpdate({ set: { data } });
 }
 

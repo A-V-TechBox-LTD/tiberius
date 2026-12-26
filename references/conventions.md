@@ -511,7 +511,9 @@ All in the phone block of `globals.css` (same specificity as the design themes, 
 
 ## What is kept for how long
 
-- Audit log and device activity: 365 days (`deleteOldAudit`, `deleteOldEvents`, a daily job in `instrumentation.ts`). Runs: the last 50 of each flow.
+- Audit log: 365 days. Device activity: 90 days (the user's choice). `deleteOldAudit`, `deleteOldEvents`, a daily job in `instrumentation.ts`. Runs: the last 50 of each flow.
+- Values for graphs: 7 days (`webapp_samples`). What a value is of is written once, in `webapp_sample_series`, and removing that removes its values. A table that grows with every reading never repeats names.
+- Large encrypted content is saved as bytes (`encryptBytes`, mediumblob): `encrypt()` writes hex, twice the size, and base64 before it a third more.
 
 ## Paged Lists
 

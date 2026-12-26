@@ -140,8 +140,8 @@ export async function deviceEvents(integrationId: number, deviceId: string, page
   };
 }
 
-// Once a day: what is older than a year goes
-const KEEP_DAYS = 365;
+// Once a day: what is older than 90 days goes
+const KEEP_DAYS = 90;
 export const deleteOldEvents = () => db.delete(device_events).where(lt(device_events.createdAt, new Date(Date.now() - KEEP_DAYS * 86_400_000)));
 
 // An integration removed: its devices' history goes with it

@@ -76,8 +76,8 @@ export async function DELETE(req: NextRequest, ctx: Ctx) {
   if (!i) return NextResponse.json({ error: "Not found" }, { status: 404 });
   if (isAiIntegration(i)) await revokeAi(i);
   forget(i.id);
-  forgetSamples(i.id);
   await deleteIntegration(i.id);
+  await forgetSamples(i.id);
   renumber(await listIntegrations());
   await logAudit({ userEmail: user.email, action: "delete", resource: "integration", detail: `${i.config.provider}: ${i.name}`, ip: getClientIp(req) });
   return NextResponse.json({ ok: true });

@@ -78,6 +78,17 @@ export function decrypt(ciphertext: string): string {
   return decipher.update(Buffer.from(dataHex, "hex")) + decipher.final("utf8");
 }
 
+// Large content, as bytes: encrypt() writes text, which takes twice the room
+export function encryptBytes(plain: Buffer): Buffer {
+  const iv = crypto.randomBytes(12), cipher = crypto.createCipheriv(ALGO, KEY, iv), data = Buffer.concat([cipher.update(plain), cipher.final()]);
+  return Buffer.concat([iv, cipher.getAuthTag(), data]);
+}
+export function decryptBytes(stored: Buffer): Buffer {
+  const decipher = crypto.createDecipheriv(ALGO, KEY, stored.subarray(0, 12));
+  decipher.setAuthTag(stored.subarray(12, 28));
+  return Buffer.concat([decipher.update(stored.subarray(28)), decipher.final()]);
+}
+
 // Every stored setting (still encrypted) in one query, kept for the page being rendered (React's cache), so a page reads
 // the table once instead of once per setting. API routes have no such cache: there each call reads afresh. The table
 // holds small values only; big ones (sign-ins, talks) have tables of their own.

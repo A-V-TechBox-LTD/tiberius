@@ -1,5 +1,7 @@
-import { mysqlTable, varchar, text, mediumtext, timestamp, int, double, boolean, primaryKey, index, uniqueIndex, type AnyMySqlColumn } from "drizzle-orm/mysql-core";
+import { mysqlTable, varchar, text, mediumtext, timestamp, int, double, boolean, primaryKey, index, uniqueIndex, customType, type AnyMySqlColumn } from "drizzle-orm/mysql-core";
 import type { LocationProblem } from "@/lib/location/people-types";
+
+const mediumblob = customType<{ data: Buffer }>({ dataType: () => "mediumblob" });
 
 export const settings = mysqlTable("webapp_settings", {
   key: varchar("key", { length: 255 }).primaryKey(),
@@ -109,11 +111,11 @@ export const integration_links = mysqlTable("webapp_integration_links", {
   updatedAt: timestamp("updated_at"),
 });
 
-// Spotify on a HomePod: the sign-in of its Spotify player (Soloist's own files), encrypted.
+// Spotify on a HomePod: the sign-in of its Spotify player (Soloist's own files), compressed and encrypted, as bytes.
 export const homepod_spotify = mysqlTable("webapp_homepod_spotify", {
   integrationId: int("integration_id").notNull(),
   deviceId: varchar("device_id", { length: 100 }).notNull(),
-  data: mediumtext("data").notNull(),
+  data: mediumblob("data").notNull(),
 }, t => [primaryKey({ columns: [t.integrationId, t.deviceId] })]);
 
 // The volume each HomePod is held at: only the slider and automations raise it, never the speaker itself.
@@ -263,15 +265,19 @@ export const flow_runs = mysqlTable("webapp_flow_runs", {
 }, t => [index("webapp_flow_runs_flow").on(t.flowId, t.createdAt)]);
 
 // Dashboards' graphs: numeric values (power, number controls, readings) from the device hub, saved on the minute when
-// changed and every 15 min when steady, kept 7 days. entity: "power", "c:<control key>" or "r:<reading key>".
-export const device_samples = mysqlTable("webapp_device_samples", {
+// changed and every 15 min when steady, kept 7 days. Each value's device and name are written once, in sample_series; the
+// values only have its number, which makes them less than half the size. entity: "power", "c:<control key>" or "r:<reading key>".
+export const sample_series = mysqlTable("webapp_sample_series", {
   id: int("id").autoincrement().primaryKey(),
   integrationId: int("integration_id").notNull(),
   deviceId: varchar("device_id", { length: 100 }).notNull(),
   entity: varchar("entity", { length: 70 }).notNull(),
-  value: double("value").notNull(),
+}, t => [uniqueIndex("webapp_sample_series_entity").on(t.integrationId, t.deviceId, t.entity)]);
+export const samples = mysqlTable("webapp_samples", {
+  seriesId: int("series_id").notNull().references(() => sample_series.id, { onDelete: "cascade" }),
   at: timestamp("at").notNull(),
-}, t => [index("webapp_device_samples_entity").on(t.integrationId, t.deviceId, t.entity, t.at), index("webapp_device_samples_at").on(t.at)]);
+  value: double("value").notNull(),
+}, t => [primaryKey({ columns: [t.seriesId, t.at] })]);
 
 // Floorplans: a picture with the devices placed on it (plan JSON)
 export const floorplans = mysqlTable("webapp_floorplans", {

@@ -1,6 +1,6 @@
 import { and, asc, eq } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { ai_talks, dashboards, device_areas, device_events, device_samples, device_states, flows, integrations, scenes } from "@/lib/db/schema";
+import { ai_talks, dashboards, device_areas, device_events, device_states, flows, integrations, sample_series, scenes } from "@/lib/db/schema";
 import { decrypt, encrypt } from "@/lib/encryption";
 import { shared } from "@/lib/shared";
 import { createIntegration, getIntegration, listIntegrations, updateIntegration, type Integration, type RtspCamera } from "./store";
@@ -10,7 +10,7 @@ import { providerInfo } from "./types";
 
 const NAME = providerInfo("rtsp")!.label;
 export const MAX_CAMERAS = 100;
-const REMEMBERED = [device_states, device_events, device_areas, device_samples] as const;
+const REMEMBERED = [device_states, device_events, device_areas, sample_series] as const;
 
 // One change at a time: two saved at once would undo each other
 const turn = shared("cameras turn", () => ({ last: Promise.resolve() as Promise<unknown> }));

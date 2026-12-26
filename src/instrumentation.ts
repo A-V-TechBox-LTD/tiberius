@@ -166,7 +166,7 @@ export async function register() {
       `CREATE TABLE IF NOT EXISTS \`webapp_homepod_spotify\` (
         \`integration_id\` int NOT NULL,
         \`device_id\` varchar(100) NOT NULL,
-        \`data\` mediumtext NOT NULL,
+        \`data\` mediumblob NOT NULL,
         PRIMARY KEY (\`integration_id\`, \`device_id\`)
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
       `CREATE TABLE IF NOT EXISTS \`webapp_homepod_volumes\` (
@@ -317,16 +317,21 @@ export async function register() {
         PRIMARY KEY (\`id\`),
         KEY \`webapp_flow_runs_flow\` (\`flow_id\`, \`created_at\`)
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
-      `CREATE TABLE IF NOT EXISTS \`webapp_device_samples\` (
+      // utf8mb4_bin: "a" and "A" are two devices
+      `CREATE TABLE IF NOT EXISTS \`webapp_sample_series\` (
         \`id\` int NOT NULL AUTO_INCREMENT,
         \`integration_id\` int NOT NULL,
         \`device_id\` varchar(100) NOT NULL,
         \`entity\` varchar(70) NOT NULL,
-        \`value\` double NOT NULL,
-        \`at\` timestamp NOT NULL,
         PRIMARY KEY (\`id\`),
-        KEY \`webapp_device_samples_entity\` (\`integration_id\`, \`device_id\`, \`entity\`, \`at\`),
-        KEY \`webapp_device_samples_at\` (\`at\`)
+        UNIQUE KEY \`webapp_sample_series_entity\` (\`integration_id\`, \`device_id\`, \`entity\`)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin`,
+      `CREATE TABLE IF NOT EXISTS \`webapp_samples\` (
+        \`series_id\` int NOT NULL,
+        \`at\` timestamp NOT NULL,
+        \`value\` double NOT NULL,
+        PRIMARY KEY (\`series_id\`, \`at\`),
+        CONSTRAINT \`webapp_samples_series\` FOREIGN KEY (\`series_id\`) REFERENCES \`webapp_sample_series\` (\`id\`) ON DELETE CASCADE
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
       `CREATE TABLE IF NOT EXISTS \`webapp_floorplans\` (
         \`id\` int NOT NULL AUTO_INCREMENT,
@@ -357,6 +362,7 @@ export async function register() {
     }
 
     await (await import("./lib/floorplan/store")).moveFirstFloorplan();
+    await (await import("./lib/db/leaner")).makeLeaner();
 
     // The switches of Settings → Features (removed in v0.1.207). Microsoft sign-in switched off there stays off
     {
@@ -527,7 +533,7 @@ export async function register() {
     const cleanSessions = () => { import("./lib/auth").then(m => m.deleteEndedSessions()).catch(err => console.error("[auth] ended sessions not deleted:", err)); };
     setTimeout(cleanSessions, 60_000);
     setInterval(cleanSessions, MS_PER_DAY);
-    // The audit log and the devices' history: a year of each
+    // The audit log: a year of it. The devices' history: 90 days
     const cleanLogs = () => { Promise.all([import("./lib/audit").then(m => m.deleteOldAudit()), import("./lib/integrations/history").then(m => m.deleteOldEvents())]).catch(err => console.error("[db] old entries not deleted:", err)); };
     setTimeout(cleanLogs, 90_000);
     setInterval(cleanLogs, MS_PER_DAY);
