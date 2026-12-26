@@ -36,7 +36,7 @@ export function AreaPage({ initial, areas }: { initial: Area; areas: Area[] }) {
   const [opening, setOpening] = useState(false);
   const [removing, setRemoving] = useState(false);
   const [busy, setBusy] = useState(false);
-  const back = () => (window.history.length > 1 ? router.back() : router.push("/location/areas"));
+  const back = () => (window.history.length > 1 ? router.back() : router.push("/areas"));
 
   const { items, missing } = areaDevices(area.devices, groups ?? []);
   const count = groups ? items.length + missing.length : area.devices.length;
@@ -57,7 +57,7 @@ export function AreaPage({ initial, areas }: { initial: Area; areas: Area[] }) {
     setBusy(false);
     if (!res?.ok) { failed("Couldn't delete the area"); return; }
     toast.success(`Deleted ${area.name}`);
-    router.push("/location/areas");
+    router.push("/areas");
     router.refresh();
   }
 

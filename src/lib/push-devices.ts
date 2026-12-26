@@ -9,13 +9,15 @@ import { getRawSetting, getSetting, setRawSetting, setSetting } from "./encrypti
 // is enough for the browser to recognise "this device".
 export interface PushDevice { id: number; label: string; enabled: boolean; endpointId: string; createdAt: string | null }
 
+export const endpointIdOf = (endpoint: string | null) => crypto.createHash("sha256").update(endpoint ?? "").digest("hex");
+
 export async function listPushDevices(userId: number): Promise<PushDevice[]> {
   const rows = await db
     .select({ id: push_subscriptions.id, label: push_subscriptions.label, enabled: push_subscriptions.enabled, endpoint: push_subscriptions.endpoint, createdAt: push_subscriptions.createdAt })
     .from(push_subscriptions)
     .where(eq(push_subscriptions.userId, userId))
     .orderBy(push_subscriptions.id);
-  return rows.map(r => ({ id: r.id, label: r.label ?? "Unknown device", enabled: r.enabled, endpointId: crypto.createHash("sha256").update(r.endpoint ?? "").digest("hex"), createdAt: r.createdAt ? r.createdAt.toISOString() : null }));
+  return rows.map(r => ({ id: r.id, label: r.label ?? "Unknown device", enabled: r.enabled, endpointId: endpointIdOf(r.endpoint), createdAt: r.createdAt ? r.createdAt.toISOString() : null }));
 }
 
 // The VAPID keys push needs. The private one is kept encrypted; until v0.1.194 it was kept as it is, which is put right

@@ -179,11 +179,7 @@
 			},
 			{
 				"name": "Notifications",
-				"text": "Choose what for: flows, alarms, people, doors left open, devices offline, low batteries, device problems and integration problems."
-			},
-			{
-				"name": "Quiet hours",
-				"text": "Alarms and your flows come through; other problems wait until they end."
+				"text": "Your flows notify your phone. Tiberius also tells you when a device goes offline or an integration disconnects."
 			}
 		]
 	},

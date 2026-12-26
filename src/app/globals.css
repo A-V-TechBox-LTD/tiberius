@@ -525,7 +525,7 @@
 :root[data-design-theme="expressive"] .ui-btn-primary { border-color: transparent; box-shadow: 0 0.5rem 1.25rem -0.5rem color-mix(in oklab, var(--color-primary) 70%, transparent); }
 :root[data-design-theme="expressive"] :is(.ui-btn-outline, .ui-input) { background: var(--color-muted); border-color: transparent; box-shadow: none; }
 :root[data-design-theme="expressive"] .ui-tab { font-weight: 600; transition: border-radius 0.35s var(--g-spring); }
-:root[data-design-theme="expressive"] .ui-tab[data-state="active"] { background: var(--color-primary); color: var(--color-primary-foreground); box-shadow: none; border-radius: calc(var(--g-r) * 0.35); }
+:root[data-design-theme="expressive"] .ui-tab[data-state="active"] { background: var(--color-primary); color: var(--color-primary-foreground); box-shadow: none; }
 :root[data-design-theme="expressive"] .ui-page-title { font-weight: 800; letter-spacing: -0.035em; color: var(--color-brand); }
 
 @layer base {

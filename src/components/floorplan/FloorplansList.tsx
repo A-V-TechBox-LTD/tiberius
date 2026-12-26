@@ -24,7 +24,7 @@ export function FloorplansList({ plans }: { plans: Item[] }) {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: plans.length ? `Floorplan ${plans.length + 1}` : "Floorplan" }),
     }).catch(() => null);
     const json = await res?.json().catch(() => null) as { number?: number; error?: string } | null;
-    if (res?.ok && json?.number) { router.push(`/management/floorplans/${json.number}`); return; }
+    if (res?.ok && json?.number) { router.push(`/floorplans/${json.number}`); return; }
     toast.error(json?.error ?? "Couldn't add the floorplan");
     setAdding(false);
   }
@@ -50,7 +50,7 @@ export function FloorplansList({ plans }: { plans: Item[] }) {
               </div>
               <div className="flex items-center gap-3">
                 <span className="min-w-0 flex-1">
-                  <Link href={`/management/floorplans/${p.number}`} className="block wrap-break-word font-semibold after:absolute after:inset-0 after:rounded-xl">{p.name}</Link>
+                  <Link href={`/floorplans/${p.number}`} className="block wrap-break-word font-semibold after:absolute after:inset-0 after:rounded-xl">{p.name}</Link>
                   <span className="block wrap-break-word text-xs text-muted-foreground">{!p.imageId ? "No picture yet" : p.placed ? `${p.placed} item${p.placed === 1 ? "" : "s"}` : "Nothing on it yet"}</span>
                 </span>
                 <span className="relative z-10"><DeleteFloorplan id={p.id} name={p.name} onDeleted={() => router.refresh()} /></span>

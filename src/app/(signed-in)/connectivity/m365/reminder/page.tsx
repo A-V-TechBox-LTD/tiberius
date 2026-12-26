@@ -7,7 +7,7 @@ import { ReminderPicker } from "@/components/m365/PhoneM365";
 
 export default async function M365ReminderPage() {
   const [, settings] = await Promise.all([requireAdmin(), getM365Settings()]);
-  if (settings.env.reminderDays) redirect("/configuration/connectivity/m365");
+  if (settings.env.reminderDays) redirect("/connectivity/m365");
   return (
     <div className={pageWrapper}>
       <div className={pageInner}>

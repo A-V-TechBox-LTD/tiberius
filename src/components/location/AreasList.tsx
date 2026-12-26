@@ -50,7 +50,7 @@ export function AreasList({ areas }: { areas: Area[] }) {
             const attention = list.map(attentionText).filter(t => t !== null);
             const offline = list.filter(d => !d.online).length, missing = now?.missing.length ?? 0;
             return (
-              <Link key={a.id} href={`/location/areas/${a.number}`} className="ui-card flex min-w-0 flex-col rounded-xl border border-edge bg-card p-3 shadow-xs transition-colors hover:bg-accent/40 sm:p-4">
+              <Link key={a.id} href={`/areas/${a.number}`} className="ui-card flex min-w-0 flex-col rounded-xl border border-edge bg-card p-3 shadow-xs transition-colors hover:bg-accent/40 sm:p-4">
                 <ListTile icon={areaIcon(a.icon)} />
                 <span className="mt-2.5 wrap-break-word font-semibold">{a.name}</span>
                 <span className="wrap-break-word text-xs text-muted-foreground sm:text-sm">{count} device{count === 1 ? "" : "s"}</span>
@@ -72,7 +72,7 @@ export function AreasList({ areas }: { areas: Area[] }) {
       ) : (
         <EmptyState icon={House} title="No areas yet" description="Add the rooms of the home, then put each device in its room." action={<Button onClick={() => setAdding(true)}><Plus className="h-4 w-4 mr-1.5" />Add Area</Button>} />
       )}
-      <AreaForm open={adding} onOpenChange={setAdding} onSaved={({ number }) => router.push(`/location/areas/${number}`)} />
+      <AreaForm open={adding} onOpenChange={setAdding} onSaved={({ number }) => router.push(`/areas/${number}`)} />
     </>
   );
 }

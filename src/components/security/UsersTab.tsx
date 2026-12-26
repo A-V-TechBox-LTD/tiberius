@@ -47,7 +47,7 @@ export function UsersTab({ users: list, groups, selfId, add, onChanged }: { user
           {list.users.map(u => {
             const names = groupsOf(u, groups).map(g => g.name);
             return (
-              <SecurityRow key={u.id} noun="user" name={nameOf(u)} line={u.source === "azure" ? u.email : u.username ?? u.email} page={`/configuration/security/users/${u.number}`} faded={u.disabled}
+              <SecurityRow key={u.id} noun="user" name={nameOf(u)} line={u.source === "azure" ? u.email : u.username ?? u.email} page={`/security/users/${u.number}`} faded={u.disabled}
                 // The first two groups, then how many more, so a row stays short with any number
                 chips={<><SourceChip entra={u.source === "azure"} />{names.slice(0, 2).map(n => <Chip key={n}>{n}</Chip>)}{names.length > 2 && <Chip title={names.slice(2).join(", ")}>+{names.length - 2}</Chip>}</>}
                 control={<Switch checked={!u.disabled} onCheckedChange={on => allow(u, on)} disabled={u.id === selfId} aria-label={`${nameOf(u)} can sign in`} title={u.disabled ? "Can't sign in" : "Can sign in"} />}

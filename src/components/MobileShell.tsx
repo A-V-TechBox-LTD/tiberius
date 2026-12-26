@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 import { BrandMark } from "@/components/BrandMark";
 import { WebappBrandText } from "@/components/WebappBrandText";
 import { Spinner } from "@/components/ui/spinner";
-import { HOME, PAGE_PARENTS, PAGE_TITLES, HOME_PREFIXES } from "@/lib/nav";
+import { HOME, PAGE_PARENTS, PAGE_TITLES } from "@/lib/nav";
 import { useNavPath } from "@/lib/use-nav-path";
 import { standalone } from "@/lib/standalone";
 
@@ -28,7 +28,7 @@ function syncThemeColor() {
 // Pulled down to refresh: for a page that reads its own list (the Audit Log)
 export const PULL_REFRESH = "webapp-pull-refresh";
 
-const INTEGRATIONS = "/management/integrations";
+const INTEGRATIONS = "/integrations";
 
 // Phone shell after iOS 26: a title bar that turns to glass once content scrolls under it and shows the page title when
 // the large title has scrolled away (with a back button on pages below a tab or a page), and a floating glass tab bar that shrinks
@@ -43,19 +43,16 @@ export function MobileShell() {
     { href: "/management", label: "Management", icon: Briefcase },
     { href: "/account", label: "Account", icon: CircleUserRound },
   ];
-  // Pages below a tab: Management, Automations, Location and Configuration pages under Management, What's New under Account;
-  // anything else under the first one
+  // What's New is below Account, every other page below Management
   const isTab = tabs.some(t => t.href === path);
   const tab = isTab ? tabs.find(t => t.href === path)!
-    : HOME_PREFIXES.some(p => path.startsWith(p)) ? tabs[1]
-    : path === "/whats-new" ? tabs[tabs.length - 1]
-    : tabs[0];
+    : path === "/whats-new" ? tabs[2] : tabs[1];
   // The back button goes one level up: to the page above when it has a title (Security → a person), else to the tab. A device
   // opened from the Integrations page or from an integration goes back there
   const [trail, setTrail] = useState({ path, from: "" });
   if (trail.path !== path) setTrail({ path, from: trail.path });
   const up = path.slice(0, path.lastIndexOf("/"));
-  const opener = up === "/management/devices" && trail.from.startsWith(INTEGRATIONS) ? { href: trail.from, label: trail.from === INTEGRATIONS ? PAGE_TITLES[INTEGRATIONS] : "Integration" } : null;
+  const opener = up === "/devices" && trail.from.startsWith(INTEGRATIONS) ? { href: trail.from, label: trail.from === INTEGRATIONS ? PAGE_TITLES[INTEGRATIONS] : "Integration" } : null;
   const parent = isTab ? null : opener ?? PAGE_PARENTS[up] ?? (PAGE_TITLES[up] ? { href: up, label: PAGE_TITLES[up] } : tab);
 
   const [scrolled, setScrolled] = useState(false);

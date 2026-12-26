@@ -9,7 +9,7 @@ import { TimeZonePicker } from "@/components/configuration/PhoneSettings";
 export default async function TimeZonePage() {
   const [, prefs] = await Promise.all([requireAdmin(), getDateTimePrefs()]);
   // Set by the TZ environment variable: nothing to pick
-  if (getEnvOverride("webapp_timezone")) redirect("/configuration/settings/timezone");
+  if (getEnvOverride("webapp_timezone")) redirect("/settings/timezone");
   const zones = Intl.supportedValuesOf("timeZone");
   return (
     <div className={pageWrapper}>

@@ -88,7 +88,7 @@ export function DevicePage({ integration, deviceId }: { integration: Integration
   const { formatRecent } = useDateTime();
   const router = useRouter();
   // Back to the page the device was opened from (the list, an integration); straight from a link: to Devices
-  const back = () => (window.history.length > 1 ? router.back() : router.push("/management/devices"));
+  const back = () => (window.history.length > 1 ? router.back() : router.push("/devices"));
   const [data, setData] = useState<Loaded | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -135,7 +135,7 @@ export function DevicePage({ integration, deviceId }: { integration: Integration
   const summary = data?.integration ?? integration;
   function saved(g: IntegrationDevices) {
     if (g.devices.some(d => d.id === deviceId)) reload();
-    else router.replace(`/management/integrations/${integration.number}`);   // it reaches another device now, or none
+    else router.replace(`/integrations/${integration.number}`);   // it reaches another device now, or none
     router.refresh();
   }
 
@@ -247,7 +247,7 @@ export function DevicePage({ integration, deviceId }: { integration: Integration
         icon={SearchX}
         title={data.error ? "Couldn't read the device" : "Device not found"}
         description={data.error ?? `${integration.name} has no device with this id now.`}
-        action={<Link href="/management/devices" className="text-sm text-brand hover:underline">Back to Devices</Link>}
+        action={<Link href="/devices" className="text-sm text-brand hover:underline">Back to Devices</Link>}
       />
     );
   }
@@ -447,7 +447,7 @@ export function DevicePage({ integration, deviceId }: { integration: Integration
             {device.online ? "Online" : "Offline"}
           </span>
           <span className="text-sm text-muted-foreground">
-            {[device.model, DEVICE_KINDS[device.kind]].filter(Boolean).join(" · ")} · <Link href={`/management/integrations/${integration.number}`} className="hover:text-foreground hover:underline">{summary.name}</Link> · read {formatRecent(data!.readAt)}{device.via || device.radio ? <> <ViaChip device={device} /></> : null}
+            {[device.model, DEVICE_KINDS[device.kind]].filter(Boolean).join(" · ")} · <Link href={`/integrations/${integration.number}`} className="hover:text-foreground hover:underline">{summary.name}</Link> · read {formatRecent(data!.readAt)}{device.via || device.radio ? <> <ViaChip device={device} /></> : null}
           </span>
         </span>
         <div className="ml-auto flex shrink-0 items-center gap-2">

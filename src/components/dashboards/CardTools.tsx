@@ -405,7 +405,7 @@ function OptionsPanel({ card, areas, set, uploadImage }: { card: Card; areas: Ar
     return (
       <div className="flex flex-col gap-3">
         {!!plans?.length && <div className="flex flex-col">{plans.map(p => <Choice key={p.id} on={p === shown} onClick={() => set({ planId: p.id })}>{p.name}</Choice>)}</div>}
-        <Button asChild variant="outline" className="self-start"><Link href={`/management/floorplans${shown ? `/${shown.number}` : ""}`}><Pencil className="mr-1.5 h-4 w-4" />{shown ? `Edit ${shown.name}` : "Open Floorplans"}</Link></Button>
+        <Button asChild variant="outline" className="self-start"><Link href={`/floorplans${shown ? `/${shown.number}` : ""}`}><Pencil className="mr-1.5 h-4 w-4" />{shown ? `Edit ${shown.name}` : "Open Floorplans"}</Link></Button>
       </div>
     );
   }

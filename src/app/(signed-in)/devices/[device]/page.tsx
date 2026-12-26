@@ -8,7 +8,7 @@ import { DevicePage } from "@/components/integrations/DevicePage";
 
 export const dynamic = "force-dynamic";
 
-// /management/devices/{integration's number}-{device id}: one device, read live
+// /devices/{integration's number}-{device id}: one device, read live
 export default async function Page({ params }: { params: Promise<{ device: string }> }) {
   await requireUser();
   const raw = (await params).device;

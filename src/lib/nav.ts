@@ -12,31 +12,31 @@ export const sectionsFor = (admin: boolean) => SECTIONS.map(s => ({ ...s, items:
 const SECTIONS: { title: string; items: NavItem[] }[] = [
   {
     title: "Management", items: [
-      { href: "/management/devices", label: "Devices", icon: Cpu },
-      { href: "/management/integrations", label: "Integrations", icon: PlugZap },
-      { href: "/management/dashboards", label: "Dashboards", icon: MonitorSmartphone },
-      { href: "/management/floorplans", label: "Floorplans", icon: Map },
+      { href: "/devices", label: "Devices", icon: Cpu },
+      { href: "/integrations", label: "Integrations", icon: PlugZap },
+      { href: "/dashboards", label: "Dashboards", icon: MonitorSmartphone },
+      { href: "/floorplans", label: "Floorplans", icon: Map },
     ],
   },
   {
     title: "Automations", items: [
-      { href: "/automations/flows", label: "Flows", icon: Workflow },
-      { href: "/automations/scenes", label: "Scenes", icon: Palette },
+      { href: "/flows", label: "Flows", icon: Workflow },
+      { href: "/scenes", label: "Scenes", icon: Palette },
     ],
   },
   {
     title: "Location", items: [
-      { href: "/location/areas", label: "Areas", icon: House },
-      { href: "/location/zones", label: "Zones", icon: MapPin },
-      { href: "/location/people", label: "People", icon: UsersRound },
+      { href: "/areas", label: "Areas", icon: House },
+      { href: "/zones", label: "Zones", icon: MapPin },
+      { href: "/people", label: "People", icon: UsersRound },
     ],
   },
   {
     title: "Configuration", items: [
-      { href: "/configuration/audit", label: "Audit", icon: ClipboardList, admin: true },
-      { href: "/configuration/connectivity", label: "Connectivity", icon: Cable, admin: true },
-      { href: "/configuration/security", label: "Security", icon: ShieldCheck, admin: true },
-      { href: "/configuration/settings", label: "Settings", icon: Settings },
+      { href: "/audit", label: "Audit", icon: ClipboardList, admin: true },
+      { href: "/connectivity", label: "Connectivity", icon: Cable, admin: true },
+      { href: "/security", label: "Security", icon: ShieldCheck, admin: true },
+      { href: "/settings", label: "Settings", icon: Settings },
     ],
   },
 ];
@@ -44,35 +44,32 @@ const SECTIONS: { title: string; items: NavItem[] }[] = [
 // Configuration → Settings: a tab each, a page each on a phone. First one's own, then what is the same for everyone
 export const settingsFor = (admin: boolean) => SETTINGS.filter(shownTo(admin));
 const SETTINGS: NavItem[] = [
-  { href: "/configuration/settings/visual", label: "Visual", icon: SunMoon },
-  { href: "/configuration/settings/notifications", label: "Notifications", icon: Bell },
-  { href: "/configuration/settings/backup", label: "Backup", icon: DatabaseBackup },
-  { href: "/configuration/settings/branding", label: "Branding", icon: Stamp, admin: true },
-  { href: "/configuration/settings/timezone", label: "Timezone", icon: Clock, admin: true },
+  { href: "/settings/visual", label: "Visual", icon: SunMoon },
+  { href: "/settings/notifications", label: "Notifications", icon: Bell },
+  { href: "/settings/backup", label: "Backup", icon: DatabaseBackup },
+  { href: "/settings/branding", label: "Branding", icon: Stamp, admin: true },
+  { href: "/settings/timezone", label: "Timezone", icon: Clock, admin: true },
 ];
-
-// The paths of the pages under the phone's Management tab
-export const HOME_PREFIXES = ["/management/", "/automations/", "/location/", "/configuration/"];
 
 // Pages below a page (not a tab) on a phone: their back button goes one level up and shows that page's title
 export const PAGE_TITLES: Record<string, string> = {
-  "/management/devices": "Devices",
-  "/management/integrations": "Integrations",
-  "/management/dashboards": "Dashboards",
-  "/management/floorplans": "Floorplans",
-  "/automations/flows": "Flows",
-  "/automations/scenes": "Scenes",
-  "/location/areas": "Areas",
-  "/location/zones": "Zones",
-  "/location/people": "People",
-  "/configuration/settings": "Settings",
-  "/configuration/settings/timezone": "Timezone",
-  "/configuration/connectivity": "Connectivity",
-  "/configuration/connectivity/m365": "Microsoft 365",
+  "/devices": "Devices",
+  "/integrations": "Integrations",
+  "/dashboards": "Dashboards",
+  "/floorplans": "Floorplans",
+  "/flows": "Flows",
+  "/scenes": "Scenes",
+  "/areas": "Areas",
+  "/zones": "Zones",
+  "/people": "People",
+  "/settings": "Settings",
+  "/settings/timezone": "Timezone",
+  "/connectivity": "Connectivity",
+  "/connectivity/m365": "Microsoft 365",
 };
 
 // A person's and a group's page go back to the tab of Security they are listed in
 export const PAGE_PARENTS: Record<string, { href: string; label: string }> = {
-  "/configuration/security/users": { href: "/configuration/security", label: "Security" },
-  "/configuration/security/groups": { href: "/configuration/security?tab=groups", label: "Security" },
+  "/security/users": { href: "/security", label: "Security" },
+  "/security/groups": { href: "/security?tab=groups", label: "Security" },
 };

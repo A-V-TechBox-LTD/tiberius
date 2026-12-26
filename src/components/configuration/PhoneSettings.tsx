@@ -50,7 +50,7 @@ export function TimezoneSettings({ initial, timezoneFromEnv, now }: { initial: D
   return (
     <>
       <ListSection footer={timezoneFromEnv ? "The time zone is set by the TZ environment variable. Used everywhere: pages, emails, notifications and the audit log." : "Used everywhere: pages, emails, notifications and the audit log."}>
-        <ListRow label="Time Zone" value={prefs.timezone.replace(/_/g, " ")} href={timezoneFromEnv ? undefined : "/configuration/settings/timezone/time-zone"} />
+        <ListRow label="Time Zone" value={prefs.timezone.replace(/_/g, " ")} href={timezoneFromEnv ? undefined : "/settings/timezone/time-zone"} />
         {/* The iOS menu of formats, each shown as today's date */}
         <ListMenu
           label="Date Format"
@@ -79,7 +79,7 @@ export function TimeZonePicker({ current, zones }: { current: string; zones: str
 
   async function pick(timezone: string) {
     setPicked(timezone);
-    if (timezone === current || await save("/api/configuration/timezone", { timezone })) goUp(router, "/configuration/settings/timezone");
+    if (timezone === current || await save("/api/configuration/timezone", { timezone })) goUp(router, "/settings/timezone");
     else setPicked(current);
   }
 

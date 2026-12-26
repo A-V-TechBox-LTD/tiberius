@@ -28,7 +28,7 @@ export function ScenesList({ scenes }: { scenes: Scene[] }) {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: `Scene ${scenes.length + 1}`, icon: "sparkles", actions: [] }),
     }).catch(() => null);
     const json = await res?.json().catch(() => null) as { number?: number; error?: string } | null;
-    if (res?.ok && json?.number) { router.push(`/automations/scenes/${json.number}`); return; }
+    if (res?.ok && json?.number) { router.push(`/scenes/${json.number}`); return; }
     toast.error(json?.error ?? "Couldn't add the scene", { duration: 15000, closeButton: true });
     setAdding(false);
   }
@@ -58,7 +58,7 @@ export function ScenesList({ scenes }: { scenes: Scene[] }) {
                 <div className="flex flex-1 gap-3 max-sm:flex-col sm:items-center">
                   <ListTile icon={sceneIcon(s.icon)} />
                   <span className="min-w-0 flex-1">
-                    <Link href={`/automations/scenes/${s.number}`} className="block wrap-break-word font-semibold after:absolute after:inset-0 after:rounded-xl">{s.name}</Link>
+                    <Link href={`/scenes/${s.number}`} className="block wrap-break-word font-semibold after:absolute after:inset-0 after:rounded-xl">{s.name}</Link>
                     <span className="block wrap-break-word text-xs text-muted-foreground sm:text-sm">{n} device{n === 1 ? "" : "s"}</span>
                   </span>
                 </div>

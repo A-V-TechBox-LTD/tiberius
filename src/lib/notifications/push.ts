@@ -8,7 +8,7 @@ import { vapidKeys } from "@/lib/push-devices";
 import { APP_NAME } from "@/lib/webapp-shared";
 import { readPrefs, type NotifyPrefs } from "./kinds";
 
-// Push needs the site's own https address (Apple refuses other subjects); a flow or an alarm comes without a request, so
+// Push needs the site's own https address (Apple refuses other subjects); a flow or an alert comes without a request, so
 // the address where notifications were last turned on, or a flow saved, is kept
 const ORIGIN = "automation_origin";
 export async function rememberOrigin(origin: string) {
@@ -50,10 +50,10 @@ export async function deliver(devices: Subscription[], message: Message, urgent 
   return { sent, unreachable: !sent && codes.includes(0) };
 }
 
-// A flow's notification to everyone who wants those; answers how many devices got it
+// A flow's notification to every device that is on; answers how many devices got it
 export async function notifyFlow(title: string, message: string): Promise<number> {
-  const devices = (await listeners()).filter(l => l.prefs.on.flows).flatMap(l => l.devices);
-  if (!devices.length) throw new Error("No device gets notifications of flows (Configuration → Settings → Notifications)");
+  const devices = (await listeners()).flatMap(l => l.devices);
+  if (!devices.length) throw new Error("No device has notifications on (Configuration → Settings → Notifications)");
   const { sent } = await deliver(devices, { title, body: message });
   if (!sent) throw new Error("The notification wasn't delivered to any device");
   return sent;

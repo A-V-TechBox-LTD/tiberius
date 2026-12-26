@@ -150,7 +150,7 @@ export function FloorplanPage({ initial }: { initial: { plan: SavedPlan; version
     onDragLeave: (e: React.DragEvent) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(false); },
     onDrop: (e: React.DragEvent) => { if (!over) return; e.preventDefault(); setOver(false); void newPicture(e.dataTransfer.files[0]); },
   };
-  const bin = <DeleteFloorplan className="max-md:h-9 max-md:w-9" id={planId} name={name.trim() || initial.plan.name} onDeleted={() => router.push("/management/floorplans")} />;
+  const bin = <DeleteFloorplan className="max-md:h-9 max-md:w-9" id={planId} name={name.trim() || initial.plan.name} onDeleted={() => router.push("/floorplans")} />;
   const short = "max-sm:h-9 max-sm:w-9 max-sm:px-0", icon = "h-4 w-4 sm:mr-1.5";
 
   return (
@@ -159,7 +159,7 @@ export function FloorplanPage({ initial }: { initial: { plan: SavedPlan; version
         <input ref={picker} type="file" accept={PICTURES} hidden aria-label="Your floorplan" onChange={e => { void newPicture(e.target.files?.[0]); e.target.value = ""; }} />
         {/* One line: back, the name (edited in place), what is on or saved, what to show, Edit; while editing Undo, Picture, Delete and Done */}
         <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2">
-          <Button asChild variant="outline" size="icon" className="h-9 w-9 shrink-0 max-md:hidden"><Link href="/management/floorplans" aria-label="Back to Floorplans"><ChevronLeft className="h-4 w-4" /></Link></Button>
+          <Button asChild variant="outline" size="icon" className="h-9 w-9 shrink-0 max-md:hidden"><Link href="/floorplans" aria-label="Back to Floorplans"><ChevronLeft className="h-4 w-4" /></Link></Button>
           {editing || !plan.imageId ? (
             <input value={name} maxLength={100} onChange={e => setName(e.target.value)} aria-label="Floorplan name"
               className="ui-page-title min-w-0 max-w-full flex-1 basis-40 rounded-md bg-transparent text-xl font-semibold tracking-tight outline-none hover:bg-accent/50 focus:bg-accent/50 md:flex-none md:text-2xl [field-sizing:content]" />

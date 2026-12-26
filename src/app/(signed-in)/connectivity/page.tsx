@@ -14,8 +14,8 @@ export default async function ConnectivityPage({ searchParams }: { searchParams:
         <PageHeader title="Connectivity" />
         <div className="md:hidden">
           <ListSection>
-            <ListRow href="/configuration/connectivity/m365" label="Microsoft 365" media={<ListTile icon={Settings} />} />
-            <ListRow href="/configuration/connectivity/email" label="Email Settings" media={<ListTile icon={Mail} />} />
+            <ListRow href="/connectivity/m365" label="Microsoft 365" media={<ListTile icon={Settings} />} />
+            <ListRow href="/connectivity/email" label="Email Settings" media={<ListTile icon={Mail} />} />
           </ListSection>
         </div>
         <div className="max-md:hidden">

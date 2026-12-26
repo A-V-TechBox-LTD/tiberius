@@ -6,7 +6,6 @@ export default function manifest(): MetadataRoute.Manifest {
     name: APP_NAME,
     short_name: APP_NAME,
     description: `${APP_NAME} application`,
-    id: "/user",   // what an installed app is known by: another one would make it a second app
     start_url: "/",
     display: "standalone",
     background_color: "#09090b",

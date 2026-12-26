@@ -1,7 +1,7 @@
 "use client";
 
-// Microsoft 365 on a phone (/configuration/connectivity/m365), as in iOS Settings: grouped rows, each change saved as you leave the field, no
-// Save button. Remind Me (/configuration/connectivity/m365/reminder) and the Setup Guide (/configuration/connectivity/m365/setup-guide) open their own pages. A
+// Microsoft 365 on a phone (/connectivity/m365), as in iOS Settings: grouped rows, each change saved as you leave the field, no
+// Save button. Remind Me (/connectivity/m365/reminder) and the Setup Guide (/connectivity/m365/setup-guide) open their own pages. A
 // field set by an environment variable shows the variable instead of a control.
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -77,12 +77,12 @@ export function PhoneM365({ initial }: { initial: M365Settings }) {
           : <ListField label="Expires" value={expiry} onChange={setExpiry} onCommit={commitExpiry} placeholder={prefs.dateFormat} inputMode={prefs.dateFormat.includes("MMM") ? "text" : "numeric"} maxLength={12} />}
         {env.reminderDays
           ? <ListRow label="Remind Me" value={<LockedValue name={env.reminderDays} />} />
-          : <ListRow label="Remind Me" value={reminderLabel(saved.reminderDays)} href="/configuration/connectivity/m365/reminder" />}
+          : <ListRow label="Remind Me" value={reminderLabel(saved.reminderDays)} href="/connectivity/m365/reminder" />}
         {field("reminderEmail", "Reminder Email", "Optional", "email")}
       </ListSection>
 
       <TestConnectionRow url="/api/configuration/m365/test" success="Microsoft 365 connection OK">
-        <ListRow label="Setup Guide" tone="action" href="/configuration/connectivity/m365/setup-guide" />
+        <ListRow label="Setup Guide" tone="action" href="/connectivity/m365/setup-guide" />
       </TestConnectionRow>
     </>
   );
@@ -95,10 +95,10 @@ export function ReminderPicker({ initial }: { initial: M365Settings }) {
   const options = [...new Set([...REMINDER_DAYS, Number(initial.reminderDays)])].sort((a, b) => a - b).map(String);
 
   async function pick(value: string) {
-    if (value === days) return goUp(router, "/configuration/connectivity/m365");
+    if (value === days) return goUp(router, "/connectivity/m365");
     const before = days;
     setDays(value);
-    if (await send({ ...valuesOf(initial), reminderDays: value })) goUp(router, "/configuration/connectivity/m365");
+    if (await send({ ...valuesOf(initial), reminderDays: value })) goUp(router, "/connectivity/m365");
     else setDays(before);
   }
 

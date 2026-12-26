@@ -1,6 +1,6 @@
 ---
 title: Notifications
-description: Choose what Tiberius tells you, and where.
+description: Get notifications on your phone, and test them.
 tableOfContents: false
 ---
 import { Steps } from '@astrojs/starlight/components';
@@ -11,10 +11,13 @@ import Shot from '../../../components/Shot.astro';
 1. On an iPhone, [add Tiberius to the Home Screen](../iphone/) first and open it from there. Other devices only need the [HTTPS address](../https/).
 2. Open **Configuration → Settings → Notifications**.
 3. Turn on **This device** and allow it when asked.
-4. Choose what you want to hear about, and your quiet hours.
+4. Press **Send Test**. The notification should arrive on this device.
 
 </Steps>
 
 <Shot name="configuration-settings" alt="The Notifications settings" />
 
-In quiet hours alarms (smoke, gas, water leaks and overheating) and the notifications of your flows still come through. People arriving and leaving are skipped. Other problems are told afterwards, if they are still there.
+## What you are told
+
+- **From your flows:** add **Send a notification** to a flow under **Automations → Flows**. For a door left open: when the door becomes open, wait 10 minutes, and if it is still open, send a notification. For quiet hours, add **The time is between**.
+- **Without a flow:** turn on **A device goes offline** or **An integration disconnects** on the same page.

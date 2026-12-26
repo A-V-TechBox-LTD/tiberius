@@ -1,7 +1,7 @@
 import { pageTitle } from "@/lib/ui-conventions";
 import { cn } from "@/lib/utils";
 
-// Every page starts with the same header: title, one-line description, actions on the right. Audit, Connectivity and Security keep the
+// Every page starts with the same header: title, one-line description (or none), actions on the right. Connectivity and Security keep the
 // description under the title; a full-width page (oneLine) has it beside the title, except on a phone.
 export function PageHeader({ title, description, actions, oneLine }: {
   title: React.ReactNode;

@@ -28,6 +28,9 @@ export interface KioskState { version: string; name: string; layout: Layout; pla
 const SETTLE_MS = 11_000;        // a cloud device has told its new state by then
 const STATE_MS = 60_000;         // what no event tells (the scenes' names, the zones, removed devices), and all of it when the stream doesn't get through
 const GRAPHS_MS = 3600_000;      // a graph's points thinned again
+// Where the cards are reaches to the screen's edges and the page buttons (as much as the screen's own padding and gap below), so
+// that scrolling doesn't cut the cards' shadows along their sides
+const AREA = "min-h-0 flex-1 -mx-[clamp(0.5rem,1.5vw,1.25rem)] -mt-[clamp(0.5rem,1.5vw,1.25rem)] -mb-[clamp(0.5rem,1.5vh,1rem)] px-[clamp(0.5rem,1.5vw,1.25rem)] pt-[clamp(0.5rem,1.5vw,1.25rem)] pb-[clamp(0.5rem,1.5vh,1rem)]";
 const SILENT_MS = 45_000;        // the stream pings every 15 s
 
 // Sent to Tiberius; why it wasn't done, in words
@@ -251,7 +254,10 @@ export function Kiosk({ token, initial, embedded }: { token: string; initial: Ki
   useEffect(() => {
     const el = area.current;
     if (!el) return;
-    const r = new ResizeObserver(() => setBox({ w: el.offsetWidth, h: el.offsetHeight }));
+    const r = new ResizeObserver(() => {
+      const s = getComputedStyle(el), room = (...sides: string[]) => sides.reduce((sum, v) => sum + parseFloat(v), 0);
+      setBox({ w: el.offsetWidth - room(s.paddingLeft, s.paddingRight), h: el.offsetHeight - room(s.paddingTop, s.paddingBottom) });
+    });
     r.observe(el);
     return () => r.disconnect();
   }, []);
@@ -266,7 +272,7 @@ export function Kiosk({ token, initial, embedded }: { token: string; initial: Ki
     <DateTimeProvider prefs={state.prefs}>
     <DashContext.Provider value={dash}>
       <div className={embedded ? "flex flex-col" : "ui-kiosk fixed inset-0 flex flex-col gap-[clamp(0.5rem,1.5vh,1rem)] bg-background p-[clamp(0.5rem,1.5vw,1.25rem)] pb-[max(env(safe-area-inset-bottom),clamp(0.5rem,1.5vh,1rem))]"}>
-        <div ref={area} {...swipe} className={embedded ? undefined : phone || scrolls ? "min-h-0 flex-1 overflow-y-auto" : "min-h-0 flex-1"}>
+        <div ref={area} {...swipe} className={embedded ? undefined : cn(AREA, (phone || scrolls) && "overflow-y-auto")}>
           {box && (phone ? (
             <div className="grid grid-flow-dense grid-cols-4 items-start" style={{ gap }}>
               {readingOrder(page.cards).map(c => <div key={c.id} style={{ gridColumn: `span ${phoneSpan(c)}`, height: phoneHeight(c) && `${phoneHeight(c)}rem` }}><DashCard card={c} natural /></div>)}

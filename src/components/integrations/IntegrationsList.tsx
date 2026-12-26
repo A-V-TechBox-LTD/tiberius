@@ -99,7 +99,7 @@ export function IntegrationsList({ integrations: initial }: { integrations: Inte
                 </div>
                 {/* The whole card opens the integration, or its device when it has just one (that page links back to the
                     integration); the Check button sits above that link */}
-                <Link href={i.status === "connected" && i.onlyDevice ? deviceHref(i.number, i.onlyDevice) : `/management/integrations/${i.number}`} className="mt-2.5 min-w-0 font-semibold after:absolute after:inset-0 after:rounded-xl">
+                <Link href={i.status === "connected" && i.onlyDevice ? deviceHref(i.number, i.onlyDevice) : `/integrations/${i.number}`} className="mt-2.5 min-w-0 font-semibold after:absolute after:inset-0 after:rounded-xl">
                   <span className="block wrap-break-word">{i.name}</span>
                 </Link>
                 <p className="wrap-break-word text-xs text-muted-foreground sm:text-sm">

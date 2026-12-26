@@ -39,7 +39,7 @@ export function FlowsList({ flows: initial }: { flows: FlowSummary[] }) {
   async function add() {
     setAdding(true);
     const number = await create(`Flow ${flows.length + 1}`);
-    if (number) router.push(`/automations/flows/${number}`); else setAdding(false);
+    if (number) router.push(`/flows/${number}`); else setAdding(false);
   }
 
   async function toggle(f: FlowSummary, enabled: boolean) {
@@ -68,7 +68,7 @@ export function FlowsList({ flows: initial }: { flows: FlowSummary[] }) {
                 <div className="flex items-center gap-2.5">
                   <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-primary/10 text-brand"><Workflow className="h-4 w-4" /></span>
                   <span className="min-w-0 flex-1">
-                    <Link href={`/automations/flows/${f.number}`} className="block wrap-break-word font-medium after:absolute after:inset-0 after:rounded-xl">{f.name}</Link>
+                    <Link href={`/flows/${f.number}`} className="block wrap-break-word font-medium after:absolute after:inset-0 after:rounded-xl">{f.name}</Link>
                     <span className="block wrap-break-word text-xs text-muted-foreground">
                       {f.lastRunAt ? <>Ran {formatRecent(f.lastRunAt)}{f.lastResult === "failed" ? <span className="text-destructive"> · failed</span> : f.lastResult === "stopped" ? " · stopped" : ""}</> : "Never ran"}
                       {` · ${thens} action${thens === 1 ? "" : "s"}`}

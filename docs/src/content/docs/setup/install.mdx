@@ -2,8 +2,7 @@
 title: Install
 description: Install Tiberius with Docker.
 ---
-import { Steps, Aside } from '@astrojs/starlight/components';
-import Variables from '../../../components/Variables.astro';
+import { Steps } from '@astrojs/starlight/components';
 
 You need:
 
@@ -70,18 +69,4 @@ GRANT ALL PRIVILEGES ON tiberius.* TO 'tiberius'@'%';
 
 </Steps>
 
-Next: [add your devices](../../integrations/), or [open Tiberius from anywhere](../../guides/https/).
-
-## Variables
-
-All of these are optional. Add the ones you want to `.env`, then run `docker compose up -d`. Integrations can also be added in Tiberius, without variables.
-
-<Variables />
-
-### Good to know
-
-- Put a password with `$`, `#` or spaces in single quotes.
-- `ENABLED=true` adds an integration. To remove it, remove it in Tiberius.
-- For a second one, add a number: `TIBERIUS_REOLINK_2_ENABLED`, `TIBERIUS_REOLINK_2_HOST` and so on. This works for Shelly, Tuya, Reolink, Frigate, UniFi, MQTT and Spotify.
-- The accounts are created once. Change their passwords later in **Configuration → Security**.
-- If your `docker-compose.yml` has a list under `environment:` instead of `env_file`, add the variable there too. Full examples: [docker-compose.yml](https://github.com/claudeailab/Tiberius/blob/main/docker-compose.yml) and [.env](https://github.com/claudeailab/Tiberius/blob/main/.env.example).
+Next: [add your devices](../../integrations/), or [open Tiberius from anywhere](../../guides/https/). Everything else you can set in `.env` is under [Variables](../../variables/).

@@ -21,7 +21,6 @@
 .settings code { font-family: var(--__sl-font-mono); font-size: 0.8125rem; }
 .settings .row > code { color: var(--sl-color-white); font-weight: 600; }
 .settings .enter code { padding: 0.1rem 0.35rem; border-radius: 0.25rem; background: var(--sl-color-gray-6); overflow-wrap: anywhere; }
-.settings-title { margin: 1.5rem 0 0; font-weight: 600; }
 @media (max-width: 40rem) {
 	.settings .head { display: none; }
 	.settings .row { grid-template-columns: minmax(0, 1fr); }

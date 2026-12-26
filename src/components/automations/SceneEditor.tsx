@@ -151,13 +151,13 @@ function Editor({ scene, said, ais, dirty, setDirty }: ScenePageProps & { dirty:
     setBusy(null);
     if (!res?.ok) { failed("Couldn't delete the scene"); return; }
     toast.success(`Deleted ${title}`);
-    router.push("/automations/scenes");
+    router.push("/scenes");
     router.refresh();
   }
 
   const back = () => {
     if (dirty && !leaveAnyway()) return;
-    if (window.history.length > 1) router.back(); else router.push("/automations/scenes");
+    if (window.history.length > 1) router.back(); else router.push("/scenes");
   };
   const iconBtn = "@max-5xl:h-9 @max-5xl:w-9 @max-5xl:px-0", words = "@max-5xl:hidden", lead = "h-4 w-4 @5xl:mr-1.5";   // by the header's own width: the chat takes some
   const count = devices.length;

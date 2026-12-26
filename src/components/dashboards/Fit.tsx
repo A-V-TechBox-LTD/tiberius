@@ -108,7 +108,8 @@ export function FitRow({ children, className }: { children: React.ReactNode; cla
 const NATURAL = 19.5, LARGEST = 1.5, HALF = 1.25;   // rem: the width a device card is made for, and how much a big card enlarges it
 
 // A device card (made for a page, in fixed sizes) on a dashboard card of any size: enlarged or reduced as a whole until
-// everything on it fits the width and the height. half: a card with one button, which in half the width is as large as one
+// everything on it fits the width and the height. Nothing here hides what passes its edges: the card does that itself, along its
+// round corners, and a box around it would cut its shadow square. half: a card with one button, which in half the width is as large as one
 // with two beside it
 export function Scaled({ children, half }: { children: React.ReactNode; half?: boolean }) {
   const outer = useRef<HTMLDivElement>(null), inner = useRef<HTMLDivElement>(null);
@@ -116,12 +117,14 @@ export function Scaled({ children, half }: { children: React.ReactNode; half?: b
     const box = outer.current, scaled = inner.current;
     if (!box || !scaled) return;
     return watch(() => {
-      const card = scaled.firstElementChild, content = card?.lastElementChild as HTMLElement | null | undefined;
+      const card = scaled.firstElementChild as HTMLElement | null, content = card?.lastElementChild as HTMLElement | null | undefined;
       if (!card || !content || !box.clientWidth) return;
       const wide = box.clientWidth / (NATURAL * parseFloat(getComputedStyle(document.documentElement).fontSize));
       const zoom = Math.min(LARGEST, half ? Math.max(wide, Math.min(wide * 2, HALF)) : wide);
       largest(zoom, Math.min(0.3, zoom), z => { scaled.style.zoom = String(z); }, () => content.offsetHeight > card.clientHeight);
+      // Its corners stay those of the cards beside it (as round as its padding allows), however much its content is reduced
+      card.style.borderRadius = `min(var(--radius-xl) / ${scaled.style.zoom}, 3rem)`;
     }, box);
   }, [children, half]);
-  return <div ref={outer} className="h-full overflow-hidden"><div ref={inner} className="h-full">{children}</div></div>;
+  return <div ref={outer} className="h-full"><div ref={inner} className="h-full">{children}</div></div>;
 }

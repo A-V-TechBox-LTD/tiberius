@@ -105,7 +105,6 @@ export function AuditLog() {
       <div className={pageInner}>
         <PageHeader
           title="Audit Log"
-          description="Every sign-in and change, newest first."
           actions={loaded && <span className="text-sm text-muted-foreground">{filtered ? `${total} of ` : ""}{all} {all === 1 ? "entry" : "entries"}</span>}
         />
         {loaded && all > 0 && (

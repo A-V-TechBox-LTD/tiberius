@@ -590,13 +590,13 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-25",
     title: "Configuration: your own settings in one place",
-    description: "Settings, under Configuration, has three tabs. Visual: System, Light or Dark. Notifications: turn them on for your iPhone, once it has Tiberius on its Home Screen, or for any other device, and choose what for: flows, alarms, people arriving and leaving, doors left open, devices that go offline, low batteries and more, with quiet hours. Backup: export and import, moved here from Management.",
+    description: "Settings, under Configuration, has three tabs. Visual: System, Light or Dark. Notifications: turn them on for your iPhone, once it has Tiberius on its Home Screen, or for any other device. Backup: export and import, moved here from Management.",
     image: "configuration-settings",
   },
   {
     date: "2026-12-25",
     title: "Everything in one place: no more Admin Area",
-    description: "All settings are now in Configuration, in the same menu as everything else. Everyone picks their own style under Settings → Visual. Audit, Connectivity, Security, the colours, the branding and the timezone are there for administrators only. Addresses are shorter too, without /user or /admin; the old ones still work.",
+    description: "All settings are now in Configuration, in the same menu as everything else. Everyone picks their own style under Settings → Visual. Audit, Connectivity, Security, the colours, the branding and the timezone are there for administrators only. Addresses are shorter too, without /user or /admin.",
     image: "one-area",
   },
   {
@@ -622,5 +622,11 @@ export const WHATS_NEW: WhatsNewEntry[] = [
     title: "As many floorplans as you like",
     description: "Floorplans is now under Management, below Dashboards. Make one for each floor, the garden or the garage, each with its own name, picture and devices. The Floorplan card on a dashboard asks which one to show. The floorplan you already had is still there. Lights now show a bulb that fills when on, plugs a British socket, blinds open or closed, and any device can have the icon you choose: press it while editing.",
     image: "floorplans",
+  },
+  {
+    date: "2026-12-26",
+    title: "Notifications, simpler and with a test",
+    description: "Turn on notifications for the phone in your hand and press Send Test to see one arrive on it. Tiberius tells you by itself when a device goes offline or an integration disconnects, if you turn that on. Everything else, such as a door left open or a low battery, is a flow with Send a notification.",
+    image: "notifications-test",
   },
 ];

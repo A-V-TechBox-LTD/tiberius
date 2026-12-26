@@ -101,7 +101,7 @@ export function EditCamera({ integration: i, device, onSaved }: { integration: I
     setBusy(null);
     if (!r.ok) { failed(r.error ?? "The camera wasn't removed"); return; }
     toast.success(`Removed ${device.name}`);
-    router.push(`/management/integrations/${i.number}`);
+    router.push(`/integrations/${i.number}`);
     router.refresh();
   }
 

@@ -555,7 +555,7 @@ export async function register() {
   // Automations → Flows: the engine (time, sun and interval cards; device changes from the hub)
   (await import("./lib/automations/engine")).startFlows();
 
-  // Configuration → Settings → Notifications: alarms, doors left open, devices offline…, people
+  // Configuration → Settings → Notifications: devices offline, integrations disconnected
   (await import("./lib/notifications/watch")).startNotifier();
 
   const results = await Promise.allSettled(

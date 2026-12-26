@@ -1,7 +1,7 @@
 "use client";
 
 // Push notifications in the browser: turning them on or off for this device and sending a test. Used by
-// Configuration → Settings → Notifications and by System's Notifications pages.
+// Configuration → Settings → Notifications.
 import { useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import { standalone } from "@/lib/standalone";
@@ -71,19 +71,9 @@ export async function unsubscribeThisDevice(): Promise<boolean> {
   }
 }
 
-// A test notification to every device of the user that's on; the result is a toast. Returns whether devices changed on the
-// server (expired ones are removed), so the caller can reload them.
-export async function sendTestNotification(): Promise<boolean> {
-  try {
-    const r = await fetch("/api/configuration/notifications/test", { method: "POST" });
-    const d = await r.json().catch(() => ({}));
-    if (!r.ok) { toast.error(d.error ?? "Test failed", { duration: 15000, closeButton: true }); return !!d.expired; }
-    const devices = `${d.sent} device${d.sent === 1 ? "" : "s"}`;
-    if (d.failed > 0) { toast.success(`Test sent to ${devices}. ${d.failed} failed: turn notifications off and on again on those devices.`); return true; }
-    toast.success(`Test notification sent to ${devices}`);
-    return false;
-  } catch {
-    toast.error("Couldn't send the test notification");
-    return false;
-  }
+// A test notification to this device; the result is a toast
+export async function sendTestNotification(endpointId: string) {
+  const r = await fetch("/api/configuration/notifications/test", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ endpointId }) }).catch(() => null);
+  if (r?.ok) { toast.success("Test sent to this device"); return; }
+  toast.error((await r?.json().catch(() => null))?.error ?? "Couldn't send the test notification", { duration: 15000, closeButton: true });
 }

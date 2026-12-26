@@ -9,8 +9,6 @@ export default defineConfig({
 	site: process.env.DOCS_SITE,
 	base: process.env.DOCS_BASE,
 	trailingSlash: 'always',
-	// Pages that are now the Install page's Variables
-	redirects: Object.fromEntries(['/setup/settings', '/reference/settings'].map(p => [p, `${process.env.DOCS_BASE ?? '/'}setup/install/#variables`])),
 	integrations: [starlight({
 		title: 'Tiberius',
 		logo: { src: './src/assets/logo.svg' },
@@ -25,6 +23,7 @@ export default defineConfig({
 				group('Music and weather', 'integrations', ['homepod', 'spotify', 'weather']),
 				group('AI', 'integrations', ['anthropic', 'openai']),
 			] },
+			{ label: 'Variables', items: [{ slug: 'variables' }, ...['general', 'email-and-sign-in', 'devices', 'cameras-and-network', 'music-and-weather', 'ai'].map(p => `variables/${p}`)] },
 			group('Guides', 'guides', ['floorplans', 'wall-screens', 'iphone', 'notifications', 'arrive-and-leave', 'update']),
 			'reference/troubleshooting',
 		],

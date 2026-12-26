@@ -1,38 +1,36 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Bell, BellRing, House, MoonStar, Share, Smartphone, Trash2 } from "lucide-react";
+import { Bell, BellRing, Share, Smartphone, Trash2 } from "lucide-react";
 import { useDateTime } from "@/components/DateTimeProvider";
 import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SettingRow } from "@/components/ui/setting-row";
 import { Switch } from "@/components/ui/switch";
-import { formatTimeOfDay } from "@/lib/datetime";
 import { save } from "@/lib/instant-save";
-import { DOOR_MINUTES, KINDS, type NotifyPrefs } from "@/lib/notifications/kinds";
+import { KINDS, type NotifyPrefs } from "@/lib/notifications/kinds";
 import { sendTestNotification, subscribeThisDevice, thisEndpointId, unsubscribeThisDevice, useNeedsHomeScreen, usePushSupported } from "@/lib/push-client";
 import type { PushDevice } from "@/lib/push-devices";
 import { groupColumns, groupTitle, rowCard, rowList } from "@/lib/ui-conventions";
 import { cn } from "@/lib/utils";
 
 const API = "/api/configuration/notifications";
-const HALF_HOURS = Array.from({ length: 48 }, (_, i) => i * 30);
 
-function Card({ title, icon: Icon, action, className, children }: { title: string; icon: React.ElementType; action?: React.ReactNode; className?: string; children: React.ReactNode }) {
+function Card({ title, icon: Icon, children }: { title: string; icon: React.ElementType; children: React.ReactNode }) {
   return (
-    <section aria-label={title} data-plain="md" className={cn(rowCard, className)}>
-      <div className={groupTitle}><Icon aria-hidden className="h-4 w-4 shrink-0 text-brand" /><h2 className="min-w-0 flex-1">{title}</h2>{action}</div>
+    <section aria-label={title} data-plain="md" className={rowCard}>
+      <div className={groupTitle}><Icon aria-hidden className="h-4 w-4 shrink-0 text-brand" /><h2 className="min-w-0 flex-1">{title}</h2></div>
       <div className={cn(rowList, "px-3 md:px-0")}>{children}</div>
     </section>
   );
 }
 
-// Configuration → Settings → Notifications: which of the user's devices get them, about what, and when not. Every change
-// is saved at once
+// Configuration → Settings → Notifications: this device (turned on here, with a test), the user's others, and what
+// Tiberius tells without a flow. Every change is saved at once
 export function NotificationSettings({ devices, initial }: { devices: PushDevice[]; initial: NotifyPrefs }) {
   const router = useRouter();
-  const { prefs: time, formatDate } = useDateTime();
+  const { formatDate } = useDateTime();
   const [prefs, setPrefs] = useState(initial);
   const saved = useRef(initial), last = useRef<Promise<unknown>>(Promise.resolve());
 
@@ -45,39 +43,17 @@ export function NotificationSettings({ devices, initial }: { devices: PushDevice
     });
   }
 
-  const about = (group: (typeof KINDS)[number]["group"]) => KINDS.filter(k => k.group === group).map(k => (
-    <div key={k.value}>
-      <SettingRow inline label={k.label} description={k.description}>
-        <span className="flex shrink-0 items-center gap-3">
-          {k.value === "doors" && prefs.on.doors && (
-            <Select value={String(prefs.doorMinutes)} onValueChange={v => change({ ...prefs, doorMinutes: Number(v) })}>
-              <SelectTrigger aria-label="After how long" className="w-auto gap-2"><SelectValue /></SelectTrigger>
-              <SelectContent>{DOOR_MINUTES.map(m => <SelectItem key={m} value={String(m)}>{m === 60 ? "1 hour" : `${m} min`}</SelectItem>)}</SelectContent>
-            </Select>
-          )}
-          <Switch aria-label={k.label} checked={prefs.on[k.value]} onCheckedChange={on => change({ ...prefs, on: { ...prefs.on, [k.value]: on } })} />
-        </span>
-      </SettingRow>
-    </div>
-  ));
-  const clock = (which: "from" | "to", label: string) => (
-    <Select value={String(prefs.quiet[which])} onValueChange={v => change({ ...prefs, quiet: { ...prefs.quiet, [which]: Number(v) } })}>
-      <SelectTrigger aria-label={label} className="w-auto gap-2"><SelectValue /></SelectTrigger>
-      <SelectContent>{HALF_HOURS.map(m => <SelectItem key={m} value={String(m)}>{formatTimeOfDay(m, time)}</SelectItem>)}</SelectContent>
-    </Select>
-  );
-
   return (
-    <div className={groupColumns}>
+    <div className={cn(groupColumns, "lg:columns-2")}>
       <Devices devices={devices} refresh={() => router.refresh()} formatDate={formatDate} />
-      <Card title="Quiet hours" icon={MoonStar} className="max-md:order-last">
-        <SettingRow inline label="No notifications at night" description="Alarms and your flows still come through. What is still wrong afterwards is sent then.">
-          <Switch aria-label="Quiet hours" checked={prefs.quiet.on} onCheckedChange={on => change({ ...prefs, quiet: { ...prefs.quiet, on } })} />
-        </SettingRow>
-        {prefs.quiet.on && <div className="flex flex-wrap items-center gap-2 py-3 text-sm">From {clock("from", "Quiet hours start")} to {clock("to", "Quiet hours end")}</div>}
+      <Card title="Tell me when" icon={BellRing}>
+        {KINDS.map(k => (
+          <SettingRow key={k.value} inline label={k.label} description={k.description}>
+            <Switch aria-label={k.label} checked={prefs[k.value]} onCheckedChange={on => change({ ...prefs, [k.value]: on })} />
+          </SettingRow>
+        ))}
+        <p className="py-3 text-sm text-muted-foreground">For anything else, add <span className="text-foreground">Send a notification</span> to a <Link href="/flows" className="text-brand underline-offset-4 hover:underline">flow</Link>.</p>
       </Card>
-      <Card title="At home" icon={House}>{about("home")}</Card>
-      <Card title="Devices and integrations" icon={BellRing}>{about("devices")}</Card>
     </div>
   );
 }
@@ -104,17 +80,22 @@ function Devices({ devices, refresh, formatDate }: { devices: PushDevice[]; refr
     setWanted(on);
     return run(async () => { if (on) setThisId(await subscribeThisDevice() ?? await thisEndpointId()); else await unsubscribeThisDevice(); });
   };
-  async function test() {
+  async function test(id: string) {
     setTesting(true);
-    if (await sendTestNotification()) refresh();
+    await sendTestNotification(id);
     setTesting(false);
   }
 
   return (
-    <Card title="Your devices" icon={Bell} action={devices.some(d => d.enabled) && <Button size="sm" variant="outline" onClick={test} loading={testing}>Send Test</Button>}>
+    <Card title="Your devices" icon={Bell}>
       <SettingRow inline label="This device" description={needsHomeScreen ? "An iPhone gives notifications only to apps on its Home Screen" : !supported ? "This browser can't get notifications. Open Tiberius at its https address." : "Get notifications here"}>
         <Switch aria-label="Notifications on this device" checked={busy ? wanted : !!mine?.enabled} disabled={busy || !supported || needsHomeScreen} onCheckedChange={allow} />
       </SettingRow>
+      {mine?.enabled && !busy && (
+        <SettingRow inline label="Test" description="See if a notification reaches this device">
+          <Button size="sm" variant="outline" onClick={() => test(mine.endpointId)} loading={testing}>Send Test</Button>
+        </SettingRow>
+      )}
       {needsHomeScreen && (
         <ol className="list-decimal space-y-1.5 py-3 pl-5 text-sm marker:text-muted-foreground">
           <li>Tap Share <Share aria-label="Share" className="inline h-4 w-4 align-[-0.125rem] text-brand" /> in Safari</li>

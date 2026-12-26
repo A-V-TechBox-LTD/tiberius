@@ -26,7 +26,7 @@ One place for your smart home. Tiberius brings Shelly, Tuya, Matter, Reolink, Un
 
 ## Get started
 
-You need Docker on a Linux server and an empty MySQL or MariaDB database. Add this to your `docker-compose.yml`, with your own values:
+You need Docker on a Linux server and a MySQL or MariaDB database. Add this to your `docker-compose.yml`.
 
 ```yaml
 services:
@@ -40,7 +40,7 @@ services:
       TIBERIUS_DB_NAME: tiberius
       TIBERIUS_DB_USER: username
       TIBERIUS_DB_PASSWORD: password
-      TIBERIUS_ENCRYPTION_KEY: token   # openssl rand -hex 32
+      TIBERIUS_ENCRYPTION_KEY: token
       TIBERIUS_ADMIN_USERNAME: admin
       TIBERIUS_ADMIN_PASSWORD: password
 ```

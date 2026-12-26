@@ -14,10 +14,10 @@ export async function GET(req: NextRequest) {
   const base = getBaseUrl(req);
   const id = Number(req.nextUrl.searchParams.get("id"));
   const i = Number.isInteger(id) && id > 0 ? await getIntegration(id) : null;
-  if (!i || i.config.provider !== "spotify") return NextResponse.redirect(new URL("/management/integrations", base));
+  if (!i || i.config.provider !== "spotify") return NextResponse.redirect(new URL("/integrations", base));
   // An address Spotify refuses: back to the integration, which says why
   const redirect = spotifyRedirect(base);
-  if (redirect.problem) return NextResponse.redirect(new URL(`/management/integrations/${i.number}?signin=address`, base));
+  if (redirect.problem) return NextResponse.redirect(new URL(`/integrations/${i.number}?signin=address`, base));
 
   const state = crypto.randomBytes(16).toString("hex");
   const { verifier, challenge } = pkcePair();

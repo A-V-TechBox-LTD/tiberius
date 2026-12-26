@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
-import nextConfig from "../next.config";
 import { APP_NAME } from "@/lib/webapp-shared";
 import { sectionsFor, settingsFor } from "@/lib/nav";
 
@@ -29,10 +28,12 @@ test("everything Configuration reads or saves asks for an administrator, but one
   }
 });
 
-test("addresses before v0.1.234 lead to the pages, never to an empty address", async () => {
-  const rules = await nextConfig.redirects!();
-  assert.deepEqual(rules.filter(r => r.source.startsWith("/user")).map(r => [r.source, r.destination]), [["/user", "/"], ["/user/:path+", "/:path+"]]);
-  for (const r of rules) assert.doesNotMatch(r.destination, /^\/(user|admin)(\/|$)/, r.source);
+test("a page's address doesn't have the menu's heading in it, and each entry has its page", () => {
+  const all = [...sectionsFor(true).flatMap(s => s.items), ...settingsFor(true)].map(i => i.href);
+  for (const h of all) {
+    assert.doesNotMatch(h, /^\/(management|automations|location|configuration)\b/);
+    assert.ok(existsSync(`src/app/(signed-in)${h}/page.tsx`), h);
+  }
 });
 
 test("the name and the logo are fixed, and saving others does nothing", () => {

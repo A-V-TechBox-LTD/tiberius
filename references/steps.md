@@ -1428,3 +1428,15 @@ Check: `docker buildx build --platform linux/amd64,linux/arm64 .` without binfmt
 - Home's picker now always stays at the end of the title's line; what doesn't fit beside the title wraps between them.
 - The thermostat's unit is smaller than its number, as on the gauge: at one size it ran over the arc.
 - Icons (the user's report: lights without a bulb): a relay named after a light wore the relay's icon, and a switch labelled "Power" a lightning bolt, because the word was read as a reading's. Now by what it is, as it is now, or as chosen.
+
+## Short addresses (v0.1.241)
+
+- Asked for by the user: no Management, Automations, Location or Configuration in addresses, and no redirects at all from older ones. API addresses kept theirs: nobody sees them, and Spotify's callback is registered with Spotify.
+
+## Square corners, a section for variables, simpler notifications (v0.1.241)
+
+- **Square corners** (the user's report): `Scaled` (`Fit.tsx`) was a plain box with `overflow-hidden` around each device card, so the card's shadow was cut along that box and stayed only in its four corners. Never put a hiding box around a card: the card hides its own content, along its round corners. The same at the sides of a wall screen that scrolls (`AREA` in `Kiosk.tsx` reaches to the screen's edges). Also found: a device card's corners shrank with its content, and Expressive's chosen tab was squarer than its bar.
+- `scan-pages.mjs` finds these by itself on every page, in every design theme (`corner` lines: CLIPPED, UNDER, OVER). To see one: zoom the screenshot in and raise its contrast.
+- Audit Log has no line under its title (the user's wish).
+- Documentation: variables have their own section; HomePod's `user: "0"` says what it is and shows the whole file (the user took it for a mistake).
+- Notifications: only this device, its test, devices offline and integrations disconnected; everything else is a flow (the user's decision). A test goes to the device that asks, not to all.

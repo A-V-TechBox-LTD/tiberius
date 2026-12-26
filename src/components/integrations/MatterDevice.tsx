@@ -90,7 +90,7 @@ export function EditMatterDevice({ integration: i, device, onSaved }: { integrat
     setBusy(null);
     if (!r.ok) { failed(r.error ?? "The device wasn't removed"); return; }
     toast.success(r.told ? `Removed ${device.name}` : `Removed ${device.name}. It didn't answer, so it may still list Tiberius among its homes.`);
-    router.push(`/management/integrations/${i.number}`);
+    router.push(`/integrations/${i.number}`);
     router.refresh();
   }
 
