@@ -8,7 +8,7 @@ export const KINDS = [
   { value: "offline", group: "devices", label: "Device offline", description: "It hasn't answered for 10 minutes" },
   { value: "battery", group: "devices", label: "Low battery", description: "15 % or less" },
   { value: "problems", group: "devices", label: "Device problem", description: "It reports a fault, such as a stuck vacuum" },
-  { value: "integrations", group: "devices", label: "Integration problem", description: "It stopped answering or needs a new sign-in" },
+  { value: "integrations", group: "devices", label: "Integration problem", description: "It stopped answering or needs signing in" },
 ] as const;
 export type Kind = (typeof KINDS)[number]["value"];
 

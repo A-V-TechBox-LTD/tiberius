@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Bell, BellRing, House, MoonStar, Share, Smartphone, Trash2 } from "lucide-react";
-import { Pack } from "@/components/Pack";
 import { useDateTime } from "@/components/DateTimeProvider";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -14,17 +13,17 @@ import { save } from "@/lib/instant-save";
 import { DOOR_MINUTES, KINDS, type NotifyPrefs } from "@/lib/notifications/kinds";
 import { sendTestNotification, subscribeThisDevice, thisEndpointId, unsubscribeThisDevice, useNeedsHomeScreen, usePushSupported } from "@/lib/push-client";
 import type { PushDevice } from "@/lib/push-devices";
-import { listTitle, rowCard, rowList } from "@/lib/ui-conventions";
+import { groupColumns, groupTitle, rowCard, rowList } from "@/lib/ui-conventions";
 import { cn } from "@/lib/utils";
 
 const API = "/api/configuration/notifications";
 const HALF_HOURS = Array.from({ length: 48 }, (_, i) => i * 30);
 
-function Card({ title, icon: Icon, action, children }: { title: string; icon: React.ElementType; action?: React.ReactNode; children: React.ReactNode }) {
+function Card({ title, icon: Icon, action, className, children }: { title: string; icon: React.ElementType; action?: React.ReactNode; className?: string; children: React.ReactNode }) {
   return (
-    <section aria-label={title} className={rowCard}>
-      <div className={cn(listTitle, "gap-3 py-2 text-sm")}><Icon aria-hidden className="h-4 w-4 shrink-0 text-brand" /><h2 className="min-w-0 flex-1">{title}</h2>{action}</div>
-      <div className={cn(rowList, "px-3")}>{children}</div>
+    <section aria-label={title} data-plain="md" className={cn(rowCard, className)}>
+      <div className={groupTitle}><Icon aria-hidden className="h-4 w-4 shrink-0 text-brand" /><h2 className="min-w-0 flex-1">{title}</h2>{action}</div>
+      <div className={cn(rowList, "px-3 md:px-0")}>{children}</div>
     </section>
   );
 }
@@ -69,19 +68,17 @@ export function NotificationSettings({ devices, initial }: { devices: PushDevice
   );
 
   return (
-    <Pack steady className="gap-3" cards={[
-      { key: "devices", node: <Devices devices={devices} refresh={() => router.refresh()} formatDate={formatDate} /> },
-      { key: "home", node: <Card title="At home" icon={House}>{about("home")}</Card> },
-      { key: "equipment", node: <Card title="Devices and integrations" icon={BellRing}>{about("devices")}</Card> },
-      { key: "quiet", node: (
-        <Card title="Quiet hours" icon={MoonStar}>
-          <SettingRow inline label="No notifications at night" description="Alarms and your flows still come through. What is still wrong afterwards is sent then.">
-            <Switch aria-label="Quiet hours" checked={prefs.quiet.on} onCheckedChange={on => change({ ...prefs, quiet: { ...prefs.quiet, on } })} />
-          </SettingRow>
-          {prefs.quiet.on && <div className="flex flex-wrap items-center gap-2 py-3 text-sm">From {clock("from", "Quiet hours start")} to {clock("to", "Quiet hours end")}</div>}
-        </Card>
-      ) },
-    ]} />
+    <div className={groupColumns}>
+      <Devices devices={devices} refresh={() => router.refresh()} formatDate={formatDate} />
+      <Card title="Quiet hours" icon={MoonStar} className="max-md:order-last">
+        <SettingRow inline label="No notifications at night" description="Alarms and your flows still come through. What is still wrong afterwards is sent then.">
+          <Switch aria-label="Quiet hours" checked={prefs.quiet.on} onCheckedChange={on => change({ ...prefs, quiet: { ...prefs.quiet, on } })} />
+        </SettingRow>
+        {prefs.quiet.on && <div className="flex flex-wrap items-center gap-2 py-3 text-sm">From {clock("from", "Quiet hours start")} to {clock("to", "Quiet hours end")}</div>}
+      </Card>
+      <Card title="At home" icon={House}>{about("home")}</Card>
+      <Card title="Devices and integrations" icon={BellRing}>{about("devices")}</Card>
+    </div>
   );
 }
 

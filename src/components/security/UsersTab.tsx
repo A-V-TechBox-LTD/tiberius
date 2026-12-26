@@ -35,7 +35,7 @@ export function UsersTab({ users: list, groups, selfId, add, onChanged }: { user
     <>
       <TabActions>
         {/* A phone has room for it only below the tabs: from ten people on */}
-        <div className={cn("relative min-w-0 flex-1", list.all <= 10 && "max-md:hidden")}>
+        <div className={cn("relative min-w-0 flex-1 md:flex-none", list.all <= 10 && "max-md:hidden")}>
           <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input type="search" aria-label="Search users" value={list.query} onChange={e => list.setQuery(e.target.value)} placeholder="Search" enterKeyHint="search" className="pl-9 md:h-8 md:w-56" />
         </div>

@@ -5,9 +5,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import { ListSection } from "@/components/ui/inset-list";
 import { Pagination } from "@/components/ui/pagination";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { TabActions } from "@/components/ui/tab-card";
 import { useDateTime } from "@/components/DateTimeProvider";
 import { DeviceIcon } from "@/components/integrations/DeviceCard";
 import { DeviceRow, deviceHref } from "@/components/integrations/device-ui";
@@ -41,8 +41,8 @@ export function ClientsTable({ integration, clients }: { integration: Integratio
 
   return (
     <>
-      <div className="mb-3 flex flex-wrap items-center gap-2">
-        <label className="relative block min-w-0 flex-1 md:max-w-72">
+      <TabActions>
+        <label className="relative block min-w-0 flex-1 md:max-w-64">
           <Search aria-hidden className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input type="search" value={query} onChange={e => { setQuery(e.target.value); setPage(1); }} placeholder="Search" title="Name, maker, address or where it is connected" aria-label="Search clients" className="pl-9" />
         </label>
@@ -50,26 +50,26 @@ export function ClientsTable({ integration, clients }: { integration: Integratio
           <SelectTrigger aria-label="Order" className="w-auto shrink-0 gap-2"><SelectValue /></SelectTrigger>
           <SelectContent>{Object.entries(ORDERS).map(([k, label]) => <SelectItem key={k} value={k}>{label}</SelectItem>)}</SelectContent>
         </Select>
-        <p className="text-sm text-muted-foreground max-md:w-full md:ml-auto">{on} connected · {clients.length - on} not connected</p>
-      </div>
+        <p className="text-sm text-muted-foreground max-md:w-full md:order-first">{on} connected · {clients.length - on} not connected</p>
+      </TabActions>
 
       {!rows.length ? <p className="py-10 text-center text-sm text-muted-foreground">Nothing matches</p> : (
         <>
           <div className="md:hidden">
-            <ListSection>{rows.map(device => <DeviceRow key={device.id} item={{ integration, device }} onChange={() => {}} />)}</ListSection>
+            <div className="inset-list">{rows.map(device => <DeviceRow key={device.id} item={{ integration, device }} onChange={() => {}} />)}</div>
           </div>
-          <div className="ui-card @container hidden overflow-x-auto rounded-xl border border-edge bg-card shadow-xs md:block">
+          <div className="@container hidden overflow-x-auto md:block">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-border bg-muted/30 text-left text-muted-foreground *:px-3 *:py-2 *:font-medium *:whitespace-nowrap">
-                  <th>Name</th><th>Status</th><th>Connected to</th><th>Address</th><th className="text-right">Last seen</th>
+                <tr className="border-b border-border bg-muted/30 text-left text-muted-foreground *:px-3 @max-xl:*:px-2 *:py-2 *:first:pl-5 *:last:pr-5 *:font-medium *:whitespace-nowrap">
+                  <th>Name</th><th>Status</th><th>Connected to</th><th>Address</th><th className="text-right @max-xl:hidden">Last seen</th>
                 </tr>
               </thead>
               <tbody>
                 {rows.map(d => {
                   const href = deviceHref(integration.number, d.id), connected = clientConnected(d), state = clientState(d);
                   return (
-                    <tr key={d.id} onClick={e => { if (!(e.target as Element).closest("a")) router.push(href); }} className="cursor-pointer border-b border-border transition-colors last:border-0 hover:bg-muted/20 *:px-3 *:py-2">
+                    <tr key={d.id} onClick={e => { if (!(e.target as Element).closest("a")) router.push(href); }} className="cursor-pointer border-b border-border transition-colors last:border-0 hover:bg-muted/20 *:px-3 @max-xl:*:px-2 *:py-2 *:first:pl-5 *:last:pr-5">
                       <td className="max-w-96">
                         <Link href={href} className="flex min-w-0 items-center gap-2.5">
                           <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-primary/10 text-brand"><DeviceIcon device={d} /></span>
@@ -83,14 +83,14 @@ export function ClientsTable({ integration, clients }: { integration: Integratio
                       </td>
                       <td className={cn(!whereOf(d) && "text-muted-foreground")}>{whereOf(d) ?? "—"}</td>
                       <td className="whitespace-nowrap text-muted-foreground tabular-nums">{d.ip ?? "—"}</td>
-                      <td className="text-right whitespace-nowrap text-muted-foreground tabular-nums">{d.seen ? formatRecent(d.seen) : connected ? "Now" : "—"}</td>
+                      <td className="text-right whitespace-nowrap text-muted-foreground tabular-nums @max-xl:hidden">{d.seen ? formatRecent(d.seen) : connected ? "Now" : "—"}</td>
                     </tr>
                   );
                 })}
               </tbody>
             </table>
           </div>
-          {shown.length > LIST_SIZES[0] && <Pagination sizes={LIST_SIZES} page={current} pages={pages} pageSize={pageSize} onPage={setPage} onPageSize={n => { setPageSize(n); setPage(1); }} />}
+          {shown.length > LIST_SIZES[0] && <div className="border-t px-5 pb-3"><Pagination sizes={LIST_SIZES} page={current} pages={pages} pageSize={pageSize} onPage={setPage} onPageSize={n => { setPageSize(n); setPage(1); }} /></div>}
         </>
       )}
     </>

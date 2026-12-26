@@ -266,7 +266,7 @@
   :root[data-design-theme] :is(input, button).ui-input { height: 2.75rem; }
   :root[data-design-theme] .ui-input:focus-visible { background: var(--color-muted); border-color: var(--color-ring); box-shadow: none; }
 
-  /* Segmented controls (Tabs, Segmented): a grey capsule track with a raised white thumb, equal segments */
+  /* Segmented controls (Segmented): a grey capsule track with a raised white thumb, equal segments */
   :root[data-design-theme] .ui-tabs {
     display: flex; width: 100%; height: auto; gap: 0; padding: 0.125rem; border: 0; border-radius: 9999px;
     background: light-dark(oklch(0.92 0.004 286), oklch(0.29 0.004 286));
@@ -394,6 +394,16 @@
   :root[data-design-theme] .ui-dialog { border-radius: calc(var(--g-r) * 1.1); }
 }
 @media (max-width: 47.99rem) { :root[data-design-theme] :is(.ui-card, .ui-list) { border-radius: var(--g-r); } }
+/* A card on one side of md only; on the other (data-plain) it is part of what is around it: Settings is one card from md, a
+   card per group on a phone */
+@media (max-width: 47.99rem) {
+  :root[data-design-theme] .ui-card[data-plain="phone"] { position: static; overflow: visible; border: 0; border-radius: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  :root[data-design-theme] .ui-card[data-plain="phone"]::after { content: none; }
+}
+@media (min-width: 48rem) {
+  :root[data-design-theme] .ui-card[data-plain="md"] { position: static; overflow: visible; border: 0; border-radius: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  :root[data-design-theme] .ui-card[data-plain="md"]::after { content: none; }
+}
 :root[data-design-theme] .ui-nav-item { border-radius: calc(var(--g-r) * 0.5); }
 :root[data-design-theme] .ui-button { border-radius: calc(var(--g-r) * 0.75); }
 :root[data-design-theme] .ui-input:focus-visible { border-color: var(--color-ring); box-shadow: 0 0 0 0.25rem color-mix(in oklab, var(--color-ring) 25%, transparent); }

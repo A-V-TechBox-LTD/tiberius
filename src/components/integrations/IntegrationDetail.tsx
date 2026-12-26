@@ -15,7 +15,7 @@ import { DeviceGrid } from "@/components/integrations/DeviceGrid";
 import { LinkChips, StatusPill } from "@/components/integrations/StatusPill";
 import { ClientsTable } from "@/components/integrations/ClientsTable";
 import { DevicesUnread, countOf } from "@/components/integrations/device-ui";
-import { Segmented } from "@/components/ui/segmented";
+import { TabCard } from "@/components/ui/tab-card";
 import { isNetworkClient } from "@/lib/integrations/state";
 import { cn } from "@/lib/utils";
 import { pageTitle } from "@/lib/ui-conventions";
@@ -93,8 +93,6 @@ export function IntegrationDetail({ initial, signin }: { initial: IntegrationSum
 
   const devices = group?.devices ?? [];
   const clients = devices.filter(isNetworkClient), hardware = devices.length - clients.length;
-  // Its tab is in the address: coming back from a client's page finds the clients again
-  const tab = clients.length && query.get("tab") === "clients" ? "clients" : "devices";
   const offline = devices.filter(d => !d.online).length;
   const meta = [
     !addsDevices(i.provider) && info?.methods.find(m => m.key === i.method)?.label,
@@ -117,12 +115,6 @@ export function IntegrationDetail({ initial, signin }: { initial: IntegrationSum
           {i.status === "connected" && i.link?.total ? <span className={"mr-1.5"}><LinkChips link={i.link} /></span> : null}
           {meta}{offline ? <> · <span className="whitespace-nowrap text-destructive">{offline} offline</span></> : null}
         </span>
-        {clients.length > 0 && (
-          <div className="max-md:order-last max-md:w-full">
-            <Segmented value={tab} onChange={v => window.history.replaceState(null, "", v === "clients" ? `${path}?tab=clients` : path)}
-              options={([["devices", "UniFi devices", hardware], ["clients", "Clients", clients.length]] as const).map(([value, label, n]) => ({ value, label: <>{label} <span className="tabular-nums opacity-65">{n}</span></> }))} />
-          </div>
-        )}
         <div className="ml-auto flex shrink-0 items-center gap-2">
           <Button variant="outline" onClick={check} loading={checking} aria-label="Check" title="Check" className={COMPACT.button}><RefreshCw className={COMPACT.icon} /><span className={COMPACT.text}>Check</span></Button>
           {i.provider === "tuya" && (
@@ -140,7 +132,15 @@ export function IntegrationDetail({ initial, signin }: { initial: IntegrationSum
       </div>
       {i.status === "error" && i.statusMessage && !group?.error && <p className="mb-3 text-sm text-destructive">{i.statusMessage}</p>}
 
-      {group && tab === "clients" ? <ClientsTable integration={i} clients={clients} /> : group ? <DeviceGrid titled={clients.length > 0} group={{ ...group, devices: devices.filter(d => !isNetworkClient(d)) }} onChange={f => setGroup(g => g && f(g))} /> : unread ? <DevicesUnread onRetry={async () => { const g = await fetchDevices(i.id); if (g) setGroup(g); }} /> : <RowsSkeleton rows={6} boxed />}
+      {group ? clients.length ? (
+        // The tab is in the address: coming back from a client's page finds the clients again
+        <TabCard tab={query.get("tab") ?? undefined} tabs={[
+          { value: "devices", label: <Counted n={hardware}>UniFi devices</Counted>, content: <div className="p-3"><DeviceGrid titled group={{ ...group, devices: devices.filter(d => !isNetworkClient(d)) }} onChange={f => setGroup(g => g && f(g))} /></div> },
+          { value: "clients", label: <Counted n={clients.length}>Clients</Counted>, content: <ClientsTable integration={i} clients={clients} /> },
+        ]} />
+      ) : <DeviceGrid group={group} onChange={f => setGroup(g => g && f(g))} /> : unread ? <DevicesUnread onRetry={async () => { const g = await fetchDevices(i.id); if (g) setGroup(g); }} /> : <RowsSkeleton rows={6} boxed />}
     </>
   );
 }
+
+const Counted = ({ n, children }: { n: number; children: React.ReactNode }) => <>{children}<span className="ml-1.5 tabular-nums opacity-65">{n}</span></>;

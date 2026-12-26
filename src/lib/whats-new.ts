@@ -605,4 +605,10 @@ export const WHATS_NEW: WhatsNewEntry[] = [
     description: "A Roman column that is also a T. It is in the menu, on the sign-in page, in the browser tab, on your phone's Home Screen and in notifications. It is the same everywhere, so the icon is no longer a setting.",
     image: "logo",
   },
+  {
+    date: "2026-12-26",
+    title: "Settings in one card, tabs joined to it",
+    description: "Settings now looks like Connectivity and Security: one card in the middle of the page, with its tabs on the first row and a line under the open one. Notifications and Backup are columns of that card, and Export and Import stand beside the tabs. The page of a UniFi console has the same tabs.",
+    image: "settings-card",
+  },
 ];

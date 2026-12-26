@@ -1530,6 +1530,14 @@ const scenes = [
       await p.goto(`${base}/configuration/settings/notifications`, { waitUntil: "load" });
       await p.getByText("iPhone", { exact: true }).waitFor();
     } },
+  { image: "settings-card", path: "/api/health", admin: true,
+    before: () => sql("INSERT INTO webapp_push_subscriptions (user_id,endpoint,p256dh,auth,label,enabled,created_at) VALUES (1,'https://web.push.apple.com/shot1','k','a','iPhone',1,NOW()); REPLACE INTO webapp_notification_prefs (user_id,prefs) VALUES (1,'{\\\"on\\\":{\\\"people\\\":true,\\\"doors\\\":true,\\\"battery\\\":true},\\\"quiet\\\":{\\\"on\\\":true,\\\"from\\\":1380,\\\"to\\\":420}}')"),
+    after: () => sql("DELETE FROM webapp_push_subscriptions WHERE endpoint LIKE '%/shot_'; DELETE FROM webapp_notification_prefs"),
+    async run(p) {
+      await p.setViewportSize({ width: 1280, height: 800 });
+      await p.goto(`${base}/configuration/settings/notifications`, { waitUntil: "load" });
+      await p.getByText("iPhone", { exact: true }).waitFor();
+    } },
   { image: "dashboard-links", path: "/api/health", admin: true,
     before: async () => { sql("DELETE FROM webapp_dashboard_numbers"); for (const name of ["Hallway Panel", "Kitchen Tablet"]) await auth.request.post(base + "/api/management/dashboards", { data: { name } }); },
     after: () => { sql("DELETE FROM webapp_dashboards"); },

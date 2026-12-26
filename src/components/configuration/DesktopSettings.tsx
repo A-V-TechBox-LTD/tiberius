@@ -5,10 +5,10 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { rowCard, rowList, rowControl, formFooter } from "@/lib/ui-conventions";
-import { cn } from "@/lib/utils";
+import { rowList, rowControl, formFooter } from "@/lib/ui-conventions";
 import { SettingRow } from "@/components/ui/setting-row";
 import { Segmented } from "@/components/ui/segmented";
+import { TabBody } from "@/components/ui/tab-card";
 import { EnvBadge } from "@/components/ui/EnvBadge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { DATE_FORMATS, formatDate, formatDateTime, type DateFormat, type DateTimePrefs, type TimeFormat } from "@/lib/datetime";
@@ -18,13 +18,12 @@ import { save } from "@/lib/instant-save";
 
 // Configuration → Settings → Branding and Timezone from md: a form each, with its own Save (a phone saves each change at once:
 // PhoneSettings)
-const Form = ({ children }: { children: React.ReactNode }) => <section className={cn(rowCard, "max-w-3xl px-5 pt-1 pb-4")}>{children}</section>;
 
 export function DesktopTimezone() {
   const { data, failed, retry } = useLoad<DateTimePrefs & { timezoneFromEnv: boolean }>("/api/configuration/timezone");
-  if (!data) return failed ? <LoadFailed what="the timezone settings" retry={retry} /> : <Form><RowsSkeleton rows={3} /></Form>;
+  if (!data) return failed ? <LoadFailed what="the timezone settings" retry={retry} /> : <TabBody><RowsSkeleton rows={3} /></TabBody>;
   const { timezoneFromEnv, ...prefs } = data;
-  return <Form><TimezoneForm initial={prefs} tzFromEnv={timezoneFromEnv} /></Form>;
+  return <TabBody><TimezoneForm initial={prefs} tzFromEnv={timezoneFromEnv} /></TabBody>;
 }
 
 // Rendered only in the browser, after the settings load
@@ -114,7 +113,7 @@ export function DesktopBranding({ initial }: { initial: string }) {
   }
 
   return (
-    <Form>
+    <TabBody>
       <div className={rowList}>
         <SettingRow label="Tagline" description="Optional. Under the name in the menu, and after it in the browser tab.">
           <Input value={title} onChange={e => setTitle(e.target.value)} placeholder="e.g. Customer Portal" maxLength={160} className={rowControl} />
@@ -125,6 +124,6 @@ export function DesktopBranding({ initial }: { initial: string }) {
           Save
         </Button>
       </div>
-    </Form>
+    </TabBody>
   );
 }

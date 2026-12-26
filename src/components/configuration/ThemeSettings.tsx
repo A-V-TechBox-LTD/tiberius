@@ -316,7 +316,7 @@ export function ThemeSettings({ initial, admin }: { initial: ThemeSettingsData; 
   const suggested = suggestAccent(pair.primary);
 
   return (
-    <div className="@container space-y-6">
+    <div className="@container space-y-6 md:px-5 md:pt-4 md:pb-3">
       <div className="grid items-start gap-6 @4xl:grid-cols-2">
       <Group title="Mode" whose="for you">
         <div className="grid grid-cols-3 gap-3">

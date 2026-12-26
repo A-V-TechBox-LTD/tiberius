@@ -4,15 +4,14 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Download, FileJson, House, MapPin, MonitorSmartphone, Palette, Upload, Workflow } from "lucide-react";
 import { toast } from "sonner";
-import { Pack } from "@/components/Pack";
-import { SettingsHeader } from "@/components/configuration/SettingsHeader";
+import { SettingsPage } from "@/components/configuration/SettingsPage";
 import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Segmented } from "@/components/ui/segmented";
 import { useDateTime } from "@/components/DateTimeProvider";
 import { KINDS, KIND_NAMES, type Kind, type Preview, type PreviewItem, type Taken } from "@/lib/transfer/file";
-import { listTitle, rowCard } from "@/lib/ui-conventions";
+import { groupColumns, groupTitle, rowCard } from "@/lib/ui-conventions";
 import { cn } from "@/lib/utils";
 
 const ICONS: Record<Kind, React.ElementType> = { zones: MapPin, areas: House, scenes: Palette, flows: Workflow, dashboards: MonitorSmartphone };
@@ -81,12 +80,9 @@ export function BackupSettings({ items: here, admin }: { items: Lists; admin: bo
       onDragOver={e => { if (side === "import" && e.dataTransfer.types.includes("Files")) { e.preventDefault(); setOver(true); } }}
       onDragLeave={e => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(false); }}
       onDrop={e => { if (side !== "import") return; e.preventDefault(); setOver(false); void open(e.dataTransfer.files[0]); }}>
-      <SettingsHeader admin={admin} tab="Backup">
-        <Segmented value={side} onChange={setSide} options={[{ value: "export", label: "Export" }, { value: "import", label: "Import" }]} />
-        <p className="min-w-0 flex-1 basis-32 text-sm wrap-break-word text-muted-foreground lg:basis-0">
-          {side === "export" ? "Without passwords or tokens" : file ? <>{file.name}{file.preview.exported && !Number.isNaN(Date.parse(file.preview.exported)) && ` · exported ${formatDateTime(file.preview.exported)}`}</> : "From a file exported here or in another Tiberius"}
-        </p>
-        <div className="ml-auto flex shrink-0 items-center gap-2">
+      <SettingsPage admin={admin} tab="Backup" actions={
+        <>
+          <Segmented value={side} onChange={setSide} options={[{ value: "export", label: "Export" }, { value: "import", label: "Import" }]} />
           {side === "export" ? some && (count
             ? <a href={`/api/management/transfer/file?${KINDS.filter(k => chosen[k].length).map(k => `${k}=${chosen[k].join(",")}`).join("&")}`} download="tiberius.json" className={buttonVariants()}><Download className="mr-1.5 h-4 w-4" />Export {items(count)}</a>
             : <Button disabled><Download className="mr-1.5 h-4 w-4" />Export</Button>
@@ -96,38 +92,47 @@ export function BackupSettings({ items: here, admin }: { items: Lists; admin: bo
               <Button onClick={run} loading={busy} disabled={!taken}><Upload className="mr-1.5 h-4 w-4" />Import{taken ? ` ${items(taken)}` : ""}</Button>
             </>
           )}
-        </div>
-      </SettingsHeader>
-      <input ref={picker} type="file" accept=".json,application/json" hidden onChange={e => { void open(e.target.files?.[0]); e.target.value = ""; }} />
-
-      {side === "export" ? some ? <Lists lists={here} ticked={out} onChange={s => setWithout(new Set([...all].filter(k => !s.has(k))))} />
-        : <EmptyState icon={Download} title="Nothing to export yet" description="Your dashboards, flows, scenes, areas and zones will be here." />
-      : !file ? (
-        <div className={cn("rounded-xl transition-shadow", over && "ring-2 ring-primary")}>
-          <EmptyState icon={FileJson} title="Choose an exported file" description="You see what is in it before anything changes. Add your integrations first: their devices are then found by themselves." action={<Button onClick={() => picker.current?.click()} loading={busy}><Upload className="mr-1.5 h-4 w-4" />Choose File</Button>} />
-        </div>
-      ) : (
-        <>
-          {file.preview.integrations.length > 0 && <p className="mb-3 text-sm text-warning">Not here: {file.preview.integrations.map(i => same(i.name, i.provider) ? i.name : `${i.name} (${i.provider})`).join(", ")}. Add {file.preview.integrations.length === 1 ? "it" : "them"} in Integrations first, or what uses {file.preview.integrations.length === 1 ? "it" : "them"} stays without its devices.</p>}
-          {file.preview.bad.length > 0 && <p className="mb-3 text-sm text-destructive">Couldn&apos;t be read: {file.preview.bad.join(", ")}</p>}
-          {KINDS.some(k => file.preview.items[k].length) ? <Lists lists={file.preview.items} ticked={into} onChange={setInto} /> : <EmptyState icon={FileJson} title="The file is empty" />}
         </>
-      )}
+      }>
+        <input ref={picker} type="file" accept=".json,application/json" hidden onChange={e => { void open(e.target.files?.[0]); e.target.value = ""; }} />
+        {side === "export" ? some ? (
+          <div className="flex flex-col">
+            <Lists lists={here} ticked={out} onChange={s => setWithout(new Set([...all].filter(k => !s.has(k))))} />
+            <p className="text-sm text-muted-foreground max-md:order-first max-md:mb-3 md:border-t md:px-5 md:py-3">Without passwords or tokens</p>
+          </div>
+        ) : <div className="md:p-5"><EmptyState icon={Download} title="Nothing to export yet" description="Your dashboards, flows, scenes, areas and zones will be here." /></div>
+        : !file ? (
+          <div className="md:p-5">
+            <div className={cn("rounded-xl transition-shadow", over && "ring-2 ring-primary")}>
+              <EmptyState icon={FileJson} title="Choose a file exported here or in another Tiberius" description="You see what is in it before anything changes. Add your integrations first: their devices are then found by themselves." action={<Button onClick={() => picker.current?.click()} loading={busy}><Upload className="mr-1.5 h-4 w-4" />Choose File</Button>} />
+            </div>
+          </div>
+        ) : (
+          <>
+            <div className="space-y-1 text-sm wrap-break-word max-md:mb-3 md:border-b md:px-5 md:py-3">
+              <p className="text-muted-foreground">{file.name}{file.preview.exported && !Number.isNaN(Date.parse(file.preview.exported)) && ` · exported ${formatDateTime(file.preview.exported)}`}</p>
+              {file.preview.integrations.length > 0 && <p className="text-warning">Not here: {file.preview.integrations.map(i => same(i.name, i.provider) ? i.name : `${i.name} (${i.provider})`).join(", ")}. Add {file.preview.integrations.length === 1 ? "it" : "them"} in Integrations first, or what uses {file.preview.integrations.length === 1 ? "it" : "them"} stays without its devices.</p>}
+              {file.preview.bad.length > 0 && <p className="text-destructive">Couldn&apos;t be read: {file.preview.bad.join(", ")}</p>}
+            </div>
+            {KINDS.some(k => file.preview.items[k].length) ? <Lists lists={file.preview.items} ticked={into} onChange={setInto} /> : <div className="md:p-5"><EmptyState icon={FileJson} title="The file is empty" /></div>}
+          </>
+        )}
+      </SettingsPage>
     </div>
   );
 }
 
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
-// A card per kind, each thing with its tick; the title's tick is for all of them
+// A group per kind, each thing with its tick; the title's tick is for all of them
 function Lists({ lists, ticked, onChange }: { lists: Lists; ticked: Set<string>; onChange: (s: Set<string>) => void }) {
   const flip = (keys: string[], on: boolean) => { const next = new Set(ticked); for (const k of keys) if (on) next.add(k); else next.delete(k); onChange(next); };
   return (
-    <Pack steady className="gap-3" cards={KINDS.filter(k => lists[k].length).map(k => {
+    <div className={groupColumns}>{KINDS.filter(k => lists[k].length).map(k => {
       const Icon = ICONS[k], keys = lists[k].map(r => keyOf(k, r.id)), on = keys.filter(x => ticked.has(x)).length;
-      return { key: k, node: (
-        <section aria-label={KIND_NAMES[k]} className={rowCard}>
-          <label className={cn(listTitle, "cursor-pointer gap-3 py-2 text-sm")}>
+      return (
+        <section key={k} aria-label={KIND_NAMES[k]} data-plain="md" className={rowCard}>
+          <label className={cn(groupTitle, "cursor-pointer")}>
             <input type="checkbox" checked={on === keys.length} ref={el => { if (el) el.indeterminate = on > 0 && on < keys.length; }} onChange={() => flip(keys, on < keys.length)} aria-label={`All ${KIND_NAMES[k].toLowerCase()}`} className="h-4 w-4 shrink-0 accent-[var(--color-primary)]" />
             <Icon aria-hidden className="h-4 w-4 shrink-0 text-brand" /><h2 className="min-w-0 flex-1">{KIND_NAMES[k]}</h2>
             <span className="text-xs font-normal text-muted-foreground tabular-nums">{on} of {keys.length}</span>
@@ -136,7 +141,7 @@ function Lists({ lists, ticked, onChange }: { lists: Lists; ticked: Set<string>;
             {lists[k].map(r => {
               const at = keyOf(k, r.id), checked = ticked.has(at);
               return (
-                <label key={r.id} className="flex cursor-pointer items-center gap-3 px-3 py-2 transition-colors hover:bg-accent/50 max-md:min-h-11">
+                <label key={r.id} className="flex cursor-pointer items-center gap-3 px-3 py-2 transition-colors hover:bg-accent/50 max-md:min-h-11 md:px-0">
                   <input type="checkbox" checked={checked} onChange={() => flip([at], !checked)} className="h-4 w-4 shrink-0 accent-[var(--color-primary)]" />
                   <span className="min-w-0 flex-1 text-sm">
                     <span className="block wrap-break-word">{r.name}</span>
@@ -148,7 +153,7 @@ function Lists({ lists, ticked, onChange }: { lists: Lists; ticked: Set<string>;
             })}
           </div>
         </section>
-      ) };
-    })} />
+      );
+    })}</div>
   );
 }

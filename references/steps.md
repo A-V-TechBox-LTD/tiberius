@@ -1405,3 +1405,10 @@ Check: `docker buildx build --platform linux/amd64,linux/arm64 .` without binfmt
 - Asked for by the user, who chose the Roman column from four drawings. It replaces the changeable icon and the old cat drawing in `public/` and `docs/`. See conventions, "Logo and App Icons".
 - Removed with it: the icon picker, `/api/icon/*`, `/api/app-icon`, `src/lib/icon-svg.ts`, the icon library's address in the Content-Security-Policy, and the saved `webapp_icon` (deleted at startup). Nothing is fetched from api.iconify.design any more.
 - The notification's small Android badge was the favicon; as a filled square it would have been a white block. It has its own file now.
+
+## Settings in one card, tabs joined to their card (v0.1.238)
+
+- Asked for by the user: Settings like Connectivity and Security, as wide as they are, and tabs connected to the card everywhere. See conventions, "Polish Rules".
+- Backup's note was squeezed into four broken lines beside the tabs at 1280 px: a text that must be read never shares the row of the tabs.
+- Notifications and Backup use CSS columns instead of `Pack`: they have a line between them of the full height, and `Pack` places cards absolutely.
+- Test pitfall: with twelve pages loading at once, headless Chromium photographed the switches with a black outline. Loaded one after the other they are right; look twice before changing styles.
