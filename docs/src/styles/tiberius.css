@@ -32,6 +32,9 @@
 .features dt { font-weight: 600; color: var(--sl-color-white); }
 .features dd { margin: 0.15rem 0 0; font-size: var(--sl-text-sm); line-height: 1.5; }
 
+/* What needs an AI integration (data/needs.json) */
+.needs { font-size: var(--sl-text-xs); color: var(--sl-color-text-accent); }
+
 .site-title { gap: 0.5rem; }
 .content-panel { padding-block: 1rem; }
 

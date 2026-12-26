@@ -2,6 +2,7 @@
 // Every page of Tiberius (src/data/gallery.json), light or dark like the page. The pictures come from references/gallery-shots.mjs
 import { getImage, Image } from 'astro:assets';
 import groups from '../data/gallery.json';
+import needs from '../data/needs.json';
 const all = import.meta.glob<{ default: ImageMetadata }>(['../assets/*.webp', '../assets/gallery/*.webp'], { eager: true });
 const of = (name: string, theme: string) => all[`../assets/${name}-${theme}.webp`].default;
 const whole = async (name: string, theme: string) => (await getImage({ src: of(name, theme), format: 'webp' })).src;
@@ -12,10 +13,10 @@ const widths = [480, 800], sizes = '(min-width: 50rem) 24rem, 92vw';
 	<h2>{g.title}</h2>
 	<div class="gallery not-content">
 		{g.pictures.map(p => (
-			<button type="button" data-dark={p.dark} data-light={p.light} data-title={p.title} data-text={p.text}>
+			<button type="button" data-dark={p.dark} data-light={p.light} data-title={p.title} data-text={p.needs ? `${p.text}. ✨ ${needs[p.needs as keyof typeof needs]}` : p.text}>
 				<Image class="light:sl-hidden" src={of(p.name, 'dark')} alt="" widths={widths} sizes={sizes} loading="lazy" />
 				<Image class="dark:sl-hidden" src={of(p.name, 'light')} alt="" widths={widths} sizes={sizes} loading="lazy" />
-				<strong>{p.title}</strong><span>{p.text}</span>
+				<strong>{p.title}</strong><span>{p.text}</span>{p.needs && <span class="needs">✨ {needs[p.needs as keyof typeof needs]}</span>}
 			</button>
 		))}
 	</div>

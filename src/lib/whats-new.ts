@@ -225,7 +225,7 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-23",
     title: "Build dashboards by asking",
-    description: "Create a dashboard, press AI and say what you want to see: it makes the pages and cards from your own devices. Open it again later and go on with the same talk. Every change can be undone.",
+    description: "Create a dashboard, press AI and say what you want to see: it makes the pages and cards from your own devices. Open it again later and go on with the same talk. Every change can be undone. It needs Anthropic or OpenAI in Integrations.",
     image: "dashboard-ai",
   },
   {
@@ -375,7 +375,7 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-24",
     title: "Scenes by asking",
-    description: "Open a scene, press AI and say how the home should be: the lights low, the blinds closed. The AI picks the devices and their settings, with a name and an icon. Change what you like and press Save.",
+    description: "Open a scene, press AI and say how the home should be: the lights low, the blinds closed. The AI picks the devices and their settings, with a name and an icon. Change what you like and press Save. It needs Anthropic or OpenAI in Integrations.",
     image: "scene-ai",
   },
   {
@@ -489,19 +489,19 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-26",
     title: "Your home in 3D, from a simple drawing",
-    description: "Give a floorplan a sketch of your home, or describe it, and Claude or ChatGPT turns it into a furnished home in 3D. Ask for what you want different, then put your devices on it: a light that is on lights up its room. Your own picture can be an SVG too.",
+    description: "Give a floorplan a sketch of your home, or describe it, and Claude or ChatGPT turns it into a furnished home in 3D. Ask for what you want different, then put your devices on it: a light that is on lights up its room. Your own picture can be an SVG too. The 3D needs Anthropic or OpenAI in Integrations.",
     image: "floorplan-3d",
   },
   {
     date: "2026-12-26",
     title: "Talk to your home",
-    description: "Press the microphone and say what you want: a light turns on, a question gets a spoken answer, and a door asks you first. Claude or ChatGPT thinks, whichever you choose. Add ElevenLabs under Integrations to get it; a free account is enough.",
+    description: "Press the microphone and say what you want: a light turns on, a question gets a spoken answer, and a door asks you first. It needs two things in Integrations: ElevenLabs, where a free account is enough, and Anthropic or OpenAI to think.",
     image: "voice",
   },
   {
     date: "2026-12-26",
     title: "Talk to a speaker in the room",
-    description: "Add ESPHome under Integrations and your ESPHome devices appear with everything they can do. A speaker with a microphone, such as an Echo Dot with other software, listens for its wake word, does what you ask and answers aloud. Doors and locks stay in the app.",
+    description: "Add ESPHome under Integrations and your ESPHome devices appear with everything they can do. A speaker with a microphone, such as an Echo Dot with other software, listens for its wake word, does what you ask and answers aloud. Doors and locks stay in the app. Talking needs ElevenLabs, and Anthropic or OpenAI.",
     image: "speaker",
   },
 ];

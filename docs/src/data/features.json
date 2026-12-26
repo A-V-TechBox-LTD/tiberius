@@ -74,7 +74,12 @@
 			},
 			{
 				"name": "Floorplans",
-				"text": "Your devices on a picture of your home, one for each floor if you like. AI can draw it in 3D from a simple sketch. Press a light and its room lights up; blinds, cameras and vacuums open their controls."
+				"text": "Your devices on a picture of your home, one for each floor if you like. Press a light and its room lights up; blinds, cameras and vacuums open their controls."
+			},
+			{
+				"name": "Floorplans in 3D",
+				"text": "AI draws your home in 3D from a simple sketch, and changes what you ask for.",
+				"needs": "ai"
 			},
 			{
 				"name": "Wall screens",
@@ -120,7 +125,8 @@
 		"items": [
 			{
 				"name": "Ask for it",
-				"text": "Describe a flow, scene, dashboard or your home and Claude or ChatGPT builds it from your own devices. Changes can be undone."
+				"text": "Describe a flow, scene, dashboard or your home and Claude or ChatGPT builds it from your own devices. Changes can be undone.",
+				"needs": "ai"
 			},
 			{
 				"name": "Your own plan",
@@ -128,7 +134,8 @@
 			},
 			{
 				"name": "Talk to it",
-				"text": "Press the microphone and say what you want, or ask about your home and hear the answer. Doors, locks and alarms ask you first. An Echo Dot with other software listens in the room. With a free ElevenLabs account."
+				"text": "Press the microphone and say what you want, or ask about your home and hear the answer. Doors, locks and alarms ask you first. An Echo Dot with other software listens in the room.",
+				"needs": "voice"
 			}
 		]
 	},

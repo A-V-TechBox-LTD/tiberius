@@ -1480,3 +1480,8 @@ Check: `docker buildx build --platform linux/amd64,linux/arm64 .` without binfmt
 - Water in a pool was a flat blue: it now has a net of light and a stone rim (`draw-home.ts`, `pool`), for everyone's drawings.
 - Drawing the villa with ten lamps takes 20 minutes without a graphics card, and nothing else may draw meanwhile.
 - Two runs of a picture script on one database mix up again when the first is ended with a plain `kill` (see v0.1.242): `pkill -9`.
+
+## AI is named where it is needed (v0.1.248)
+
+- The user: readers must see which features need an AI integration. See conventions, "Documentation".
+- package-lock.json has the native parts for Linux only, so on GitHub's Mac `next build` misses lightningcss: job `ios` installs without the lockfile.

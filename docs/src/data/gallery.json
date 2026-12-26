@@ -15,7 +15,8 @@
    {
     "name": "floorplan-villa",
     "title": "Floorplan in 3D",
-    "text": "Drawn by AI from a simple sketch, with your devices on it"
+    "text": "Drawn by AI from a simple sketch, with your devices on it",
+    "needs": "ai"
    },
    {
     "name": "floorplan",
@@ -95,7 +96,8 @@
    {
     "name": "voice",
     "title": "Talk to your home",
-    "text": "Press the microphone and ask"
+    "text": "Press the microphone and ask",
+    "needs": "voice"
    }
   ]
  },
@@ -125,7 +127,8 @@
    {
     "name": "scene-ai",
     "title": "Made by AI",
-    "text": "Describe it, and AI builds it"
+    "text": "Describe it, and AI builds it",
+    "needs": "ai"
    }
   ]
  },
@@ -180,7 +183,8 @@
    {
     "name": "speaker",
     "title": "A speaker in the room",
-    "text": "An Echo Dot that talks to Tiberius"
+    "text": "An Echo Dot that talks to Tiberius",
+    "needs": "voice"
    }
   ]
  },

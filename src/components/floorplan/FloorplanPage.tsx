@@ -238,7 +238,7 @@ export function FloorplanPage({ initial, said, ais }: { initial: { plan: SavedPl
         {!plan.imageId ? drawing.busy ? <EmptyState icon={Spinner} title="Drawing your home…" description="It takes a few seconds." /> : (
           <div className={cn("rounded-xl transition-shadow", over && "ring-2 ring-primary")}>
             <EmptyState icon={MapIcon} title="Upload your floorplan"
-              description={`A PNG, JPEG, WebP or SVG picture up to 5 MB, seen from above. ${ais.length ? "Or press AI at the top to have your home made in 3D, from a simple drawing or from your words. " : ""}Then drag your devices onto it.`}
+              description={`A PNG, JPEG, WebP or SVG picture up to 5 MB, seen from above. ${ais.length ? "Or press AI at the top to have your home made in 3D, from a simple drawing or from your words. " : "With Anthropic or OpenAI connected in Integrations, AI can also make your home in 3D. "}Then drag your devices onto it.`}
               action={<Button loading={sending === "plan"} onClick={() => picker.current?.click()}><ImageUp className="mr-1.5 h-4 w-4" />Choose picture</Button>} />
           </div>
         ) : (
