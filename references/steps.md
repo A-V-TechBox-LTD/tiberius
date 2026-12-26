@@ -1485,3 +1485,7 @@ Check: `docker buildx build --platform linux/amd64,linux/arm64 .` without binfmt
 
 - The user: readers must see which features need an AI integration. See conventions, "Documentation".
 - package-lock.json has the native parts for Linux only, so on GitHub's Mac `next build` misses lightningcss: job `ios` installs without the lockfile.
+
+## The iPhone app's test looked too early (v0.1.249)
+
+- On GitHub's Mac the sign-in's fields, drawn by the server, were found before the page's script ran, and "Change the address" (`useInApp`, false on the server) wasn't there yet. In `AppTests.swift` wait for what the script adds (`waitForExistence`), never `.exists` right after a page opens.

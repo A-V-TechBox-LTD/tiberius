@@ -42,7 +42,8 @@ final class AppTests: XCTestCase {
 
         let page = app.webViews.firstMatch, name = page.textFields.firstMatch
         XCTAssertTrue(name.waitForExistence(timeout: 60), "Tiberius's sign-in didn't open")
-        XCTAssertTrue(page.buttons["Change the address"].exists, "Tiberius doesn't know that this is its app")
+        // Only there once the page's script runs: from then on it can be used
+        XCTAssertTrue(page.buttons["Change the address"].waitForExistence(timeout: 30), "Tiberius doesn't know that this is its app")
         picture("2-sign-in")
         name.tap()
         name.typeText("admin")
