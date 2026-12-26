@@ -584,5 +584,31 @@
         "enter": "`low`, `medium`, `high` or `xhigh`. Empty: the model's own default."
       }
     ]
+  },
+  "elevenlabs": {
+    "title": "ElevenLabs",
+    "page": "integrations/elevenlabs",
+    "rows": [
+      {
+        "name": "TIBERIUS_ELEVENLABS_ENABLED",
+        "what": "Adds the integration when Tiberius starts.",
+        "enter": "`true`"
+      },
+      {
+        "name": "TIBERIUS_ELEVENLABS_NAME",
+        "what": "What it is called in Tiberius.",
+        "enter": "Your choice. Optional."
+      },
+      {
+        "name": "TIBERIUS_ELEVENLABS_API_KEY",
+        "what": "Lets Tiberius use your ElevenLabs account.",
+        "enter": "The key from step 2 above."
+      },
+      {
+        "name": "TIBERIUS_ELEVENLABS_LANGUAGE",
+        "what": "The language you speak.",
+        "enter": "Its two letters, such as `en`, `el` or `de`. `any`: it finds out by itself. Empty: English."
+      }
+    ]
   }
 }

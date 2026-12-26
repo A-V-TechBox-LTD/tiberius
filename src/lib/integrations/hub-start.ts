@@ -27,7 +27,7 @@ async function sourcesFor(id: number): Promise<{ provider: DeviceProvider; sourc
   const i = await getIntegration(id);
   if (!i) return null;
   const c = i.config;
-  if (c.provider === "anthropic" || c.provider === "openai") return null;   // no devices
+  if (c.provider === "anthropic" || c.provider === "openai" || c.provider === "elevenlabs") return null;   // no devices
   const sources: [string, PushStart][] = [];
   switch (c.provider) {
     case "shelly": sources.push(["shelly", emit => watchShelly(i, emit)]); break;

@@ -1455,3 +1455,10 @@ Check: `docker buildx build --platform linux/amd64,linux/arm64 .` without binfmt
 
 - Asked for by the user, with sizes from their database. Values of graphs repeated device and name in the row and again in the index: 90,000 of them took 14.6 MiB, now 3.5 right after the upgrade and about 6.5 as they come in minute by minute. HomePods' Spotify sign-ins were gzip → base64 → hex, 2.7 times their size, now bytes. Device activity is kept 90 days instead of a year.
 - `makeLeaner()` (`src/lib/db/leaner.ts`) brings the old tables over at startup and removes the old one only afterwards. Names in `webapp_sample_series` are compared as they are written (utf8mb4_bin): the usual collation takes "Temp" and "temp" for one.
+
+## Talk to Tiberius (v0.1.244)
+
+- Asked for by the user: voice as an integration, with ElevenLabs on its free plan and whichever AI is connected; no Siri, Alexa or Google. See conventions, "Voice".
+- Tested without an account or a sign-in: a stand-in ElevenLabs preloaded with `NODE_OPTIONS=--require`, stand-in `claude` and `codex` programs in the temp folder, and Chromium with `--use-fake-device-for-media-stream --use-file-for-fake-audio-capture=<wav>`. How long the real AI thinks was not measured.
+- Test pitfall: a closed dialog stays in the page while its closing animation runs; on a busy machine look for it after 1.5 s, not at once.
+- A text cut by `line-clamp` inside a button is centred, as a button's text is: `SelectTrigger` has `text-left`.

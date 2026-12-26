@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { IntegrationForm } from "@/components/integrations/IntegrationForm";
 import { failed } from "@/components/integrations/device-ui";
 import { cn } from "@/lib/utils";
-import { isAi, providerInfo, type IntegrationDevices, type IntegrationSummary } from "@/lib/integrations/types";
+import { isDeviceless, providerInfo, type IntegrationDevices, type IntegrationSummary } from "@/lib/integrations/types";
 
 // The buttons of a header line: icons until the words fit too
 export const COMPACT = { button: "max-[112rem]:h-9 max-[112rem]:w-9 max-[112rem]:px-0 max-md:h-9 max-md:w-9 max-md:px-0", icon: "h-4 w-4 min-[112rem]:mr-1.5", text: "max-[112rem]:hidden" };
@@ -46,7 +46,7 @@ export function IntegrationActions({ integration: i, onSaved }: { integration: I
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Remove {i.name}?</DialogTitle>
-            <DialogDescription>Tiberius forgets this connection and its saved credentials{i.provider === "broadlink" ? " and learned buttons" : ""}. {isAi(i.provider) ? <>Your {providerInfo(i.provider)?.label} account isn&apos;t changed.</> : ACCOUNTS.includes(i.provider) ? <>The devices and the {providerInfo(i.provider)?.label} account aren&apos;t changed.</> : i.provider === "rtsp" ? <>All its cameras leave Tiberius. The cameras themselves aren&apos;t changed.</> : i.provider === "matter" ? <>Its devices leave Tiberius and stay in their other homes, such as Apple Home.</> : <>The devices aren&apos;t changed.</>}</DialogDescription>
+            <DialogDescription>Tiberius forgets this connection and its saved credentials{i.provider === "broadlink" ? " and learned buttons" : ""}. {isDeviceless(i.provider) ? <>Your {providerInfo(i.provider)?.label} account isn&apos;t changed.</> : ACCOUNTS.includes(i.provider) ? <>The devices and the {providerInfo(i.provider)?.label} account aren&apos;t changed.</> : i.provider === "rtsp" ? <>All its cameras leave Tiberius. The cameras themselves aren&apos;t changed.</> : i.provider === "matter" ? <>Its devices leave Tiberius and stay in their other homes, such as Apple Home.</> : <>The devices aren&apos;t changed.</>}</DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button variant="outline" onClick={() => setRemoving(false)}>Cancel</Button>

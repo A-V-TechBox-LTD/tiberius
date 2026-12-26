@@ -62,7 +62,7 @@ async function session(dir: string, hear: (m: Message) => unknown = () => {}, ov
           if (m.error) w?.fail(new Error(`ChatGPT: ${m.error.message ?? "no answer"}`)); else w?.done(m.result as never);
           continue;
         }
-        const answer = hear(m);
+        const answer = await hear(m);
         if (m.id !== undefined) send(answer ? { id: m.id, result: answer } : { id: m.id, error: { code: -32601, message: "Not supported" } });
       }
     } catch { /* closed */ }
@@ -172,13 +172,13 @@ export function askCodex(k: Keeper, q: AiQuestion): Promise<AiEnd> {
     q.signal.addEventListener("abort", stop);
     let s: Session | undefined;
     try {
-      s = await session(dir, m => {
+      s = await session(dir, async m => {
         const p = m.params;
         if (m.method === "item/agentMessage/delta") q.text(p?.delta ?? "");
         else if (m.method === "error" && p?.willRetry) q.busy();
         else if (m.method === "item/tool/call") {
           if (++calls > q.rounds) { finish("unfinished"); return; }
-          const r = q.run(p?.tool ?? "", p?.arguments);
+          const r = await q.run(p?.tool ?? "", p?.arguments);
           q.text("\n");                                    // what follows is a new paragraph
           return { contentItems: [{ type: "inputText", text: r.text }], success: !r.failed };
         }

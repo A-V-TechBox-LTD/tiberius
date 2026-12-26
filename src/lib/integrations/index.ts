@@ -13,13 +13,14 @@ import { listMatterDevices, matterAction } from "./matter";
 import { listMqttDevices, mqttAction } from "./mqtt";
 import { listUnifiDevices, unifiAction } from "./unifi";
 import { isAiIntegration, loadAi } from "./ai";
+import { isElevenLabs, loadElevenLabs } from "./elevenlabs";
 import { keepReports, reportOf } from "./coverage";
 import { devices as lastRead, publish } from "./hub";
 import { countOf } from "./state";
 import { logProblem } from "./log";
 import { countLinks, saveLinkCounts } from "./links";
 import { listIntegrations, setIntegrationStatus, summarize, type Integration } from "./store";
-import type { Device, IntegrationDevices } from "./types";
+import { isDeviceless, type Device, type IntegrationDevices } from "./types";
 import { asCommand } from "./again";
 
 // One entry point per job, whatever the platform
@@ -48,7 +49,7 @@ async function devicesOf(i: Integration, search: boolean): Promise<Device[]> {
     case "mqtt": return listMqttDevices(i, c);
     case "unifi": return listUnifiDevices(i, c);
     case "weather": return listWeather(i, search);
-    case "anthropic": case "openai": return [];   // loadAi
+    case "anthropic": case "openai": case "elevenlabs": return [];   // loadAi, loadElevenLabs
   }
 }
 
@@ -56,6 +57,7 @@ async function devicesOf(i: Integration, search: boolean): Promise<Device[]> {
 // search of the local network for devices not found there yet (Roborock; Tuya has its own Search for Devices button)
 export async function loadDevices(i: Integration, search = false): Promise<IntegrationDevices> {
   if (isAiIntegration(i)) return loadAi(i);
+  if (isElevenLabs(i)) return loadElevenLabs(i);
   const since = Date.now();
   try {
     const devices = keepReports(i.id, await devicesOf(i, search));
@@ -81,7 +83,7 @@ export async function loadDevices(i: Integration, search = false): Promise<Integ
 // after a moment it is shown as it was last, and open pages get what it says when it does
 const PATIENCE = 4000;
 export async function loadAllDevices(): Promise<IntegrationDevices[]> {
-  return Promise.all((await listIntegrations()).filter(i => !isAiIntegration(i)).map(i => {
+  return Promise.all((await listIntegrations()).filter(i => !isDeviceless(i.config.provider)).map(i => {
     const read = loadDevices(i);
     read.catch(() => {});
     let timer: NodeJS.Timeout;
@@ -125,6 +127,6 @@ async function sendAction(i: Integration, deviceId: string, key: string, value: 
     case "unifi": return unifiAction(i, c, deviceId, key, value);
     case "rtsp": throw new Error("This camera has nothing to control");
     case "weather": throw new Error("The weather can't be controlled");
-    case "anthropic": case "openai": throw new Error("It has no devices");
+    case "anthropic": case "openai": case "elevenlabs": throw new Error("It has no devices");
   }
 }

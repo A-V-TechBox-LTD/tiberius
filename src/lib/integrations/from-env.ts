@@ -40,6 +40,7 @@ const KINDS: Kind[] = [
   { provider: "weather", prefix: "WEATHER", one: true, fields: () => ({}) },
   { provider: "anthropic", prefix: "ANTHROPIC", one: true, fields: () => ({}) },
   { provider: "openai", prefix: "OPENAI", one: true, fields: () => ({}) },
+  { provider: "elevenlabs", prefix: "ELEVENLABS", one: true, fields: v => ({ apiKey: v("API_KEY"), language: v("LANGUAGE") ? v("LANGUAGE").toLowerCase().replace(/^any$/, "") : undefined }), names: { apiKey: "API_KEY" } },
 ];
 
 // What was applied last from each set of variables: its fingerprint, and the integration (or camera) it became
@@ -101,6 +102,7 @@ async function applyOne(kind: Kind, slot: string, applied: Applied): Promise<boo
   await setSetting(APPLIED, JSON.stringify(applied));
   await logAudit({ action: was ? "update" : "create", resource: "integration", detail: `${kind.provider}: ${name}, from the environment variables` });
   console.log(`[variables] ${name}: ${was ? "updated" : "added"}`);
+  if (config.provider === "elevenlabs") void import("./elevenlabs").then(async m => { const i = await getIntegration(id); if (i && m.isElevenLabs(i)) await m.loadElevenLabs(i); }).catch(err => say(name, describeError(err)));   // its voices
   if (config.provider === "anthropic" || config.provider === "openai") {
     // Asks its maker which models there are: in the background, it takes seconds
     void import("./ai").then(async m => { const i = await getIntegration(id); if (i && m.isAiIntegration(i) && m.isSignedIn(i.config)) await m.loadAi(i); }).catch(err => say(name, describeError(err)));

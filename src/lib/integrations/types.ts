@@ -1,10 +1,13 @@
 // Shared by the server and the pages (no Node imports here): the platforms Tiberius connects to, how each one signs
 // in, and the device shape every provider returns.
 
-export type ProviderKey = "shelly" | "tuya" | "reolink" | "frigate" | "rtsp" | "roborock" | "broadlink" | "matter" | "mqtt" | "unifi" | "spotify" | "homepod" | "weather" | AiProvider;
+export type ProviderKey = "shelly" | "tuya" | "reolink" | "frigate" | "rtsp" | "roborock" | "broadlink" | "matter" | "mqtt" | "unifi" | "spotify" | "homepod" | "weather" | "elevenlabs" | AiProvider;
 // AI services: a sign-in and a model, no devices (ai.ts)
 export type AiProvider = "anthropic" | "openai";
 export const isAi = (p: ProviderKey): p is AiProvider => p === "anthropic" || p === "openai";
+// No devices to list, poll or keep: an AI, or its ears and voice
+export type Deviceless = AiProvider | "elevenlabs";
+export const isDeviceless = (p: ProviderKey): p is Deviceless => isAi(p) || p === "elevenlabs";
 export interface AiModel { value: string; label: string; efforts?: string[] }   // efforts: how much it may think, of EFFORTS
 export const EFFORTS: Record<string, string> = { minimal: "Minimal", low: "Low", medium: "Medium", high: "High", xhigh: "Extra high", max: "Maximum" };
 export interface AiChoice { id: number; provider: AiProvider; name: string; model: string; chosen: boolean }   // one that can be used now; chosen: picked to answer the chat
@@ -175,6 +178,16 @@ export const PROVIDERS: ProviderInfo[] = [
       { key: "oauth", label: "ChatGPT plan" },
     ],
   },
+  {
+    key: "elevenlabs",
+    label: "ElevenLabs",
+    description: "A microphone button in Tiberius: say what you want and hear the answer. Claude or ChatGPT does the thinking.",
+    group: "AI",
+    short: "Talk to Tiberius",
+    methods: [
+      { key: "key", label: "API key" },
+    ],
+  },
 ];
 
 // "http://10.0.0.5:443/" → "10.0.0.5:443": the stored form of an address typed by hand
@@ -200,6 +213,12 @@ export function splitStream(text: string): { url: string; username: string; pass
 export function providerInfo(key: string): ProviderInfo | undefined {
   return PROVIDERS.find(p => p.key === key);
 }
+
+// ElevenLabs: the languages that can be chosen, all heard and spoken; "": found out from what is said
+export const SPOKEN = ["en", "ar", "bg", "zh", "hr", "cs", "da", "nl", "fil", "fi", "fr", "de", "el", "hi", "hu", "id", "it", "ja", "ko", "ms", "no", "pl", "pt", "ro", "ru", "sk", "es", "sv", "ta", "tr", "uk", "vi"] as const;
+export interface SpeechUsage { used: number; of: number; renews?: string }   // ElevenLabs: credits, and when they start again
+// What its page offers. ais: every model that can think, "4:opus"
+export interface Speech { voices: { value: string; label: string; sample: boolean }[]; usage: SpeechUsage | null; ais: { value: string; label: string }[] }
 
 // Tuya data centres: the one the app account was created in
 export const TUYA_REGIONS = [
@@ -340,6 +359,9 @@ export interface IntegrationSummary {
   backup?: { ends: string; used: boolean };   // Anthropic: a backup token is kept, until when, and if it is in use
   model?: string;             // Anthropic, OpenAI: the model in use
   effort?: string;            // Anthropic, OpenAI: how much it thinks; none: as its maker sets it
+  voice?: string;             // ElevenLabs: "" answers on the screen only
+  language?: string;          // ElevenLabs: one of SPOKEN, or ""
+  answers?: string;           // ElevenLabs: who thinks, one of Speech.ais; "": the AI that answers the chats
   signInEnds?: string;        // Spotify, Anthropic: when the sign-in ends (ISO), and the email before that
   reminderEmail?: string;
   reminderDays?: number;
@@ -353,6 +375,7 @@ export interface IntegrationDevices {
   error?: string;
   models?: AiModel[];         // Anthropic, OpenAI: what the account can use
   answers?: AiChoice;         // and the AI that answers the chat of Flows, Scenes, Dashboards and Floorplans now
+  speech?: Speech;            // ElevenLabs
   searching?: boolean;        // a search of the local network for its devices is running (Tuya)
 }
 

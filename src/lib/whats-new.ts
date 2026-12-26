@@ -492,4 +492,10 @@ export const WHATS_NEW: WhatsNewEntry[] = [
     description: "Give a floorplan a sketch of your home, or describe it, and Claude or ChatGPT turns it into a furnished home in 3D. Ask for what you want different, then put your devices on it: a light that is on lights up its room. Your own picture can be an SVG too.",
     image: "floorplan-3d",
   },
+  {
+    date: "2026-12-26",
+    title: "Talk to your home",
+    description: "Press the microphone and say what you want: a light turns on, a question gets a spoken answer, and a door asks you first. Claude or ChatGPT thinks, whichever you choose. Add ElevenLabs under Integrations to get it; a free account is enough.",
+    image: "voice",
+  },
 ];

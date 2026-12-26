@@ -15,7 +15,7 @@ import { IntegrationForm } from "@/components/integrations/IntegrationForm";
 import { countOf, deviceHref } from "@/components/integrations/device-ui";
 import { LinkChips, StatusPill } from "@/components/integrations/StatusPill";
 import { PROVIDER_ICONS } from "@/lib/integrations/icons";
-import { addsDevices, isAi, providerInfo, type IntegrationDevices, type IntegrationSummary } from "@/lib/integrations/types";
+import { addsDevices, isDeviceless, providerInfo, type IntegrationDevices, type IntegrationSummary } from "@/lib/integrations/types";
 
 const failed = (msg: string) => toast.error(msg, { duration: 15000, closeButton: true });
 
@@ -53,7 +53,7 @@ export function IntegrationsList({ integrations: initial }: { integrations: Inte
       const { id, r } = results[0];
       if (!r) failed(`${name(id)}: couldn't check the connection`);
       else if (r.error) failed(`${name(id)}: ${r.error}`);
-      else toast.success(`${name(id)}: ${r.integration.status === "pending" ? "not signed in yet" : isAi(r.integration.provider) ? "connected" : `connected · ${countOf(r.devices)}`}`);
+      else toast.success(`${name(id)}: ${r.integration.status === "pending" ? "not signed in yet" : isDeviceless(r.integration.provider) ? "connected" : `connected · ${countOf(r.devices)}`}`);
       return;
     }
     const bad = results.filter(x => !x.r || x.r.error || x.r.integration.status !== "connected");
@@ -121,7 +121,7 @@ export function IntegrationsList({ integrations: initial }: { integrations: Inte
           })}
         </div>
       ) : (
-        <EmptyState icon={PlugZap} title="No integrations yet" description="Connect Shelly, Tuya, Reolink, Frigate, any camera with an address, Roborock, Broadlink, Apple HomePod or Spotify to manage their devices here, Weather for the forecast, and Anthropic or OpenAI to build flows, scenes and dashboards by asking." action={<Button onClick={() => setAdding(true)}><Plus className="h-4 w-4 mr-1.5" />Add Integration</Button>} />
+        <EmptyState icon={PlugZap} title="No integrations yet" description="Connect Shelly, Tuya, Reolink, Frigate, any camera with an address, Roborock, Broadlink, Apple HomePod or Spotify to manage their devices here, Weather for the forecast, Anthropic or OpenAI to build flows, scenes and dashboards by asking, and ElevenLabs to talk to Tiberius." action={<Button onClick={() => setAdding(true)}><Plus className="h-4 w-4 mr-1.5" />Add Integration</Button>} />
       )}
       <IntegrationForm open={adding} onOpenChange={setAdding} added={new Set(integrations.map(i => i.provider))} />
     </>

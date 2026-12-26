@@ -1,6 +1,6 @@
 import { describeError } from "@/lib/errors";
 import { forgetReports, keepReports } from "./coverage";
-import type { AiProvider, Device, IntegrationDevices, ProviderKey } from "./types";
+import type { Deviceless, Device, IntegrationDevices, ProviderKey } from "./types";
 
 // The device state hub: one entry per integration with its latest devices. Every read (a page, a Check, a poll) and
 // every push from a platform (a WebSocket, a kept-open local connection, MQTT) lands here; what changed goes to the
@@ -17,7 +17,7 @@ export interface HubChange {
   changed: Device[];            // devices that differ from before (all of them on the first read)
   first: boolean;               // the hub had no devices for it yet
 }
-export type DeviceProvider = Exclude<ProviderKey, AiProvider>;   // AI services have no devices: never here
+export type DeviceProvider = Exclude<ProviderKey, Deviceless>;
 export type HubListener = (c: HubChange) => void | Promise<void>;
 
 // What a push source can say. devices: their fresh state (merged in, no read); changed: something changed, the

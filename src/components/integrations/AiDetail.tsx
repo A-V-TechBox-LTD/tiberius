@@ -2,6 +2,7 @@
 
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { ArrowLeft, Copy, ExternalLink, LogIn, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -29,6 +30,7 @@ const link = "inline-flex items-center gap-1 font-medium text-brand hover:underl
 // seconds. Claude gives a code to paste here; ChatGPT takes a code shown here
 export function AiDetail({ initial }: { initial: IntegrationDevices }) {
   const { formatRecent, formatDate } = useDateTime();
+  const router = useRouter();
   const [group, setGroup] = useState(initial);
   const [checked, setChecked] = useState(false);   // since the page opened
   const changes = useRef(0);                       // choices made here: a check that began before one doesn't undo it
@@ -67,6 +69,7 @@ export function AiDetail({ initial }: { initial: IntegrationDevices }) {
     setOpened(null);
     setDevice(null);
     setAgain(false);
+    router.refresh();   // the microphone button needs an AI
     toast.success(backup ? "Backup token added" : `Signed in to ${openai ? "ChatGPT" : "Claude"}`);
   }
 

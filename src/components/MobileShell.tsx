@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { ChevronLeft, Briefcase, CircleUserRound } from "lucide-react";
+import { ChevronLeft, Briefcase, CircleUserRound, Mic } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { BrandMark } from "@/components/BrandMark";
 import { WebappBrandText } from "@/components/WebappBrandText";
@@ -34,7 +34,7 @@ const INTEGRATIONS = "/integrations";
 // the large title has scrolled away (with a back button on pages below a tab or a page), and a floating glass tab bar that shrinks
 // to the current tab while scrolling down. Pages slide in when going deeper and back when going up; tab switches are
 // instant, as on iOS. Hidden from md (globals.css), where the sidebar takes over.
-export function MobileShell() {
+export function MobileShell({ onTalk }: { onTalk?: () => void }) {
   const path = usePathname();
   const router = useRouter();
   const nav = useNavPath();
@@ -235,6 +235,7 @@ export function MobileShell() {
             );
           })}
         </div>
+        {onTalk && <button type="button" onClick={onTalk} aria-label="Talk to Tiberius" className="tab-bar-talk glass press"><Mic className="h-6 w-6" strokeWidth={1.75} /></button>}
       </nav>
     </>
   );

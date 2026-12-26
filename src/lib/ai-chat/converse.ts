@@ -8,7 +8,7 @@ import { SignInEnded } from "@/lib/errors";
 import { getIntegration } from "@/lib/integrations/store";
 import { MAX_MESSAGE, type ChatEvent, type Said } from "./types";
 
-export interface Question<T> { ai: number; before: Said[]; text: string; send: (e: ChatEvent<T>) => void; signal: AbortSignal }
+export interface Question<T> { ai: number; before: Said[]; text: string; send: (e: ChatEvent<T>) => void; signal: AbortSignal; model?: string; effort?: string }   // model, effort: instead of the integration's own
 export interface Subject extends Pick<AiQuestion, "tools" | "run" | "rounds" | "pictures"> {
   system: string;
   current: string;   // what is talked about, as it is now: it goes with the question
@@ -22,9 +22,9 @@ function recent(before: Said[], text: string) {
   return all;
 }
 
-export async function converse<T>({ ai: id, before, text, send, signal }: Question<T>, prepare: () => Promise<Subject>) {
+export async function converse<T>({ ai: id, before, text, send, signal, ...other }: Question<T>, prepare: () => Promise<Subject>) {
   const ai = await getIntegration(id);
-  const model = ai && isAiIntegration(ai) && ai.config.model;
+  const model = ai && isAiIntegration(ai) && (other.model ?? ai.config.model);
   if (!ai || !isAiIntegration(ai) || !model) { send({ type: "error", error: "This AI isn't connected any more. Reload the page" }); return; }
   send({ type: "status", text: "Getting ready…" });
   const { system, current, endings, ...rest } = await prepare();
@@ -34,7 +34,7 @@ export async function converse<T>({ ai: id, before, text, send, signal }: Questi
   let begun = false;   // it said or did something: asking again would do it twice
   const ask = async () => {
     const ended = await (openai ? askCodex : askClaude)(keeper(ai), {
-      ...rest, run: (...call) => { begun = true; return rest.run(...call); }, signal, system, model, effort: ai.config.effort,
+      ...rest, run: (...call) => { begun = true; return rest.run(...call); }, signal, system, model, effort: other.model ? other.effort : ai.config.effort,
       prompt: `${said ? `<conversation_so_far>\n${said}\n</conversation_so_far>\n\n` : ""}${current}\n\n${text}`,
       text: words => { begun = true; send({ type: "text", text: words }); }, busy: () => send({ type: "status", text: `${openai ? "ChatGPT" : "Claude"} is busy, trying again…` }),
     });

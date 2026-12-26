@@ -5,7 +5,7 @@ import { signInAgain } from "./unifi";
 import { NO_HOME } from "./weather";
 import { getHome } from "@/lib/location/zones";
 import type { IntegrationConfig, RtspCamera } from "./store";
-import { SOLOIST_KEY, TUYA_REGIONS, cleanKey, normalizeHost, splitStream } from "./types";
+import { SOLOIST_KEY, SPOKEN, TUYA_REGIONS, cleanKey, normalizeHost, splitStream } from "./types";
 
 // What the Add and Edit forms send. On edit, an empty secret keeps the saved one.
 const name = z.string().trim().min(1).max(100);
@@ -30,6 +30,7 @@ export const integrationInput = z.discriminatedUnion("provider", [
   z.object({ provider: z.literal("mqtt"), name, host: z.string().trim().max(255).regex(/^((mqtts?|tcp|ssl):\/\/)?[A-Za-z0-9.-]+(:\d{1,5})?\/?$/, "Enter an IP address or host name"), tls: z.boolean(), username: z.string().trim().max(200), password: secret, prefix: z.string().trim().max(100).regex(/^[^+#\s]*$/, "The discovery topic can't have +, # or spaces").optional() }),
   z.object({ provider: z.literal("unifi"), name, host, username: z.string().trim().max(200), password: secret, site: z.string().trim().max(50).regex(/^[A-Za-z0-9_-]*$/, "The site is a short name, such as default").optional() }),
   z.object({ provider: z.literal("weather"), name }),
+  z.object({ provider: z.literal("elevenlabs"), name, apiKey: z.string().transform(cleanKey).refine(k => !k || /^[!-~]{16,300}$/.test(k), "That isn't an ElevenLabs API key: copy it again when you create it").optional(), language: z.enum(["", ...SPOKEN]).optional() }),
   // Signed in on their own page afterwards
   z.object({ provider: z.enum(["anthropic", "openai"]), name }),
 ]);
@@ -131,6 +132,11 @@ export async function buildConfig(input: IntegrationInput, prev?: IntegrationCon
     }
     case "weather":
       return same || await getHome() ? { provider: "weather", method: "home" } : NO_HOME;
+    case "elevenlabs": {
+      const p = same?.provider === "elevenlabs" ? same : undefined, apiKey = input.apiKey || p?.apiKey;
+      if (!apiKey) return "Enter the API key";
+      return { ...p, provider: "elevenlabs", method: "key", apiKey, language: input.language ?? p?.language ?? "en" };
+    }
     case "anthropic": case "openai":
       return same?.provider === input.provider ? same : { provider: input.provider, method: "oauth" };
     case "broadlink": {

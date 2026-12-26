@@ -173,7 +173,7 @@
 /* Pull to refresh (home-screen app): the spinner under the bar */
 .pull-indicator { position: absolute; left: 50%; top: 100%; translate: -50% 0.75rem; transition: opacity 0.15s; }
 .tab-bar {
-  position: fixed; z-index: 40; display: flex;
+  position: fixed; z-index: 40; display: flex; align-items: flex-end; justify-content: space-between; gap: 0.625rem;
   left: max(1rem, env(safe-area-inset-left)); right: max(1rem, env(safe-area-inset-right));
   bottom: max(0.75rem, calc(env(safe-area-inset-bottom) - 0.5rem));
   pointer-events: none;
@@ -190,6 +190,11 @@
 }
 .tab-bar-item[aria-current] { background: light-dark(oklch(0 0 0 / 0.06), oklch(1 0 0 / 0.1)); }
 .tab-bar-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.625rem; font-weight: 600; letter-spacing: 0.01em; }
+/* The microphone, a circle of its own beside the tabs; it shrinks with them */
+.tab-bar-talk { display: flex; flex: none; width: 3.875rem; height: 3.875rem; align-items: center; justify-content: center; border-radius: 9999px; transition: width 0.35s cubic-bezier(0.32, 0.72, 0, 1), height 0.35s cubic-bezier(0.32, 0.72, 0, 1), scale 0.15s, opacity 0.15s; }
+.tab-bar[data-minimized] .tab-bar-talk { width: 3rem; height: 3rem; }
+/* Around the button that listens, a ring as wide as the voice is loud */
+.voice-orb[data-listening] { box-shadow: 0 0 0 calc(0.25rem + var(--level, 0) * 1.25rem) color-mix(in oklab, var(--color-primary) 22%, transparent); transition: box-shadow 0.08s linear; }
 .tab-bar[data-minimized] .tab-bar-tabs { flex-grow: 0; height: 3rem; }
 .tab-bar[data-minimized] .tab-bar-item:not([aria-current]) { flex-grow: 0; overflow: hidden; opacity: 0; pointer-events: none; }
 .tab-bar[data-minimized] .tab-bar-item[aria-current] { background: transparent; }

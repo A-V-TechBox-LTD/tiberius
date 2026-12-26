@@ -2,7 +2,7 @@
 
 import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { Search, Sparkles } from "lucide-react";
+import { Mic, Search, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { HOME, sectionsFor, type NavItem } from "@/lib/nav";
 import { useNavPath } from "@/lib/use-nav-path";
@@ -12,15 +12,19 @@ import { BrandMark } from "@/components/BrandMark";
 import { AccountMenu } from "@/components/AccountMenu";
 import { CommandPalette, type PaletteItem } from "@/components/CommandPalette";
 import { MobileShell } from "@/components/MobileShell";
+import { VoiceSheet } from "@/components/voice/VoiceSheet";
+import { useVoice } from "@/components/voice/use-voice";
 
 interface Props {
   user: { email: string; displayName?: string | null; isAdmin: boolean };
   webapp: WebappInfo;
+  voice: boolean;   // it can be talked to: the microphone button is there
 }
 
 // Desktop: sidebar with brand and search at the top, navigation, account menu at the bottom.
 // Phone: MobileShell (title bar and floating tab bar)
-export default function AppSidebar({ user, webapp }: Props) {
+export default function AppSidebar({ user, webapp, voice: canTalk }: Props) {
+  const voice = useVoice();
   const { path, press } = useNavPath();
   const [paletteOpen, setPaletteOpen] = useState(false);
   const isMac = useSyncExternalStore(() => () => {}, () => /Mac|iPhone|iPad/.test(navigator.platform), () => false);
@@ -75,16 +79,20 @@ export default function AppSidebar({ user, webapp }: Props) {
           <WebappBrandText title={webapp.title} />
         </div>
 
-        <div className="px-3 pt-3">
+        <div className="flex gap-2 px-3 pt-3">
           <button
             type="button"
             onClick={() => setPaletteOpen(true)}
-            className="flex w-full items-center gap-2 rounded-md border bg-card px-2.5 py-1.5 text-sm text-muted-foreground shadow-xs transition-colors hover:text-foreground"
+            className="flex min-w-0 flex-1 items-center gap-2 rounded-md border bg-card px-2.5 py-1.5 text-sm text-muted-foreground shadow-xs transition-colors hover:text-foreground"
           >
             <Search className="h-4 w-4 shrink-0" />
             <span className="flex-1 text-left">Search…</span>
             <kbd className="rounded border bg-muted px-1.5 font-sans text-[0.6875rem]">{isMac ? "⌘K" : "Ctrl K"}</kbd>
           </button>
+          {canTalk && (
+            <button type="button" onClick={voice.start} aria-label="Talk to Tiberius" title="Talk to Tiberius"
+              className="flex shrink-0 items-center rounded-md border bg-card px-2 text-muted-foreground shadow-xs transition-colors hover:text-foreground"><Mic className="h-4 w-4" /></button>
+          )}
         </div>
 
         <nav className="flex-1 overflow-y-auto p-3 flex flex-col [@media(max-height:48rem)]:py-2">
@@ -96,7 +104,8 @@ export default function AppSidebar({ user, webapp }: Props) {
         </div>
       </aside>
 
-      <MobileShell />
+      <MobileShell onTalk={canTalk ? voice.start : undefined} />
+      <VoiceSheet voice={voice} />
 
       <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} pages={paletteItems} />
     </>

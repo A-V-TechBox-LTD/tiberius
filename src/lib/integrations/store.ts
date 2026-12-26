@@ -9,7 +9,7 @@ import { forgetHomePods, restartHomepodSpotify } from "./homepod";
 import { forgetHomePodStore } from "./homepod-store";
 import { forgetIntegrationAreas } from "@/lib/location/areas";
 import { SECURITY_CONVENTIONS } from "@/lib/security-conventions";
-import type { AiModel, IntegrationStatus, IntegrationSummary, LinkCount, ProviderKey } from "./types";
+import type { AiModel, IntegrationStatus, IntegrationSummary, LinkCount, ProviderKey, SpeechUsage } from "./types";
 import type { RoborockConfig } from "./roborock";
 
 // Each provider's settings and secrets, stored as encrypted JSON in webapp_integrations.config
@@ -42,6 +42,9 @@ export type HomePodConfig = { method: "local"; discover: boolean; hosts: string[
 // backup: Claude's token for when the sign-in is over (claude-code.ts), and its end
 export type AiSettings = { method: "oauth"; signIn?: Record<string, string>; account?: string; signInEnds?: number; signedInAt?: number; backup?: { token: string; ends: number }; model?: string; modelLabel?: string; effort?: string; models?: AiModel[] };
 
+// ElevenLabs: the voice ("": none), the language ("": any) and who thinks ("": the AI of the chats). voices, usage: as of the last check
+export type ElevenLabsSettings = { method: "key"; apiKey: string; voice?: string; language: string; answers?: string; voices?: { value: string; label: string; sample?: string }[]; usage?: SpeechUsage };
+
 export type IntegrationConfig =
   | ({ provider: "shelly" } & ShellyConfig)
   | ({ provider: "tuya" } & TuyaConfig)
@@ -56,6 +59,7 @@ export type IntegrationConfig =
   | ({ provider: "spotify" } & SpotifyConfig)
   | ({ provider: "homepod" } & HomePodConfig)
   | { provider: "weather"; method: "home" }   // nothing to keep: it is for the Home zone
+  | ({ provider: "elevenlabs" } & ElevenLabsSettings)
   | ({ provider: "anthropic" | "openai" } & AiSettings);
 
 export type Integration = {
@@ -197,6 +201,7 @@ export function summarize(i: Integration): IntegrationSummary {
     ...(c.provider === "spotify" ? { clientId: c.clientId, soloist: !!c.soloistKey, signInEnds: spotifySignInEnds(i) ?? undefined, reminderEmail: c.reminderEmail ?? "", reminderDays: c.reminderDays ?? 14, ...(c.account ? { account: c.account } : {}) } : {}),
     ...(c.provider === "homepod" ? { address: c.hosts.length ? `${c.discover ? "Network and " : ""}${c.hosts.length === 1 ? c.hosts[0] : `${c.hosts.length} addresses`}` : c.discover ? "Found on the network" : "No address", hosts: c.hosts, discover: c.discover } : {}),
     ...(c.provider === "anthropic" || c.provider === "openai" ? { account: c.account, signedIn: !!(c.signIn || c.backup), model: c.model, effort: c.effort, ...(c.signIn && c.signInEnds ? { signInEnds: new Date(c.signInEnds).toISOString() } : {}), ...(c.backup ? { backup: { ends: new Date(c.backup.ends).toISOString(), used: !c.signIn } } : {}) } : {}),
+    ...(c.provider === "elevenlabs" ? { voice: c.voice, language: c.language ?? "", answers: c.answers ?? "" } : {}),
     ...(i.link && i.link.total ? { link: i.link } : {}),
   };
 }

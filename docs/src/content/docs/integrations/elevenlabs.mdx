@@ -1,0 +1,77 @@
+---
+title: ElevenLabs (voice)
+description: Press the microphone, say what you want, and hear the answer.
+---
+import { Steps, Tabs, TabItem } from '@astrojs/starlight/components';
+import Settings from '../../../components/Settings.astro';
+import Example from '../../../components/Example.astro';
+import Shot from '../../../components/Shot.astro';
+
+ElevenLabs hears what you say and reads the answer aloud. Claude or ChatGPT does the thinking.
+
+You need:
+
+- A free [ElevenLabs account](https://elevenlabs.io/app/sign-up).
+- [Claude](../anthropic/) or [ChatGPT](../openai/) connected.
+- Tiberius open at its [HTTPS address](../../guides/https/). Browsers allow the microphone only there.
+
+## Get the key
+
+<Steps>
+
+1. Open [API keys](https://elevenlabs.io/app/developers/api-keys) in ElevenLabs and create a key.
+2. Allow it **Speech to Text**, **Text to Speech** and **Voices** (Read), then copy it. **User** (Read) is optional: it shows in Tiberius how much of the month is used.
+
+</Steps>
+
+## Add it
+
+<Tabs syncKey="way">
+<TabItem label="In Tiberius">
+
+<Steps>
+
+1. Open **Management → Integrations** and press **Add Integration**.
+2. Choose **ElevenLabs**, paste the key, and press **Add**.
+
+</Steps>
+
+</TabItem>
+<TabItem label="In Docker">
+
+Add to `.env`:
+
+<Example of="elevenlabs" />
+
+<Settings of="elevenlabs" />
+
+Then run `docker compose up -d`.
+
+</TabItem>
+</Tabs>
+
+## Talk
+
+Press the microphone: at the bottom on a phone, beside the search on a computer. The first time, allow the microphone.
+
+- "Turn off the lights in the kitchen"
+- "Is a window open?"
+- "Start the movie scene"
+
+It is sent when you stop talking. What it does ends with a short sound; a question gets a spoken answer. Anything that lets someone in, such as a door, a lock or an alarm, waits until you press **Yes, do it**.
+
+<Shot name="voice" alt="The voice window after a light was turned on, a question with its answer, and the garage door asking first" />
+
+## Choose
+
+On the integration's page:
+
+- **Who thinks:** any model of Claude or ChatGPT you have connected. A smaller one answers sooner.
+- **Voice:** press the speaker beside it to hear it, or choose none and read the answers.
+- **Language:** what you speak.
+
+## What it uses
+
+Your ElevenLabs plan's monthly credits, for hearing and for speaking. When they are used up, voice waits until they start again; everything else in Tiberius goes on. Your recording and the names of your devices go to ElevenLabs; what you said and how your home is now go to Claude or ChatGPT.
+
+<p class="checked">Checked December 2026: <a href="https://elevenlabs.io/docs/api-reference/authentication">ElevenLabs: API keys</a>, <a href="https://elevenlabs.io/pricing/api">ElevenLabs: prices</a></p>

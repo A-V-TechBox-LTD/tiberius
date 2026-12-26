@@ -125,6 +125,10 @@
 			{
 				"name": "Your own plan",
 				"text": "It uses the Claude or ChatGPT plan you already have. You sign in; there is no API key."
+			},
+			{
+				"name": "Talk to it",
+				"text": "Press the microphone and say what you want, or ask about your home and hear the answer. Doors, locks and alarms ask you first. With a free ElevenLabs account."
 			}
 		]
 	},

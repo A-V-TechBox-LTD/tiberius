@@ -27,10 +27,11 @@ export interface SignInFiles { main: string; ended: string; read: (dir: string) 
 
 // One question to an AI, with Tiberius's own tools and none of the program's: it can't run commands or read files here
 export interface AiTool { name: string; description: string; schema: object }
+export interface AiDid { text: string; failed?: boolean }
 export interface AiQuestion {
   model: string; effort?: string; system: string; prompt: string; rounds: number; signal: AbortSignal;
   pictures?: { type: string; data: Buffer }[];   // shown to it with the question
-  tools: AiTool[]; run: (name: string, input: unknown) => { text: string; failed?: boolean };
+  tools: AiTool[]; run: (name: string, input: unknown) => AiDid | Promise<AiDid>;
   text: (text: string) => void; busy: () => void;
 }
 export type AiEnd = "done" | "unfinished" | "declined" | "long";

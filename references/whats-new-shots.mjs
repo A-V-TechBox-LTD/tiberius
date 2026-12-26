@@ -85,13 +85,14 @@ function displayScreen() {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="752" viewBox="0 0 1280 752" font-family="Inter,DejaVu Sans,sans-serif"><rect width="1280" height="752" fill="#0d1016"/><text x="48" y="140" font-size="118" font-weight="300" fill="#fff">18:42</text><text x="52" y="188" font-size="27" fill="#9aa3b2">Thursday, 24 December</text><text x="1232" y="112" font-size="58" font-weight="300" fill="#fff" text-anchor="end">16°</text><text x="1232" y="150" font-size="24" fill="#9aa3b2" text-anchor="end">Partly cloudy</text>${T(48,232,282,206,true,bulb,"Livingroom Light","On")}${T(349,232,282,206,false,bulb,"Kitchen Light","Off")}${T(650,232,282,206,false,blind,"Blinds","Open 40 %")}${T(951,232,281,206,false,therm,"Thermostat","21.500 °C".replace("500","5"))}${T(48,457,282,206,false,plug,"Coffee machine","Off")}${T(349,457,282,206,true,bulb,"Hallway","On")}${T(650,457,282,206,false,cam,"Front door","Live")}${T(951,457,281,206,false,music,"Radio","Paused")}<circle cx="616" cy="710" r="7" fill="#fff"/><circle cx="640" cy="710" r="7" fill="#4a5160"/><circle cx="664" cy="710" r="7" fill="#4a5160"/></svg>`;
 }
 
-// Anthropic and OpenAI as signed in, without signing in: settings the app can read (TIBERIUS_ENCRYPTION_KEY: the app's own)
+// Settings the app can read (TIBERIUS_ENCRYPTION_KEY: the app's own)
+const encrypt = config => {
+  const iv = crypto.randomBytes(12), c = crypto.createCipheriv("aes-256-gcm", crypto.createHash("sha256").update(process.env.TIBERIUS_ENCRYPTION_KEY ?? "").digest(), iv);
+  const data = Buffer.concat([c.update(JSON.stringify(config), "utf8"), c.final()]);
+  return [iv, c.getAuthTag(), data].map(x => x.toString("hex")).join(":");
+};
+// Anthropic and OpenAI as signed in, without signing in
 function addAis() {
-  const encrypt = config => {
-    const iv = crypto.randomBytes(12), c = crypto.createCipheriv("aes-256-gcm", crypto.createHash("sha256").update(process.env.TIBERIUS_ENCRYPTION_KEY ?? "").digest(), iv);
-    const data = Buffer.concat([c.update(JSON.stringify(config), "utf8"), c.final()]);
-    return [iv, c.getAuthTag(), data].map(x => x.toString("hex")).join(":");
-  };
   const rows = [["anthropic", "Anthropic", { method: "oauth", signIn: { ".credentials.json": "{}" }, account: "alex@example.com", model: "opus", modelLabel: "Opus 5.6" }],
     ["openai", "OpenAI", { method: "oauth", signIn: { "auth.json": "{}" }, account: "alex@example.com", model: "gpt-6.3-astra", modelLabel: "GPT-6.3 Astra" }]];
   for (const [provider, name, config] of rows) sql(`INSERT INTO webapp_integrations (provider, name, config, status) VALUES ('${provider}', '${name}', '${encrypt(config)}', 'connected')`);
@@ -1643,6 +1644,29 @@ const scenes = [
       await p.getByText("The rest is as it was").waitFor();
     },
     after: () => { sql("DELETE FROM webapp_floorplans; DELETE FROM webapp_ai_talks; DELETE FROM webapp_dashboard_images WHERE dashboard_id<0"); removeAis(); } },
+  // The microphone button: something done, a question answered, a door that asks first. What is said and what comes of it are given here
+  { image: "voice", path: "/api/health", admin: true,
+    before() {
+      addAis();
+      sql(`INSERT INTO webapp_integrations (provider, name, config, status) VALUES ('elevenlabs', 'ElevenLabs', '${encrypt({ provider: "elevenlabs", apiKey: "shot", voice: "", language: "en", voices: [] })}', 'connected')`);
+    },
+    after: () => sql("DELETE FROM webapp_integrations"),
+    run(p) {
+      const talk = events => ({ path: "/management", run: async q => {
+        await q.route("**/api/voice", r => r.fulfill({ contentType: "application/x-ndjson", body: events.map(e => JSON.stringify(e) + "\n").join("") }));
+        await q.evaluate(() => { navigator.mediaDevices.getUserMedia = async () => { const c = new AudioContext(), to = c.createMediaStreamDestination(), tone = c.createOscillator(); tone.connect(to); tone.start(); return to.stream; }; });
+        await q.getByRole("button", { name: "Talk to Tiberius" }).filter({ visible: true }).click();
+        await q.getByText("Listening…").waitFor();
+        await q.waitForTimeout(400);
+        await q.getByRole("button", { name: "Send" }).click();
+        await q.getByRole("button", { name: "Speak again" }).waitFor();
+      } });
+      return phones(p, [
+        talk([{ type: "heard", text: "Turn on the kitchen light." }, { type: "did", done: ["Kitchen light: On"], failed: [] }]),
+        talk([{ type: "heard", text: "Is a window open?" }, { type: "answer", text: "Yes, the one in the bedroom. All the others are closed." }]),
+        talk([{ type: "heard", text: "Open the garage." }, { type: "confirm", what: ["Garage door: Open"], plan: { actions: [{}], scenes: [], flows: [] } }]),
+      ]);
+    } },
   // The front picture of the README and the documentation: a dashboard as Home, on a full-size screen. Goes to docs/src/assets
   { image: "showcase", path: "/api/health", admin: true,
     async before() {

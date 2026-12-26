@@ -1,6 +1,6 @@
 {
   "name": "app",
-  "version": "0.1.243",
+  "version": "0.1.244",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -8,7 +8,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint --max-warnings 0 --cache --cache-location .next/cache/eslint/ --cache-strategy content",
-    "test": "node --experimental-transform-types --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./tests/setup.mjs --test \"tests/*.test.ts\""
+    "test": "node --experimental-transform-types --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./tests/setup.mjs --test --test-force-exit \"tests/*.test.ts\""
   },
   "dependencies": {
     "@azure/msal-node": "^7.2.5",

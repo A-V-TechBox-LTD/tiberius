@@ -35,7 +35,7 @@ export async function deleteScene(id: number) {
 
 // Sets every device in the scene at once (one device's actions in order); by: who started it ("Scene: Movie by …").
 // Answers what failed, in plain words
-export async function runScene(scene: Scene, by: string, ip?: string): Promise<string[]> {
+export async function runScene(scene: Pick<Scene, "actions">, by: string, ip?: string): Promise<string[]> {
   const perDevice = new Map<string, SceneAction[]>();
   for (const a of scene.actions) perDevice.set(`${a.integrationId}:${a.deviceId}`, [...perDevice.get(`${a.integrationId}:${a.deviceId}`) ?? [], a]);
   const failed: string[] = [];

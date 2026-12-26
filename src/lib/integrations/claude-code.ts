@@ -269,7 +269,7 @@ async function serveTools({ tools, run }: AiQuestion) {
       const answer = (result: object) => end(200, { jsonrpc: "2.0", id: m.id, result });
       if (m.method === "initialize") return answer({ protocolVersion: m.params?.protocolVersion, capabilities: { tools: {} }, serverInfo: { name: "tiberius", version: "1" } });
       if (m.method === "tools/list") return answer({ tools: tools.map(t => ({ name: t.name, description: t.description, inputSchema: t.schema })) });
-      if (m.method === "tools/call") { const r = run(m.params?.name ?? "", m.params?.arguments); return answer({ content: [{ type: "text", text: r.text }], isError: !!r.failed }); }
+      if (m.method === "tools/call") { const r = await run(m.params?.name ?? "", m.params?.arguments); return answer({ content: [{ type: "text", text: r.text }], isError: !!r.failed }); }
       if (m.method === "ping") return answer({});
       end(200, { jsonrpc: "2.0", id: m.id, error: { code: -32601, message: "Not supported" } });
     } catch { if (!res.headersSent) end(400); }

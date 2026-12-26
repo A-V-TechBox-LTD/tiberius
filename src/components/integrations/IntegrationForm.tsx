@@ -27,10 +27,11 @@ interface Form {
   clientId: string;                                           // Spotify: the Client ID of the owner's Spotify app
   tls: boolean; prefix: string;                               // MQTT
   site: string;                                               // UniFi
+  apiKey: string;                                             // ElevenLabs
   discover: boolean;                                          // HomePod: find speakers on the network
 }
 
-const EMPTY: Form = { name: "", method: "", host: "", authKey: "", region: "eu", accessId: "", accessSecret: "", https: true, username: "admin", password: "", email: "", code: "", baseUrl: "", clientId: "", soloistKey: "", reminderEmail: "", reminderDays: "14", discover: true, tls: false, prefix: "homeassistant", site: "default" };
+const EMPTY: Form = { name: "", method: "", host: "", authKey: "", region: "eu", accessId: "", accessSecret: "", https: true, username: "admin", password: "", email: "", code: "", baseUrl: "", clientId: "", soloistKey: "", reminderEmail: "", reminderDays: "14", discover: true, tls: false, prefix: "homeassistant", site: "default", apiKey: "" };
 
 export function Field({ label, hint, children }: { label: string; hint?: React.ReactNode; children: React.ReactNode }) {
   return (
@@ -145,6 +146,7 @@ export function IntegrationForm({ open, onOpenChange, added, editing, onSaved }:
     : provider === "homepod" ? form.discover || !!form.host.trim()
     : provider === "mqtt" ? !!form.host.trim() && !!form.prefix.trim()
     : provider === "unifi" ? !!form.host.trim() && (form.username.trim() ? form.password !== "" || (editingSame && !!editing?.account) : editingSame && !editing?.account)
+    : provider === "elevenlabs" ? needs(form.apiKey.trim())
     : provider === "openai" || provider === "anthropic" || provider === "weather" || provider === "matter" ? true
     : false);
 
@@ -174,6 +176,7 @@ export function IntegrationForm({ open, onOpenChange, added, editing, onSaved }:
       ...(provider === "spotify" ? { clientId: form.clientId.trim(), soloistKey: form.soloistKey.trim(), ...(editing ? { reminderEmail: form.reminderEmail.trim(), reminderDays: Number(form.reminderDays) } : {}) } : {}),
       ...(provider === "mqtt" ? { host: form.host, tls: form.tls, username: form.username.trim(), password: form.password, prefix: form.prefix } : {}),
       ...(provider === "unifi" ? { host: form.host, username: form.username.trim(), password: form.password, site: form.site } : {}),
+      ...(provider === "elevenlabs" ? { apiKey: form.apiKey.trim() } : {}),
       ...(provider === "homepod" ? { discover: form.discover, hosts: form.host } : {}),
     };
     const res = await fetch(editing ? `/api/management/integrations/${editing.id}` : "/api/management/integrations", {
@@ -195,6 +198,7 @@ export function IntegrationForm({ open, onOpenChange, added, editing, onSaved }:
     else if (provider === "matter") toast.success(editing ? "Saved" : "Added. Now add its devices.");
     else toast.success(editing ? "Saved and connected" : "Integration added and connected");
     close(false);
+    if (provider === "elevenlabs") router.refresh();   // the microphone button
     if (editing && json.integration) onSaved?.({ ...json, integration: json.integration, devices: json.devices ?? [] });
     else router.push(`/integrations/${json.number}`);
   }
@@ -408,6 +412,18 @@ export function IntegrationForm({ open, onOpenChange, added, editing, onSaved }:
                 </Field>
                 <Field label="Password">
                   <SecretInput value={form.password} onChange={v => set("password", v)} isSet={editingSame && !!editing?.account} placeholder={secretPlaceholder} />
+                </Field>
+              </>
+            )}
+
+            {provider === "elevenlabs" && (
+              <>
+                <p className="text-sm text-muted-foreground">
+                  A free account is enough. Create a key and allow it Speech to Text, Text to Speech, and Voices (Read); a new key may do nothing until you do. User (Read) also shows how much of the month is used.
+                  {" "}<a href="https://elevenlabs.io/app/developers/api-keys" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-medium text-brand hover:underline">Open API keys <ExternalLink className="h-3 w-3" /></a>
+                </p>
+                <Field label="API key">
+                  <SecretInput value={form.apiKey} onChange={v => set("apiKey", v)} isSet={editingSame} placeholder={secretPlaceholder} />
                 </Field>
               </>
             )}
