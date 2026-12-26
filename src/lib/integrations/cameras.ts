@@ -3,13 +3,14 @@ import { db } from "@/lib/db";
 import { ai_talks, dashboards, device_areas, device_events, device_states, flows, integrations, sample_series, scenes } from "@/lib/db/schema";
 import { decrypt, encrypt } from "@/lib/encryption";
 import { shared } from "@/lib/shared";
-import { createIntegration, getIntegration, listIntegrations, updateIntegration, type Integration, type RtspCamera } from "./store";
+import { createIntegration, getIntegration, listIntegrations, updateIntegration, type EsphomeDevice, type Integration, type RtspCamera } from "./store";
 import { providerInfo } from "./types";
 
-// Cameras by their address are the devices of one integration, however many there are: the first makes it, the others join it
+// Cameras, and ESPHome devices, by their address are the devices of one integration, however many there are: the first makes
+// it, the others join it
 
 const NAME = providerInfo("rtsp")!.label;
-export const MAX_CAMERAS = 100;
+const MOST = 100;
 const REMEMBERED = [device_states, device_events, device_areas, sample_series] as const;
 
 // One change at a time: two saved at once would undo each other
@@ -20,12 +21,12 @@ function inTurn<T>(job: () => Promise<T>): Promise<T> {
   return run;
 }
 
-const newId = () => `c${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36).padStart(2, "0")}`;
+const newId = (letter: string) => `${letter}${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36).padStart(2, "0")}`;
 
 export const addCamera = (camera: Omit<RtspCamera, "id">) => inTurn(async () => {
-  const i = (await listIntegrations()).find(x => x.config.provider === "rtsp"), added = { id: newId(), ...camera };
+  const i = (await listIntegrations()).find(x => x.config.provider === "rtsp"), added = { id: newId("c"), ...camera };
   if (i?.config.provider !== "rtsp") return { id: await createIntegration(NAME, { provider: "rtsp", method: "local", cameras: [added] }), camera: added };
-  if (i.config.cameras.length >= MAX_CAMERAS) throw new Error(`There is room for ${MAX_CAMERAS} cameras`);
+  if (i.config.cameras.length >= MOST) throw new Error(`There is room for ${MOST} cameras`);
   await updateIntegration(i.id, { config: { ...i.config, cameras: [...i.config.cameras, added] } });
   return { id: i.id, camera: added };
 });
@@ -36,10 +37,32 @@ export const changeCamera = (id: number, cameraId: string, change: (was: RtspCam
   await updateIntegration(id, { config: { ...c, cameras: c.cameras.flatMap(x => x.id === cameraId ? change(x) ?? [] : x) } });
 });
 
+export const addEsphome = (device: Omit<EsphomeDevice, "id">) => inTurn(async () => {
+  const i = (await listIntegrations()).find(x => x.config.provider === "esphome"), added = { id: newId("e"), ...device };
+  if (i?.config.provider !== "esphome") return { id: await createIntegration(providerInfo("esphome")!.label, { provider: "esphome", method: "local", devices: [added] }), device: added };
+  if (i.config.devices.some(d => d.host === device.host)) throw new Error("This device is here already");
+  if (i.config.devices.length >= MOST) throw new Error(`There is room for ${MOST} devices`);
+  await updateIntegration(i.id, { config: { ...i.config, devices: [...i.config.devices, added] } });
+  return { id: i.id, device: added };
+});
+
+export const changeEsphome = (id: number, deviceId: string, change: (was: EsphomeDevice) => EsphomeDevice | null) => inTurn(async () => {
+  const c = (await getIntegration(id))?.config;
+  if (c?.provider !== "esphome") throw new Error("Not found");
+  await updateIntegration(id, { config: { ...c, devices: c.devices.flatMap(x => x.id === deviceId ? change(x) ?? [] : x) } });
+});
+
 // Removed: with its history, graphs and area
+async function forgetDevice(id: number, deviceId: string) {
+  for (const t of REMEMBERED) await db.delete(t).where(and(eq(t.integrationId, id), eq(t.deviceId, deviceId)));
+}
 export async function removeCamera(i: Integration, cameraId: string) {
   await changeCamera(i.id, cameraId, () => null);
-  for (const t of REMEMBERED) await db.delete(t).where(and(eq(t.integrationId, i.id), eq(t.deviceId, cameraId)));
+  await forgetDevice(i.id, cameraId);
+}
+export async function removeEsphome(i: Integration, deviceId: string) {
+  await changeEsphome(i.id, deviceId, () => null);
+  await forgetDevice(i.id, deviceId);
 }
 
 // ── Until v0.1.220 each camera was an integration of its own, with one device "camera" ──

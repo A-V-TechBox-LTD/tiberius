@@ -51,6 +51,14 @@ export const switchesOf = (d: Device) => d.controls.filter((c): c is Extract<Dev
 export const powerSwitchesOf = (d: Device) => d.kind === "camera" || d.kind === "media" || d.kind === "vacuum" ? []
   : switchesOf(d).filter(c => !/child_?lock|^set:/i.test(c.key) && ((d.kind !== "cover" && d.kind !== "display") || c.key.startsWith("switch")));
 
+// What its maker calls configuration, on a device that has a lot of it (a voice speaker has over a hundred: its microphones,
+// its lights…): apart from what is used every day. Few of them stand with the rest
+const MANY = 8;
+export function settingsOf(d: Device): DeviceControl[] {
+  const all = d.controls.filter(c => c.key.startsWith("set:"));
+  return all.length > MANY ? all : [];
+}
+
 // A blind, curtain, gate or garage door that isn't fully closed: what its state says ("Partly open"), else its position
 export function isOpenCover(d: Device): boolean {
   if (d.kind !== "cover" || !d.online) return false;

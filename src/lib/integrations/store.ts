@@ -23,6 +23,9 @@ export type FrigateConfig = { method: "local"; host: string; https: boolean; use
 // Cameras by their RTSP address (kept without the login), each a device: all in one integration (cameras.ts)
 export type RtspCamera = { id: string; name: string; url: string; username: string; password: string };
 export type RtspConfig = { method: "local"; cameras: RtspCamera[] };
+// ESPHome devices by their address, all in one integration (cameras.ts). key: "" for one that isn't encrypted
+export type EsphomeDevice = { id: string; name: string; host: string; key: string };
+export type EsphomeConfig = { method: "local"; devices: EsphomeDevice[] };
 // Broadlink: one integration, many devices (one per address); each remote's learned buttons are kept by its address
 // Spotify: the owner's own Spotify app (its Client ID) and the account signed in through it (PKCE, no secret); player:
 // the Spotify Connect device it was last set to or played on; soloistKey: for Spotify's player on HomePods;
@@ -51,6 +54,7 @@ export type IntegrationConfig =
   | ({ provider: "reolink" } & ReolinkConfig)
   | ({ provider: "frigate" } & FrigateConfig)
   | ({ provider: "rtsp" } & RtspConfig)
+  | ({ provider: "esphome" } & EsphomeConfig)
   | ({ provider: "roborock" } & RoborockConfig)
   | ({ provider: "broadlink" } & BroadlinkConfig)
   | { provider: "matter"; method: "code" }   // its keys and devices are in its link data (matter.ts)
@@ -99,6 +103,7 @@ function upgrade(c: Record<string, unknown>): IntegrationConfig {
     return { provider: "broadlink", method: "local", hosts: host ? [host] : [], commands: commands.map(x => ({ host, name: x.name, code: x.code })) };
   }
   if (c.provider === "rtsp" && !Array.isArray(c.cameras)) return { provider: "rtsp", method: "local", cameras: [] };
+  if (c.provider === "esphome" && !Array.isArray(c.devices)) return { provider: "esphome", method: "local", devices: [] };
   // Unreadable settings (above): no speakers, rather than a page that can't open
   if (c.provider === "homepod" && !Array.isArray(c.hosts)) return { ...c, discover: false, hosts: [] } as unknown as IntegrationConfig;
   // Saved by older versions: sign-ins of another player (before v0.1.182), this server's typed address (before v0.1.185)
@@ -156,6 +161,7 @@ export async function deleteIntegration(id: number) {
   if (gone?.config.provider === "mqtt") (await import("./mqtt")).forgetMqtt(id);
   if (gone?.config.provider === "unifi") (await import("./unifi")).forgetUnifi(id);
   if (gone?.config.provider === "rtsp") (await import("./rtsp")).forgetRtsp(id);
+  if (gone?.config.provider === "esphome") (await import("./esphome")).forgetEsphome(id);
   await db.delete(integrations).where(eq(integrations.id, id));
   await forgetIntegration(id);
   await forgetLinks(id);

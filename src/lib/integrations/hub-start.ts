@@ -9,6 +9,7 @@ import { configureHub, startHub, subscribe, type DeviceProvider, type PushStart 
 import { dropYouTubeMusic, getIntegration, listIntegrations } from "./store";
 import { watchShelly } from "./shelly";
 import { watchTuya } from "./tuya";
+import { watchEsphome } from "./esphome";
 import { watchFrigate } from "./frigate";
 import { joinCameras } from "./cameras";
 import { applyVariables } from "./from-env";
@@ -34,6 +35,7 @@ async function sourcesFor(id: number): Promise<{ provider: DeviceProvider; sourc
     case "tuya": sources.push(["tuya-local", emit => watchTuya(i, emit)]); break;
     case "frigate": sources.push(["frigate-ws", emit => watchFrigate(c, emit)]); break;
     case "roborock": sources.push(["roborock-mqtt", emit => watchRoborock(i, emit)]); break;
+    case "esphome": sources.push(["esphome", emit => watchEsphome(i, c, emit)]); break;
     case "homepod": sources.push(["homepod", emit => watchHomePods(i, emit)]); break;
     case "matter": sources.push(["matter", emit => watchMatter(i, emit)]); break;
     case "mqtt": sources.push(["mqtt", emit => watchMqtt(i, c, emit)]); break;

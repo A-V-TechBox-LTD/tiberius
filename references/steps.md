@@ -1462,3 +1462,10 @@ Check: `docker buildx build --platform linux/amd64,linux/arm64 .` without binfmt
 - Tested without an account or a sign-in: a stand-in ElevenLabs preloaded with `NODE_OPTIONS=--require`, stand-in `claude` and `codex` programs in the temp folder, and Chromium with `--use-fake-device-for-media-stream --use-file-for-fake-audio-capture=<wav>`. How long the real AI thinks was not measured.
 - Test pitfall: a closed dialog stays in the page while its closing animation runs; on a busy machine look for it after 1.5 s, not at once.
 - A text cut by `line-clamp` inside a button is centred, as a button's text is: `SelectTrigger` has `text-left`.
+
+## ESPHome, and an Echo Dot as a voice (v0.1.245)
+
+- Asked for by the user, for an Echo Dot 2nd generation with TECHO5 Dot instead of Home Assistant Voice. TECHO5's daemon doesn't care who connects: any ESPHome client is served. Not yet tried on a real Echo.
+- Tested against `sim_voice_assistant` of `ygelfand/go-esphome-device`, the library the Echo's own software is built on: encrypted and not, wrong keys, a wake word turn, a question back, a refused garage, streamed sound, a cut connection. Its `audio.go` needs a sound card's library: replaced by an empty `playAudio` it builds with `CGO_ENABLED=0`. Without `FeatureSpeaker` it behaves as the Echo does.
+- An Echo lists some 150 settings of its own. In the AI's prompt they would slow every question; on the page they bury the volume. Hence `settingsOf()`.
+- `letsIn()` looked at the device's kind first, so a relay "Garage door" on a speaker or a light would have been done without asking. A control's own name counts now, whatever the device is.

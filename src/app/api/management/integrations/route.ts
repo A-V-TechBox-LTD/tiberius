@@ -3,9 +3,10 @@ import { requireUser } from "@/lib/api-auth";
 import { logAudit } from "@/lib/audit";
 import { getClientIp } from "@/lib/client-ip";
 import { describeError } from "@/lib/errors";
-import { addCamera } from "@/lib/integrations/cameras";
+import { addCamera, addEsphome } from "@/lib/integrations/cameras";
+import { esphomeProblem } from "@/lib/integrations/esphome";
 import { cameraProblem } from "@/lib/integrations/rtsp";
-import { buildCamera, buildConfig, cameraInput, integrationInput } from "@/lib/integrations/input";
+import { buildCamera, buildConfig, buildEsphome, cameraInput, esphomeInput, integrationInput } from "@/lib/integrations/input";
 import { createIntegration, getIntegration, listIntegrations, signInPath, summarize } from "@/lib/integrations/store";
 import { restartHomepodSpotify } from "@/lib/integrations/homepod";
 import { loadDevices } from "@/lib/integrations";
@@ -35,6 +36,18 @@ export async function POST(req: NextRequest) {
       restart(id);
       const { integration } = await loadDevices(i);
       return NextResponse.json({ id, number: i.number, integration, camera: camera.id, error: cameraProblem(id, camera.id) });
+    } catch (err) { return NextResponse.json({ error: describeError(err) }, { status: 400 }); }
+  }
+  // And so does an ESPHome device
+  if (parsed.data.provider === "esphome") {
+    const input = esphomeInput.safeParse(body), made = input.success ? buildEsphome(input.data) : input.error.issues[0]?.message ?? "Invalid input";
+    if (typeof made === "string") return NextResponse.json({ error: made }, { status: 400 });
+    try {
+      const { id, device } = await addEsphome(made), i = (await getIntegration(id))!;
+      await logAudit({ userEmail: user.email, action: "create", resource: "device", detail: `${i.name} · ${device.name}`, ip: getClientIp(req) });
+      restart(id);
+      const { integration } = await loadDevices(i);
+      return NextResponse.json({ id, number: i.number, integration, error: esphomeProblem(id, device.id) });
     } catch (err) { return NextResponse.json({ error: describeError(err) }, { status: 400 }); }
   }
   const config = await buildConfig(parsed.data);

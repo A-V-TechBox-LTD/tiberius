@@ -3,6 +3,7 @@ import { listShellyDevices, shellyAction } from "./shelly";
 import { listTuyaDevices, searchingLocally, tuyaAction, withTuyaSpecification } from "./tuya";
 import { listReolinkDevices, reolinkAction } from "./reolink";
 import { frigateAction, listFrigateDevices } from "./frigate";
+import { esphomeAction, listEsphome } from "./esphome";
 import { listRtsp } from "./rtsp";
 import { listRoborockDevices, roborockAction, roborockSearching } from "./roborock";
 import { broadlinkAction, listBroadlinkDevices } from "./broadlink";
@@ -43,6 +44,7 @@ async function devicesOf(i: Integration, search: boolean): Promise<Device[]> {
     case "reolink": return (await listReolinkDevices(i)).map(d => ({ ...d, via: "local" as const }));
     case "frigate": return (await listFrigateDevices(c)).map(d => ({ ...d, via: "local" as const }));
     case "rtsp": return listRtsp(i, c);
+    case "esphome": return listEsphome(i, c);
     case "broadlink": return (await listBroadlinkDevices(c)).map(d => ({ ...d, via: "local" as const }));
     case "homepod": return listHomePods(i, search);
     case "matter": return listMatterDevices(i);
@@ -125,6 +127,7 @@ async function sendAction(i: Integration, deviceId: string, key: string, value: 
     case "matter": return matterAction(i, deviceId, key, value);
     case "mqtt": return mqttAction(i, c, deviceId, key, value);
     case "unifi": return unifiAction(i, c, deviceId, key, value);
+    case "esphome": return esphomeAction(i, c, deviceId, key, value);
     case "rtsp": throw new Error("This camera has nothing to control");
     case "weather": throw new Error("The weather can't be controlled");
     case "anthropic": case "openai": case "elevenlabs": throw new Error("It has no devices");

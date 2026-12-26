@@ -1,25 +1,13 @@
 // The microphone, in the browser: records until it is quiet again, and plays what comes back
+import { listener } from "@/lib/voice/listener";
 import { MAX_SECONDS } from "@/lib/voice/types";
 
 const FORMATS = ["audio/webm;codecs=opus", "audio/mp4", "audio/ogg;codecs=opus"];
-const QUIET_AFTER = 1100, NOTHING_AFTER = 7000;   // ms: silence that ends what is said, and that means nothing was said
 
 // iPhone: recording and playing are two kinds of sound to it; as "playback" an answer is also heard with the ringer off
 const soundFor = (type: "play-and-record" | "playback" | "auto") => { const s = (navigator as { audioSession?: { type: string } }).audioSession; if (s) try { s.type = type; } catch { /* not this one */ } };
 
 export interface Recording { stop: () => void; cancel: () => void; sound: Promise<Blob | null> }   // sound: null: nobody said anything, or it was cancelled
-
-// Is someone speaking? Told from the loudness (0 to 1) every 50 ms, against how loud the room is by itself
-export function listener() {
-  let room = 0.01, loud = 0, spoke = false, last = 0;
-  return (level: number, at: number): "waiting" | "speaking" | "done" | "nothing" => {
-    const speaking = level > Math.max(0.012, room * 2.5);
-    if (speaking) { loud++; last = at; if (loud >= 3) spoke = true; room *= 1.004; }   // a noise that stays is the room, not somebody
-    else { loud = 0; room = room * 0.95 + level * 0.05; }
-    if (spoke) return at - last > QUIET_AFTER ? "done" : "speaking";
-    return at > NOTHING_AFTER ? "nothing" : "waiting";
-  };
-}
 
 // Why the microphone can't be used, in words
 export function micProblem(err: unknown): string {

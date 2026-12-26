@@ -20,7 +20,7 @@ export function DeviceGrid({ group, titled, onChange }: {
 
   if (!devices.length) {
     return (
-      <ListSection footer={error ?? (integration.status === "pending" ? "Sign in to see its devices." : integration.provider === "matter" ? "Use Add Device: it takes the device's pairing code." : integration.provider === "rtsp" ? "Use Add Camera: it takes the camera's stream address." : integration.provider === "mqtt" ? "The broker answered, but nothing announces itself there. In Zigbee2MQTT and the like, turn on Home Assistant discovery." : "It answered, with no devices.")}>
+      <ListSection footer={error ?? (integration.status === "pending" ? "Sign in to see its devices." : integration.provider === "matter" ? "Use Add Device: it takes the device's pairing code." : integration.provider === "rtsp" ? "Use Add Camera: it takes the camera's stream address." : integration.provider === "esphome" ? "Use Add Device: it takes the device's address and encryption key." : integration.provider === "mqtt" ? "The broker answered, but nothing announces itself there. In Zigbee2MQTT and the like, turn on Home Assistant discovery." : "It answered, with no devices.")}>
         <ListRow
           label={integration.status === "pending" ? "Not connected yet" : error ? "Couldn't reach the devices" : "No devices"}
           media={<ListTile icon={PROVIDER_ICONS[integration.provider]} />}

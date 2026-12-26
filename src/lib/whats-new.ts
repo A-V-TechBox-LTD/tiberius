@@ -498,4 +498,10 @@ export const WHATS_NEW: WhatsNewEntry[] = [
     description: "Press the microphone and say what you want: a light turns on, a question gets a spoken answer, and a door asks you first. Claude or ChatGPT thinks, whichever you choose. Add ElevenLabs under Integrations to get it; a free account is enough.",
     image: "voice",
   },
+  {
+    date: "2026-12-26",
+    title: "Talk to a speaker in the room",
+    description: "Add ESPHome under Integrations and your ESPHome devices appear with everything they can do. A speaker with a microphone, such as an Echo Dot with other software, listens for its wake word, does what you ask and answers aloud. Doors and locks stay in the app.",
+    image: "speaker",
+  },
 ];

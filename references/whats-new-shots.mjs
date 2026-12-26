@@ -1667,6 +1667,33 @@ const scenes = [
         talk([{ type: "heard", text: "Open the garage." }, { type: "confirm", what: ["Garage door: Open"], plan: { actions: [{}], scenes: [], flows: [] } }]),
       ]);
     } },
+  // A speaker in the room: its form, its page, and what was said to it on the light's page
+  { image: "speaker", path: "/api/health", admin: true,
+    before() { this.ids = sampleRows(); },
+    after: () => sql("DELETE FROM webapp_integrations"),
+    run(p) {
+      const at = new Date().toISOString(), group = (provider, name) => ({ id: Number(this.ids.reolink), provider, name, method: "local", status: "connected", statusMessage: "1 device", checkedAt: at });
+      const page = (integration, device, events) => ({ path: "/api/health", run: async q => {
+        await q.route("**/api/live", r => r.abort());
+        await q.route("**/devices/0?*", r => r.fulfill({ json: { integration, device: { id: "0", online: true, via: "local", readings: [], ...device }, events: events.map(([text, userEmail], n) => ({ id: n + 1, at, text, userEmail })), total: events.length } }));
+        await q.goto(`${base}/devices/${num("integrations", this.ids.reolink)}-0`, { waitUntil: "load" });
+        await q.getByText("Device info").waitFor();
+      } });
+      const add = async q => {
+        await q.getByRole("button", { name: "Add Integration" }).click();
+        await q.getByRole("dialog").getByRole("button", { name: "ESPHome", exact: true }).click();
+        await q.getByLabel("Name", { exact: true }).fill("Kitchen speaker");
+        await q.getByLabel(/^Address/).fill("192.0.2.70");
+        await q.getByLabel(/^Encryption key/).fill("sample-only");
+        await q.getByLabel(/^Encryption key/).blur();
+        await q.waitForTimeout(600);
+      };
+      return phones(p, [{ path: "/integrations", run: add },
+        page(group("esphome", "ESPHome"), { name: "Kitchen speaker", kind: "media", model: "Echo Dot", media: { state: "idle", volume: 40, supports: ["volume"] },
+          controls: [{ type: "number", key: "media:volume", label: "Volume", value: 40, min: 0, max: 100, step: 1, unit: "%" }, { type: "switch", key: "light:1", label: "Light ring", on: true }, { type: "select", key: "wake", label: "Wake word", value: "a", options: [{ value: "a", label: "Hey Jarvis" }] }],
+          details: [{ label: "Address", value: "192.0.2.70" }, { label: "Voice", value: "Ready: say “Hey Jarvis”" }, { label: "Connection", value: "ESPHome, encrypted" }] }, []),
+        page(group("shelly", "Shelly"), { name: "Kitchen light", kind: "light", controls: [{ type: "switch", key: "switch:0", label: "Power", on: true }], details: [{ label: "Address", value: "192.0.2.31" }] }, [["Turned on", "Voice by Kitchen speaker"]])]);
+    } },
   // The front picture of the README and the documentation: a dashboard as Home, on a full-size screen. Goes to docs/src/assets
   { image: "showcase", path: "/api/health", admin: true,
     async before() {

@@ -13,7 +13,7 @@ import { describeError } from "@/lib/errors";
 import { loadAllDevices } from "@/lib/integrations";
 import { actionText } from "@/lib/integrations/history";
 import { devices as lastRead } from "@/lib/integrations/hub";
-import { clientConnected, isNetworkClient, shownValue } from "@/lib/integrations/state";
+import { clientConnected, isNetworkClient, settingsOf, shownValue } from "@/lib/integrations/state";
 import { listIntegrations } from "@/lib/integrations/store";
 import { isDeviceless, type Device, type DeviceControl, type IntegrationDevices } from "@/lib/integrations/types";
 import { listAreas } from "@/lib/location/areas";
@@ -55,7 +55,9 @@ function line(ref: string, d: Device, area: string | undefined, all = false): st
   if (d.power !== undefined && !d.readings.some(r => r.key === "power")) readings.push(`"Power": ${d.power} W`);
   if (d.media?.title) readings.push(`"Playing": ${d.media.title}${d.media.artist ? ` by ${d.media.artist}` : ""}`);
   const days = d.weather?.days.map(x => `${x.date} ${x.min} to ${x.max} °C, rain ${x.rain ?? "?"} %`);
-  return `${parts.join(" | ")} | ${[...settable(d).map(control), ...readings, ...(days ? [`"Next days": ${days.join("; ")}`] : [])].join("; ") || "nothing"}`;
+  const apart = settingsOf(d), controls = settable(d).filter(c => all || !apart.includes(c)).map(control);
+  if (apart.length && !all) readings.push(`and ${apart.length} settings of its own: look shows them`);
+  return `${parts.join(" | ")} | ${[...controls, ...readings, ...(days ? [`"Next days": ${days.join("; ")}`] : [])].join("; ") || "nothing"}`;
 }
 
 const areaOf = (h: HomeNow, ref: string) => h.areas.find(a => a.devices.includes(ref))?.name;
@@ -98,8 +100,11 @@ export function planOf(h: HomeNow, input: { settings?: unknown; scenes?: number[
 const WAY_IN = /(?<!\p{L})(doors?|gates?|garage|locks?|unlock|latch|alarm|porta|porte|portail|puerta|port[oó]n|cancello|serratura|\p{L}*tür|tor|garagentor|schloss|alarmanlage)(?!\p{L})|γκαρ[αά]ζ|π[οό]ρτα|πορτ[αά]κι|κλειδ|συναγερμ/iu;
 const LIGHT = /(?<!\p{L})(lights?|lamps?|bulbs?|licht|lampe|luz|luce|lumi[eè]re)(?!\p{L})|φ[ωώ]ς|φ[ωώ]τα|λ[αά]μπα|child/iu;
 const BLIND = /(?<!\p{L})(blinds?|curtains?|shades?|awning)(?!\p{L})|ρολ[οόά]|κουρτ[ίι]ν|τ[έε]ντα/iu;
+const SETTING = /(?<!\p{L})(volume|sound|tone|brightness|child|bell|doorbell|ένταση)(?!\p{L})/iu;
 const MAY_BE = new Set<Device["kind"]>(["cover", "switch", "plug", "remote", "other"]);
 export function letsIn(d: Pick<Device, "name" | "kind">, label: string): boolean {
+  // Whatever the device is, what is set may be one: a speaker or a light with a relay for the gate on it
+  if (WAY_IN.test(label) && !LIGHT.test(label) && !SETTING.test(label) && !(d.kind === "cover" && BLIND.test(`${d.name} ${label}`))) return true;
   const name = `${d.name} ${label}`;
   return MAY_BE.has(d.kind) && WAY_IN.test(name) && !(d.kind === "cover" ? BLIND : LIGHT).test(name);
 }

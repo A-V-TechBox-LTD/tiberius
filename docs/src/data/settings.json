@@ -254,6 +254,32 @@
       }
     ]
   },
+  "esphome": {
+    "title": "ESPHome",
+    "page": "integrations/esphome",
+    "rows": [
+      {
+        "name": "TIBERIUS_ESPHOME_ENABLED",
+        "what": "Adds the devices below.",
+        "enter": "`true`"
+      },
+      {
+        "name": "TIBERIUS_ESPHOME_1_NAME",
+        "what": "What the device is called.",
+        "enter": "Such as `Kitchen speaker`."
+      },
+      {
+        "name": "TIBERIUS_ESPHOME_1_HOST",
+        "what": "Where the device is.",
+        "enter": "Its IP address. The port only if it isn't 6053."
+      },
+      {
+        "name": "TIBERIUS_ESPHOME_1_KEY",
+        "what": "Its encryption key.",
+        "enter": "The 44 characters, ending with `=`. Empty if it has none."
+      }
+    ]
+  },
   "matter": {
     "title": "Matter",
     "page": "integrations/matter",

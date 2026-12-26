@@ -18,7 +18,7 @@ export default defineConfig({
 			{ label: 'Set up', items: ['setup/install', 'guides/https', 'setup/email', 'setup/microsoft-365'] },
 			{ label: 'Integrations', items: [
 				{ slug: 'integrations', label: 'Overview' },
-				group('Devices', 'integrations', ['broadlink', 'matter', 'mqtt', 'roborock', 'shelly', 'tuya']),
+				group('Devices', 'integrations', ['broadlink', 'esphome', 'matter', 'mqtt', 'roborock', 'shelly', 'tuya']),
 				group('Cameras and network', 'integrations', ['camera', 'frigate', 'reolink', 'unifi']),
 				group('Music and weather', 'integrations', ['homepod', 'spotify', 'weather']),
 				group('AI', 'integrations', ['anthropic', 'openai', 'elevenlabs']),

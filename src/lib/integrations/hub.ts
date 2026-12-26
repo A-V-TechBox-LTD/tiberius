@@ -70,6 +70,7 @@ const POLL: Record<DeviceProvider, [number, number]> = {
   reolink: [60, 10],
   frigate: [60, 10],     // only while its /ws isn't connected
   rtsp: [60, 30],        // only asked whether it is there, and not while its video plays
+  esphome: [60, 10],     // every device tells its changes itself, and is connected to again by itself
   roborock: [300, 30],   // the MQTT pushes cover state changes; this fills in consumables and totals
   broadlink: [60, 10],   // no push in the protocol
   spotify: [60, 10],     // /me/player: no push in the Web API; the page moves the position on between reads, so 10 s is enough

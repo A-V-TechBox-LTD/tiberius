@@ -70,10 +70,12 @@ export function readAloud(text: string): string {
   return end > LONGEST_ANSWER / 3 ? cut.slice(0, end + 1) : cut.slice(0, cut.lastIndexOf(" "));
 }
 
-// An MP3
-export async function speak(i: ElevenLabs, text: string, signal?: AbortSignal): Promise<Buffer> {
-  const { voice, language } = i.config;
-  const res = await call(i.config.apiKey, "speak", `/v1/text-to-speech/${encodeURIComponent(voice!)}?output_format=mp3_44100_64`,
+// An MP3; as: for a speaker that takes only plain sound. One without a chosen voice speaks with the first there is: whoever
+// asks for sound has no screen to read from
+export async function speak(i: ElevenLabs, text: string, signal?: AbortSignal, as = "mp3_44100_64"): Promise<Buffer> {
+  const { language } = i.config, voice = i.config.voice || i.config.voices?.[0]?.value;
+  if (!voice) throw new Error("The ElevenLabs account has no voice");
+  const res = await call(i.config.apiKey, "speak", `/v1/text-to-speech/${encodeURIComponent(voice)}?output_format=${as}`,
     json({ text: readAloud(text), model_id: SPEAKS, ...(language ? { language_code: language } : {}) }), signal);
   return Buffer.from(await res.arrayBuffer());
 }

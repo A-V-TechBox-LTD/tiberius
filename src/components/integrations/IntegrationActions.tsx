@@ -46,7 +46,7 @@ export function IntegrationActions({ integration: i, onSaved }: { integration: I
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Remove {i.name}?</DialogTitle>
-            <DialogDescription>Tiberius forgets this connection and its saved credentials{i.provider === "broadlink" ? " and learned buttons" : ""}. {isDeviceless(i.provider) ? <>Your {providerInfo(i.provider)?.label} account isn&apos;t changed.</> : ACCOUNTS.includes(i.provider) ? <>The devices and the {providerInfo(i.provider)?.label} account aren&apos;t changed.</> : i.provider === "rtsp" ? <>All its cameras leave Tiberius. The cameras themselves aren&apos;t changed.</> : i.provider === "matter" ? <>Its devices leave Tiberius and stay in their other homes, such as Apple Home.</> : <>The devices aren&apos;t changed.</>}</DialogDescription>
+            <DialogDescription>Tiberius forgets this connection and its saved credentials{i.provider === "broadlink" ? " and learned buttons" : ""}. {isDeviceless(i.provider) ? <>Your {providerInfo(i.provider)?.label} account isn&apos;t changed.</> : ACCOUNTS.includes(i.provider) ? <>The devices and the {providerInfo(i.provider)?.label} account aren&apos;t changed.</> : i.provider === "rtsp" ? <>All its cameras leave Tiberius. The cameras themselves aren&apos;t changed.</> : i.provider === "esphome" ? <>All its devices leave Tiberius. The devices themselves aren&apos;t changed.</> : i.provider === "matter" ? <>Its devices leave Tiberius and stay in their other homes, such as Apple Home.</> : <>The devices aren&apos;t changed.</>}</DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button variant="outline" onClick={() => setRemoving(false)}>Cancel</Button>

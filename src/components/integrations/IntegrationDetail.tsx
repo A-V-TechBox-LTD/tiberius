@@ -19,7 +19,7 @@ import { TabCard } from "@/components/ui/tab-card";
 import { isNetworkClient } from "@/lib/integrations/state";
 import { cn } from "@/lib/utils";
 import { pageTitle } from "@/lib/ui-conventions";
-import { AddCamera } from "@/components/integrations/CameraDevice";
+import { AddAddressDevice } from "@/components/integrations/AddressDevice";
 import { TUYA_REGIONS, addsDevices, providerInfo, spotifyRedirect, type IntegrationDevices, type IntegrationSummary } from "@/lib/integrations/types";
 import { mergeDevices, useLive } from "@/lib/live-client";
 
@@ -120,7 +120,7 @@ export function IntegrationDetail({ initial, signin }: { initial: IntegrationSum
           {i.provider === "tuya" && (
             <Button variant="outline" onClick={findDevices} loading={finding || searching} aria-label="Search for Devices" title="Search for Devices" className={COMPACT.button}><ScanSearch className={COMPACT.icon} /><span className={COMPACT.text}>Search for Devices</span></Button>
           )}
-          {i.provider === "rtsp" && <AddCamera first={!!group && !group.error && !devices.length} onAdded={async () => { const g = await fetchDevices(i.id); if (g) setGroup(g); }} />}
+          {(i.provider === "rtsp" || i.provider === "esphome") && <AddAddressDevice provider={i.provider} first={!!group && !group.error && !devices.length} onAdded={async () => { const g = await fetchDevices(i.id); if (g) setGroup(g); }} />}
           {i.provider === "matter" && <AddMatterDevice integration={i} first={!!group && !group.error && !devices.length} onAdded={async () => { const g = await fetchDevices(i.id); if (g) setGroup(g); }} />}
           {signInHref && (
             <a href={signInHref} aria-label={i.status === "pending" ? "Sign In" : "Sign In Again"} title={i.status === "pending" ? "Sign In" : "Sign In Again"} className={cn(buttonVariants({ variant: i.status === "connected" ? "outline" : "default" }), COMPACT.button)}>

@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { listener } from "@/components/voice/record";
 import { hints, problemOf, readAloud } from "@/lib/integrations/elevenlabs";
 import { described, everything, letsIn, namesOf, planOf, toConfirm, type HomeNow } from "@/lib/voice/home";
+import { listener } from "@/lib/voice/listener";
 import type { Device } from "@/lib/integrations/types";
 
 // Loudness every 50 ms: [how loud, for how many ms]…
@@ -69,8 +69,8 @@ test("what it may do is checked against the home", () => {
 });
 
 test("doors, gates, locks and alarms are asked about first, lights and blinds beside them aren't", async () => {
-  const yes: [string, Device["kind"], string?][] = [["Garage Door", "cover"], ["Garage", "switch"], ["Front Gate", "other"], ["Entrance", "other", "Unlock"], ["Γκαραζόπορτα", "cover"], ["Πόρτα εισόδου", "switch"], ["Gate remote", "remote"], ["House alarm", "switch"], ["Haustür", "other"]];
-  const no: [string, Device["kind"], string?][] = [["Outdoor plug", "plug"], ["Garage light", "switch"], ["Front Door Camera", "camera", "Siren"], ["Kitchen", "cover"], ["Balcony door blind", "cover"], ["Garage", "light"], ["Φως γκαράζ", "switch"], ["Outlet", "plug", "Child lock"], ["Clock", "plug"], ["Doorstep vacuum", "vacuum"]];
+  const yes: [string, Device["kind"], string?][] = [["Garage Door", "cover"], ["Garage", "switch"], ["Front Gate", "other"], ["Entrance", "other", "Unlock"], ["Γκαραζόπορτα", "cover"], ["Πόρτα εισόδου", "switch"], ["Gate remote", "remote"], ["House alarm", "switch"], ["Haustür", "other"], ["Kitchen speaker", "media", "Garage door"], ["Hall", "light", "Gate"]];
+  const no: [string, Device["kind"], string?][] = [["Outdoor plug", "plug"], ["Garage light", "switch"], ["Front Door Camera", "camera", "Siren"], ["Kitchen", "cover"], ["Balcony door blind", "cover"], ["Garage", "light"], ["Φως γκαράζ", "switch"], ["Outlet", "plug", "Child lock"], ["Clock", "plug"], ["Doorstep vacuum", "vacuum"], ["Kitchen speaker", "media", "Alarm volume"]];
   for (const [name, kind, label = ""] of yes) assert.ok(letsIn({ name, kind }, label), name);
   for (const [name, kind, label = ""] of no) assert.ok(!letsIn({ name, kind }, label), name);
   const h = home(lamp, garage), plan = planOf(h, { settings: [{ device: "1:lamp", key: "on", value: true }, { device: "1:garage", key: "open" }] });

@@ -14,8 +14,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useDateTime } from "@/components/DateTimeProvider";
 import { DevicesUnread, failed, powerSwitchesOf, putBack, runControl, switchesOf, toggle } from "@/components/integrations/device-ui";
 import { NumberControl } from "@/components/integrations/NumberControl";
-import { shownValue } from "@/lib/integrations/state";
-import { EditCamera } from "@/components/integrations/CameraDevice";
+import { settingsOf, shownValue } from "@/lib/integrations/state";
+import { EditAddressDevice } from "@/components/integrations/AddressDevice";
 import { DEVICE_KINDS, type Device, type DeviceControl, type DeviceReport, type IntegrationDevices, type IntegrationSummary } from "@/lib/integrations/types";
 import { ViaChip } from "@/components/integrations/StatusPill";
 import { CameraView } from "@/components/integrations/CameraView";
@@ -259,16 +259,39 @@ export function DevicePage({ integration, deviceId }: { integration: Integration
   const moves = device.controls.filter(c => c.type === "button" && /^(ptz|preset):/.test(c.key));
   // The controls card: switches, a cover's open / stop / close and position, a light's brightness
   const coverButtons = device.controls.filter(c => c.type === "button" && /:(open|stop|close)$/.test(c.key));
-  const mainSliders = device.controls.filter((c): c is Extract<DeviceControl, { type: "number" }> =>
+  const mainSliders = player ? [] : device.controls.filter((c): c is Extract<DeviceControl, { type: "number" }> =>
     c.type === "number" && /(:position|:slat|:brightness|^percent_control(_\d)?)$/.test(c.key));
   const away = device.kind === "display" && device.online && !device.screen;   // its screen is only on its own API
   const main = away || switches.length > 0 || coverButtons.length > 0 || mainSliders.length > 0 || camera || !!player;
   // A media player's controls are its player card
-  const otherControls = device.controls.filter(c => !switches.includes(c as never) && !coverButtons.includes(c) && !mainSliders.includes(c as never) && !moves.includes(c) && !(device.screen && SCREEN_KEYS.includes(c.key)) && !(player && isMediaKey(c.key)));
+  const settings = settingsOf(device);
+  const otherControls = device.controls.filter(c => !settings.includes(c) && !switches.includes(c as never) && !coverButtons.includes(c) && !mainSliders.includes(c as never) && !moves.includes(c) && !(device.screen && SCREEN_KEYS.includes(c.key)) && !(player && isMediaKey(c.key)));
   const buttons = otherControls.filter(c => c.type === "button"), tiled = otherControls.filter(c => c.type !== "button");
   const sensors = device.readings.filter(r => r.group !== "diagnostic");
   const diagnostics = device.readings.filter(r => r.group === "diagnostic");
   const disabled = !device.online;
+
+  const tileOf = (c: DeviceControl) => c.type === "switch" ? (
+            <label key={c.key} className={cn(tile, "cursor-pointer")}>
+              <span className={label}>{c.label}</span>
+              <span className="mt-auto flex pt-1 items-center justify-between gap-2">
+                <span className="font-semibold">{c.on ? "On" : "Off"}</span>
+                <Switch checked={c.on} onCheckedChange={v => flip(c.key, v)} disabled={disabled} aria-label={c.label} />
+              </span>
+            </label>
+          ) : c.type === "select" ? (
+            <div key={c.key} className={cn(tile, "basis-36")}>
+              <span className={label}>{c.label}</span>
+              <Select value={c.value} onValueChange={v => choose(c, v)} disabled={disabled}>
+                <SelectTrigger aria-label={c.label} className="mt-auto h-8 w-full bg-card"><SelectValue placeholder="Choose" /></SelectTrigger>
+                <SelectContent>{c.options.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</SelectContent>
+              </Select>
+            </div>
+          ) : c.type === "number" ? (
+            <div key={c.key} className={cn(tile, "basis-52")}>
+              <NumberControl control={c} disabled={disabled} onCommit={v => setNumber(c, v)} />
+            </div>
+          ) : null;
 
   // In the order a phone shows them; a wider screen arranges them to fit (Pack)
   const cards: (PackCard | false)[] = [
@@ -342,27 +365,7 @@ export function DevicePage({ integration, deviceId }: { integration: Integration
       <Entities title="Controls">
         {tiled.length > 0 && (
           <div className={tiles}>
-            {tiled.map(c => c.type === "switch" ? (
-            <label key={c.key} className={cn(tile, "cursor-pointer")}>
-              <span className={label}>{c.label}</span>
-              <span className="mt-auto flex pt-1 items-center justify-between gap-2">
-                <span className="font-semibold">{c.on ? "On" : "Off"}</span>
-                <Switch checked={c.on} onCheckedChange={v => flip(c.key, v)} disabled={disabled} aria-label={c.label} />
-              </span>
-            </label>
-          ) : c.type === "select" ? (
-            <div key={c.key} className={cn(tile, "basis-36")}>
-              <span className={label}>{c.label}</span>
-              <Select value={c.value} onValueChange={v => choose(c, v)} disabled={disabled}>
-                <SelectTrigger aria-label={c.label} className="mt-auto h-8 w-full bg-card"><SelectValue placeholder="Choose" /></SelectTrigger>
-                <SelectContent>{c.options.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</SelectContent>
-              </Select>
-            </div>
-          ) : c.type === "number" ? (
-            <div key={c.key} className={cn(tile, "basis-52")}>
-              <NumberControl control={c} disabled={disabled} onCommit={v => setNumber(c, v)} />
-            </div>
-          ) : null)}
+            {tiled.map(tileOf)}
           </div>
         )}
         {buttons.length > 0 && (
@@ -388,6 +391,7 @@ export function DevicePage({ integration, deviceId }: { integration: Integration
         )}
       </Entities>
     ) },
+    settings.length > 0 && { key: "settings", wide: 3, node: <Settings all={settings} tileOf={tileOf} /> },
     sensors.length > 0 && { key: "sensors", wide: sensors.length > 4 ? 3 : 1, node: <Entities title="Sensors"><Readings items={sensors} /></Entities> },
     diagnostics.length > 0 && { key: "diagnostic", wide: diagnostics.length > 4 ? 3 : 1, node: <Entities title="Diagnostic"><Readings items={diagnostics} /></Entities> },
     { key: "activity", wide: data!.events.length > 4 ? 3 : 1, node: (
@@ -400,7 +404,7 @@ export function DevicePage({ integration, deviceId }: { integration: Integration
                 <span className="shrink-0 text-xs text-muted-foreground tabular-nums @md:w-32 @md:text-sm">{formatRecent(e.at)}</span>
                 <span className="min-w-0 flex-1">
                   <span className="font-medium">{e.text}</span>
-                  {(e.userEmail || !device.weather && !/^(Went offline|Came back online)$/.test(e.text)) && <span className="text-muted-foreground"> · {e.userEmail ? `by ${e.userEmail} in Tiberius` : "outside Tiberius"}</span>}
+                  {(e.userEmail || !device.weather && !/^(Went offline|Came back online)$/.test(e.text)) && <span className="text-muted-foreground"> · {e.userEmail ? /: | by /.test(e.userEmail) ? e.userEmail : `by ${e.userEmail} in Tiberius` : "outside Tiberius"}</span>}
                 </span>
               </li>
             ))}
@@ -452,7 +456,7 @@ export function DevicePage({ integration, deviceId }: { integration: Integration
         </span>
         <div className="ml-auto flex shrink-0 items-center gap-2">
           {summary.provider === "matter" ? <EditMatterDevice integration={summary} device={device} onSaved={() => reload()} />
-            : summary.provider === "rtsp" ? <EditCamera integration={summary} device={device} onSaved={() => reload()} />
+            : summary.provider === "rtsp" || summary.provider === "esphome" ? <EditAddressDevice provider={summary.provider} integration={summary} device={device} onSaved={() => reload()} />
             : summary.link?.total === 1 && <IntegrationActions integration={summary} onSaved={saved} />}
           <Button variant="outline" onClick={refresh} loading={refreshing} aria-label="Refresh" title="Refresh" className={COMPACT.button}>
             <RefreshCw className={COMPACT.icon} /><span className={COMPACT.text}>Refresh</span>
@@ -498,6 +502,22 @@ function Report({ report: { more, missed } }: { report: DeviceReport }) {
       {reasons.map(([why, list]) => (
         <p key={why} className="mt-3 text-sm"><span className="font-medium">{why}: </span><span className="text-muted-foreground wrap-anywhere">{list.map(m => m.what).join(", ")}</span></p>
       ))}
+    </details>
+  );
+}
+
+// The settings of a device that has many: folded away, with a search
+function Settings({ all, tileOf }: { all: DeviceControl[]; tileOf: (c: DeviceControl) => React.ReactNode }) {
+  const [find, setFind] = useState("");
+  const words = find.trim().toLowerCase().split(/\s+/).filter(Boolean), shown = all.filter(c => words.every(w => c.label.toLowerCase().includes(w)));
+  return (
+    <details className={cn(card, "group")}>
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-2 rounded-md font-semibold focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40 [&::-webkit-details-marker]:hidden">
+        <span>Settings<span className="ml-1.5 font-normal tabular-nums text-muted-foreground">{all.length}</span></span>
+        <ChevronDown aria-hidden className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
+      </summary>
+      <Input type="search" value={find} onChange={e => setFind(e.target.value)} placeholder="Search…" aria-label="Search the settings" className="my-3 sm:max-w-64" />
+      {shown.length ? <div className={tiles}>{shown.map(tileOf)}</div> : <p className="text-sm text-muted-foreground">Nothing found.</p>}
     </details>
   );
 }

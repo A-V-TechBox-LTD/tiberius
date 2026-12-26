@@ -53,11 +53,11 @@ function available(e: Entity, t: Topics): boolean | undefined {
 }
 
 // ── Colours: whatever a lamp takes, it is a hue and a saturation here ──
-function hsToRgb(h: number, s: number): number[] {
+export function hsToRgb(h: number, s: number): number[] {
   const f = (n: number) => { const k = (n + h / 60) % 6; return Math.round(255 * (1 - s / 100 * Math.max(0, Math.min(k, 4 - k, 1)))); };
   return [f(5), f(3), f(1)];
 }
-function rgbToHs([r, g, b]: number[]): number[] {
+export function rgbToHs([r, g, b]: number[]): number[] {
   const max = Math.max(r, g, b), d = max - Math.min(r, g, b);
   const h = !d ? 0 : max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
   return [Math.round(h * 60) % 360, max ? Math.round(d / max * 100) : 0];
@@ -79,14 +79,14 @@ function hueOf(c: Json): number[] | null {
 }
 
 // What a yes or no says, by what it is about: [yes, no]; loud: yes asks for attention
-const STATES: Record<string, [string, string, loud?: boolean]> = {
+export const STATES: Record<string, [string, string, loud?: boolean]> = {
   door: ["Open", "Closed", true], garage_door: ["Open", "Closed", true], opening: ["Open", "Closed", true], window: ["Open", "Closed", true],
   motion: ["Detected", "Clear", true], occupancy: ["Detected", "Clear", true], presence: ["Detected", "Clear", true], moving: ["Detected", "Clear", true], vibration: ["Detected", "Clear", true], sound: ["Detected", "Clear", true],
   smoke: ["Detected", "Clear", true], gas: ["Detected", "Clear", true], carbon_monoxide: ["Detected", "Clear", true], moisture: ["Detected", "Clear", true], tamper: ["Detected", "Clear", true], safety: ["Detected", "Clear", true],
   battery: ["Low", "Normal"], battery_charging: ["Charging", "Not charging"], cold: ["Cold", "Normal"], heat: ["Hot", "Normal"], light: ["Light", "Dark"], lock: ["Unlocked", "Locked"],
   connectivity: ["Connected", "Not connected"], plug: ["Plugged in", "Unplugged"], problem: ["Problem", "OK"], update: ["Available", "Up to date"], running: ["Running", "Not running"], power: ["On", "Off"],
 };
-const LABELS: Record<string, string> = { moisture: "Leak", carbon_monoxide: "Carbon monoxide", signal_strength: "Signal", pm25: "PM2.5", pm10: "PM10", pm1: "PM1", volatile_organic_compounds: "Volatile compounds", aqi: "Air quality index" };
+export const LABELS: Record<string, string> = { moisture: "Leak", carbon_monoxide: "Carbon monoxide", signal_strength: "Signal", pm25: "PM2.5", pm10: "PM10", pm1: "PM1", volatile_organic_compounds: "Volatile compounds", aqi: "Air quality index" };
 
 // The names an entity goes by: without the device's own in front of it
 function labelOf(e: Entity, deviceName: string, otherwise: string) {

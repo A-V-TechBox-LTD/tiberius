@@ -4,7 +4,8 @@ import { roborockLogin } from "./roborock";
 import { signInAgain } from "./unifi";
 import { NO_HOME } from "./weather";
 import { getHome } from "@/lib/location/zones";
-import type { IntegrationConfig, RtspCamera } from "./store";
+import { keyOf } from "./esphome-wire";
+import type { EsphomeDevice, IntegrationConfig, RtspCamera } from "./store";
 import { SOLOIST_KEY, SPOKEN, TUYA_REGIONS, cleanKey, normalizeHost, splitStream } from "./types";
 
 // What the Add and Edit forms send. On edit, an empty secret keeps the saved one.
@@ -17,7 +18,7 @@ export const integrationInput = z.discriminatedUnion("provider", [
   z.object({ provider: z.literal("tuya"), name, region: z.enum(TUYA_REGIONS.map(r => r.key) as [string, ...string[]]), accessId: z.string().trim().min(1).max(100), accessSecret: secret }),
   z.object({ provider: z.literal("reolink"), name, host, https: z.boolean(), username: z.string().trim().min(1).max(100), password: secret }),
   z.object({ provider: z.literal("frigate"), name, host, https: z.boolean(), username: z.string().trim().max(100), password: secret }),
-  z.object({ provider: z.literal("rtsp"), name }),
+  z.object({ provider: z.enum(["rtsp", "esphome"]), name }),
   // Roborock: the emailed code (with the server that sent it) signs in; on edit, no code keeps the saved sign-in
   z.object({ provider: z.literal("roborock"), name, email: z.string().trim().email().max(200), code: z.string().trim().max(20), baseUrl: z.string().url().max(200).or(z.literal("")) }),
   z.object({ provider: z.literal("broadlink"), name, hosts: z.string().max(10_000) }),
@@ -45,6 +46,16 @@ export function buildCamera(input: z.infer<typeof cameraInput>, was?: RtspCamera
   if (!/^rtsps?:\/\/[A-Za-z0-9.-]+(:\d{1,5})?(\/[\x21-\x7e]*)?$/.test(url)) return "Enter the camera's stream address, such as rtsp://192.0.2.20:554/live";
   const username = input.username || inside.username;
   return { name: input.name, url, username, password: input.password || inside.password || (was?.username === username ? was.password : "") };
+}
+
+export const esphomeInput = z.object({ name, host: z.string().trim().max(255), key: z.string().transform(cleanKey).pipe(z.string().max(500)).optional() });
+
+// An ESPHome device from its form, or what is wrong with it. key: left out keeps the saved one, "" is none
+export function buildEsphome(input: z.infer<typeof esphomeInput>, was?: EsphomeDevice): Omit<EsphomeDevice, "id"> | string {
+  const at = normalizeHost(input.host), key = input.key ?? was?.key ?? "";
+  if (!/^[A-Za-z0-9.-]+(:\d{1,5})?$/.test(at)) return "Enter the device's IP address or host name";
+  if (key && !keyOf(key)) return "The encryption key is 44 letters, digits and signs, and ends with =";
+  return { name: input.name, host: at.replace(/:6053$/, ""), key };
 }
 
 // A pasted list of addresses: one per line, or separated by commas or spaces; duplicates dropped, order kept
@@ -92,7 +103,7 @@ export async function buildConfig(input: IntegrationInput, prev?: IntegrationCon
       if (input.username && !password) return "Enter the password";
       return { provider: "frigate", method: "local", host: normalizeHost(input.host), https: input.https, username: input.username, password };
     }
-    case "rtsp": return same?.provider === "rtsp" ? same : "Invalid input";   // its cameras have their own form (buildCamera)
+    case "rtsp": case "esphome": return same?.provider === input.provider ? same : "Invalid input";   // their devices have their own form (buildCamera, buildEsphome)
     case "roborock": {
       if (!input.code) return same?.provider === "roborock" && same.email === input.email ? same : "Enter the code Roborock emailed";
       if (!/^https:\/\/[a-z0-9-]+\.roborock\.com\/?$/.test(input.baseUrl)) return "Send the code first";

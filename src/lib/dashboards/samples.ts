@@ -34,7 +34,7 @@ function valuesOf(d: Device): [string, number][] {
   if (!d.online) return [];
   const out: [string, number][] = [];
   if (d.power !== undefined) out.push(["power", d.power]);
-  for (const c of d.controls) if (c.type === "number") { const n = numberShown(c); if (n !== null) out.push([`c:${c.key}`, n]); }
+  for (const c of d.controls) if (c.type === "number" && !c.key.startsWith("set:")) { const n = numberShown(c); if (n !== null) out.push([`c:${c.key}`, n]); }
   for (const r of d.readings) { const n = parseNumber(r.value).number; if (n !== null && Number.isFinite(n)) out.push([`r:${r.key}`, n]); }
   return out.filter(([entity]) => entity.length <= 70);
 }

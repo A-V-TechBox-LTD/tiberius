@@ -6,13 +6,13 @@ One place for your smart home. Tiberius brings Shelly, Tuya, Matter, Reolink, Un
 
 ## Features
 
-- **[15 integrations](https://claudeailab.github.io/Tiberius/integrations/):** Shelly, Tuya, Roborock, Matter, MQTT, Reolink, UniFi, HomePod and more
+- **[17 integrations](https://claudeailab.github.io/Tiberius/integrations/):** Shelly, Tuya, Roborock, Matter, MQTT, Reolink, UniFi, HomePod and more
 - **Local first:** devices are controlled on your own network wherever they allow it
 - **Dashboards:** drag cards into place and open them on any wall screen
 - **Floorplans:** your devices on a picture of each floor, or in 3D: AI draws your home from a simple sketch
 - **Flows and scenes:** automations drawn as cards, without code
 - **AI:** describe a flow, scene, dashboard or your home, and Claude or ChatGPT builds it
-- **Voice:** press the microphone, say what you want and hear the answer, with a free ElevenLabs account
+- **Voice:** press the microphone, or talk to an Echo Dot in the room, and hear the answer, with a free ElevenLabs account
 - **Live cameras:** Reolink, Frigate, Tuya and any camera with an RTSP address
 - **On your iPhone:** works like an app, with notifications and arriving and leaving
 - **Users:** local or Microsoft 365 sign-in, groups, and a log of every change

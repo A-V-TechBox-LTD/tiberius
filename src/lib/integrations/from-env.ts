@@ -4,8 +4,8 @@ import { getSetting, setSetting } from "@/lib/encryption";
 import { describeError } from "@/lib/errors";
 import { getHome, saveZone } from "@/lib/location/zones";
 import { zoneInput } from "@/lib/location/zone-types";
-import { addCamera, changeCamera } from "./cameras";
-import { accountOf, buildCamera, buildConfig, cameraInput, integrationInput } from "./input";
+import { addCamera, addEsphome, changeCamera, changeEsphome } from "./cameras";
+import { accountOf, buildCamera, buildConfig, buildEsphome, cameraInput, esphomeInput, integrationInput } from "./input";
 import { forgetLinks } from "./links";
 import { createIntegration, getIntegration, listIntegrations, updateIntegration, type Integration, type IntegrationConfig } from "./store";
 import { EFFORTS, providerInfo, type ProviderKey } from "./types";
@@ -43,8 +43,8 @@ const KINDS: Kind[] = [
   { provider: "elevenlabs", prefix: "ELEVENLABS", one: true, fields: v => ({ apiKey: v("API_KEY"), language: v("LANGUAGE") ? v("LANGUAGE").toLowerCase().replace(/^any$/, "") : undefined }), names: { apiKey: "API_KEY" } },
 ];
 
-// What was applied last from each set of variables: its fingerprint, and the integration (or camera) it became
-type Applied = Record<string, { hash: string; id: number; camera?: string }>;
+// What was applied last from each set of variables: its fingerprint, and the integration (or camera, or ESPHome device) it became
+type Applied = Record<string, { hash: string; id: number; camera?: string; device?: string }>;
 const APPLIED = "env_integrations";
 const readApplied = async (): Promise<Applied> => { try { return JSON.parse(await getSetting(APPLIED) ?? "{}"); } catch { return {}; } };
 
@@ -129,6 +129,24 @@ async function applyCamera(n: number, applied: Applied) {
   console.log(`[variables] ${camera.name}: ${was ? "updated" : "added"}`);
 }
 
+// ESPHome devices: TIBERIUS_ESPHOME_1_HOST…, all in the one integration
+async function applyEsphome(n: number, applied: Applied) {
+  const slot = `ESPHOME_${n}`, v = reader(slot);
+  if (!v("HOST")) return;
+  const fields = { name: v("NAME") || `ESPHome ${n}`, host: v("HOST"), key: v("KEY") }, hash = createHash("sha256").update(JSON.stringify(fields)).digest("hex");
+  if (applied[slot]?.hash === hash) return;
+  const input = esphomeInput.safeParse(fields), device = input.success ? buildEsphome(input.data) : input.error.issues[0].message;
+  if (typeof device === "string") return say(`TIBERIUS_${slot}`, device);
+  const all = (await listIntegrations()).flatMap(i => i.config.provider === "esphome" ? i.config.devices.map(d => ({ i, d })) : []);
+  const was = all.find(({ i, d }) => i.id === applied[slot]?.id && d.id === applied[slot]?.device) ?? all.find(({ d }) => d.host === device.host);
+  if (was) await changeEsphome(was.i.id, was.d.id, d => ({ ...d, ...device }));
+  const made = was ? { id: was.i.id, device: was.d } : await addEsphome(device);
+  applied[slot] = { hash, id: made.id, device: made.device.id };
+  await setSetting(APPLIED, JSON.stringify(applied));
+  await logAudit({ action: was ? "update" : "create", resource: "device", detail: `${device.name}, from the environment variables` });
+  console.log(`[variables] ${device.name}: ${was ? "updated" : "added"}`);
+}
+
 // Home, for the weather and for sunrise and sunset: only when there is none yet
 async function applyHome() {
   const v = reader("HOME");
@@ -150,4 +168,5 @@ export async function applyVariables() {
     for (const slot of slots) await safely(`TIBERIUS_${slot}`, () => applyOne(kind, slot, applied));
   }
   if (yes(env("TIBERIUS_CAMERAS_ENABLED"))) for (const n of numbersOf("CAMERA")) await safely(`TIBERIUS_CAMERA_${n}`, () => applyCamera(n, applied));
+  if (yes(env("TIBERIUS_ESPHOME_ENABLED"))) for (const n of numbersOf("ESPHOME")) await safely(`TIBERIUS_ESPHOME_${n}`, () => applyEsphome(n, applied));
 }

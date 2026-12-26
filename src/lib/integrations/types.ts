@@ -1,7 +1,7 @@
 // Shared by the server and the pages (no Node imports here): the platforms Tiberius connects to, how each one signs
 // in, and the device shape every provider returns.
 
-export type ProviderKey = "shelly" | "tuya" | "reolink" | "frigate" | "rtsp" | "roborock" | "broadlink" | "matter" | "mqtt" | "unifi" | "spotify" | "homepod" | "weather" | "elevenlabs" | AiProvider;
+export type ProviderKey = "shelly" | "tuya" | "reolink" | "frigate" | "rtsp" | "roborock" | "broadlink" | "esphome" | "matter" | "mqtt" | "unifi" | "spotify" | "homepod" | "weather" | "elevenlabs" | AiProvider;
 // AI services: a sign-in and a model, no devices (ai.ts)
 export type AiProvider = "anthropic" | "openai";
 export const isAi = (p: ProviderKey): p is AiProvider => p === "anthropic" || p === "openai";
@@ -66,6 +66,16 @@ export const PROVIDERS: ProviderInfo[] = [
     short: "Vacuums",
     methods: [
       { key: "code", label: "Roborock account" },
+    ],
+  },
+  {
+    key: "esphome",
+    label: "ESPHome",
+    description: "Devices with ESPHome on the local network, each by its address. A speaker with a microphone is also a voice for Tiberius.",
+    group: "Devices",
+    short: "Speakers, own devices",
+    methods: [
+      { key: "local", label: "Device address" },
     ],
   },
   {
@@ -196,7 +206,7 @@ export function normalizeHost(host: string) {
 }
 
 // Its devices are added one by one on its page, so its page is always the integration's, also with just one
-export const addsDevices = (p: ProviderKey) => p === "matter" || p === "rtsp";
+export const addsDevices = (p: ProviderKey) => p === "matter" || p === "rtsp" || p === "esphome";
 
 // A camera's stream address as it is typed or pasted, its login apart: "rtsp://alex:pa@ss@192.0.2.20/live". A password
 // may have any sign in it, so the login ends at the last @; what follows a # is for other programs (go2rtc)

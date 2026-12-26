@@ -31,6 +31,8 @@ interface Form {
   discover: boolean;                                          // HomePod: find speakers on the network
 }
 
+const addsByAddress = (p: ProviderKey) => p === "rtsp" || p === "esphome";   // the first of them makes the integration
+
 const EMPTY: Form = { name: "", method: "", host: "", authKey: "", region: "eu", accessId: "", accessSecret: "", https: true, username: "admin", password: "", email: "", code: "", baseUrl: "", clientId: "", soloistKey: "", reminderEmail: "", reminderDays: "14", discover: true, tls: false, prefix: "homeassistant", site: "default", apiKey: "" };
 
 export function Field({ label, hint, children }: { label: string; hint?: React.ReactNode; children: React.ReactNode }) {
@@ -45,10 +47,10 @@ export function Field({ label, hint, children }: { label: string; hint?: React.R
 
 const off = { autoComplete: "off", autoCapitalize: "off", spellCheck: false } as const;
 
-export type CameraForm = Pick<Form, "host" | "username" | "password">;
+export type AddressForm = Pick<Form, "host" | "username" | "password">;
 
 // A camera's address and login: when it is added and when it is edited. saved: its password is kept when left empty
-export function CameraFields({ form, set, saved = false }: { form: CameraForm; set: (f: Partial<CameraForm>) => void; saved?: boolean }) {
+export function CameraFields({ form, set, saved = false }: { form: AddressForm; set: (f: Partial<AddressForm>) => void; saved?: boolean }) {
   return (
     <>
       <Field label="Stream address" hint="From the camera's app or manual. A camera often has two streams: the small one (sub) is enough for dashboards and needs the least.">
@@ -64,8 +66,20 @@ export function CameraFields({ form, set, saved = false }: { form: CameraForm; s
   );
 }
 
-// Saved either way; problem: why its video doesn't come
-export function cameraSaved(problem: string | undefined, done: string) {
+// An ESPHome device's address and key (kept in the password's place)
+export function EsphomeFields({ form, set, saved = false }: { form: AddressForm; set: (f: Partial<AddressForm>) => void; saved?: boolean }) {
+  return (
+    <>
+      <Field label="Address" hint="Its IP address or host name. Give it a fixed address in your router."><Input {...off} inputMode="url" value={form.host} maxLength={255} placeholder="192.0.2.70" onChange={e => set({ host: e.target.value })} /></Field>
+      <Field label="Encryption key" hint="Shown when its software was installed, or api → encryption → key in its ESPHome settings.">
+        <SecretInput value={form.password} onChange={v => set({ password: v })} isSet={saved} placeholder={saved ? KEEP : "Empty if it has none"} />
+      </Field>
+    </>
+  );
+}
+
+// Saved either way; problem: why it can't be reached
+export function deviceSaved(problem: string | undefined, done: string) {
   if (problem) toast.error(`Saved, but the connection failed: ${problem}`, { duration: 15000, closeButton: true });
   else toast.success(done);
 }
@@ -123,7 +137,7 @@ export function IntegrationForm({ open, onOpenChange, added, editing, onSaved }:
     const pi = providerInfo(p)!;
     setProvider(p);
     // Frigate: port 8971 with its admin login is the usual setup
-    setForm({ ...EMPTY, name: p === "rtsp" ? "" : pi.label, method: pi.methods[0].key, ...(p === "frigate" ? { https: true, username: "admin" } : p === "mqtt" || p === "unifi" || p === "rtsp" ? { username: "" } : {}) });
+    setForm({ ...EMPTY, name: addsByAddress(p) ? "" : pi.label, method: pi.methods[0].key, ...(p === "frigate" ? { https: true, username: "admin" } : p === "mqtt" || p === "unifi" || addsByAddress(p) ? { username: "" } : {}) });
   }
 
   function close(o: boolean) {
@@ -139,7 +153,7 @@ export function IntegrationForm({ open, onOpenChange, added, editing, onSaved }:
     : provider === "tuya" ? !!form.accessId.trim() && needs(form.accessSecret)
     : provider === "reolink" ? !!form.host.trim() && !!form.username.trim() && needs(form.password)
     : provider === "frigate" ? !!form.host.trim() && (!form.username.trim() || needs(form.password))
-    : provider === "rtsp" ? !!editing || !!form.host.trim()
+    : provider === "rtsp" || provider === "esphome" ? !!editing || !!form.host.trim()
     : provider === "roborock" ? !!form.email.trim() && (!!form.code.trim() && !!form.baseUrl || (editingSame && form.email.trim() === editing?.account))
     : provider === "broadlink" ? !!form.host.trim()
     : provider === "spotify" ? /^[0-9a-f]{32}$/i.test(form.clientId.trim()) && Number(form.reminderDays) >= 1 && Number(form.reminderDays) <= 90 && (keepsSignIn || (!!redirect && !redirect.problem))
@@ -171,6 +185,7 @@ export function IntegrationForm({ open, onOpenChange, added, editing, onSaved }:
       ...(provider === "reolink" ? { host: form.host, https: form.https, username: form.username, password: form.password } : {}),
       ...(provider === "frigate" ? { host: form.host, https: form.https, username: form.username.trim(), password: form.password } : {}),
       ...(provider === "rtsp" ? { url: form.host, username: form.username.trim(), password: form.password } : {}),
+      ...(provider === "esphome" ? { host: form.host, key: form.password } : {}),
       ...(provider === "roborock" ? { email: form.email, code: form.code, baseUrl: form.baseUrl } : {}),
       ...(provider === "broadlink" ? { hosts: form.host } : {}),
       ...(provider === "spotify" ? { clientId: form.clientId.trim(), soloistKey: form.soloistKey.trim(), ...(editing ? { reminderEmail: form.reminderEmail.trim(), reminderDays: Number(form.reminderDays) } : {}) } : {}),
@@ -193,7 +208,7 @@ export function IntegrationForm({ open, onOpenChange, added, editing, onSaved }:
     if (json.signIn) { window.location.href = json.signIn; return; }
     setBusy(false);
     if (provider === "anthropic" || provider === "openai") toast.success(editing ? "Saved" : "Added. Now sign in.");
-    else if (provider === "rtsp" && !editing) cameraSaved(json.error, `Added ${form.name.trim()}`);
+    else if (addsByAddress(provider) && !editing) deviceSaved(json.error, `Added ${form.name.trim()}`);
     else if (json.error) toast.error(`Saved, but the connection failed: ${json.error}`, { duration: 15000, closeButton: true });
     else if (provider === "matter") toast.success(editing ? "Saved" : "Added. Now add its devices.");
     else toast.success(editing ? "Saved and connected" : "Integration added and connected");
@@ -208,7 +223,7 @@ export function IntegrationForm({ open, onOpenChange, added, editing, onSaved }:
 
   return (
     <Dialog open={open} onOpenChange={close}>
-      <DialogContent className={info ? undefined : "max-w-[54rem]"}>
+      <DialogContent className={info ? undefined : "max-w-[54rem] lg:max-w-[62rem]"}>
         <DialogHeader>
           <DialogTitle>{editing ? `Edit ${editing.name}` : info ? `Add ${info.label}` : "Add Integration"}</DialogTitle>
           <DialogDescription className={info ? undefined : "sr-only"}>{info ? info.description : "Choose what to connect."}</DialogDescription>
@@ -218,7 +233,7 @@ export function IntegrationForm({ open, onOpenChange, added, editing, onSaved }:
           <ProviderTiles added={added ?? new Set()} onPick={pick} />
         ) : (
           <form onSubmit={e => { e.preventDefault(); if (valid) submit(); }} className="flex min-w-0 flex-col gap-4">
-            <Field label="Name"><Input value={form.name} maxLength={100} placeholder={provider === "rtsp" ? "Entrance" : undefined} onChange={e => set("name", e.target.value)} /></Field>
+            <Field label="Name"><Input value={form.name} maxLength={100} placeholder={provider === "rtsp" ? "Entrance" : provider === "esphome" ? "Kitchen speaker" : undefined} onChange={e => set("name", e.target.value)} /></Field>
 
             {provider === "shelly" && (
               <>
@@ -303,6 +318,8 @@ export function IntegrationForm({ open, onOpenChange, added, editing, onSaved }:
             )}
 
             {provider === "rtsp" && !editing && <CameraFields form={form} set={f => setForm(x => ({ ...x, ...f }))} />}
+
+            {provider === "esphome" && !editing && <EsphomeFields form={form} set={f => setForm(x => ({ ...x, ...f }))} />}
 
             {provider === "roborock" && (
               <>

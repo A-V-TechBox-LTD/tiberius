@@ -1,0 +1,83 @@
+---
+title: ESPHome
+description: ESPHome devices on your network, and an Echo Dot you can talk to.
+---
+import { Steps, Tabs, TabItem } from '@astrojs/starlight/components';
+import Settings from '../../../components/Settings.astro';
+import Example from '../../../components/Example.astro';
+import Shot from '../../../components/Shot.astro';
+
+Tiberius talks to each [ESPHome](https://esphome.io) device directly. You need no other software. A speaker with a microphone is also a voice for Tiberius: say its wake word and ask.
+
+## Add a device
+
+You need its address and its encryption key. The key is in its ESPHome settings, under `api` → `encryption` → `key`.
+
+<Tabs syncKey="way">
+<TabItem label="In Tiberius">
+
+<Steps>
+
+1. Open **Management → Integrations** and press **Add Integration**.
+2. Choose **ESPHome**.
+3. Enter a name, the address and the encryption key.
+4. For more devices, press **Add Device** on the ESPHome page.
+
+</Steps>
+
+</TabItem>
+<TabItem label="In Docker">
+
+Add to `.env`, with a new number for each device:
+
+<Example of="esphome" />
+
+<Settings of="esphome" />
+
+Then run `docker compose up -d`.
+
+</TabItem>
+</Tabs>
+
+Give the device a fixed IP address in your router.
+
+## Talk to an Echo Dot
+
+An Amazon Echo Dot (2nd generation, model RS03QR) can be a voice for Tiberius, without Amazon and without Home Assistant. It needs other software first: [TECHO5 Dot](https://github.com/HuskerMinion/techo5-dot).
+
+:::caution
+Changing the software wipes the Dot, and can break it for good. Use one you can live without.
+:::
+
+<Steps>
+
+1. Follow TECHO5's guide for the [Echo Dot 2nd generation](https://github.com/HuskerMinion/techo5-dot/blob/main/docs/install-biscuit.md), up to and including **Install TECHO5**. Leave out its last step, Home Assistant.
+2. Keep the encryption key the installer prints.
+3. In Tiberius, connect [ElevenLabs](../elevenlabs/), and [Claude](../anthropic/) or [ChatGPT](../openai/).
+4. Add the Dot as above. On its page, **Voice** says **Ready** and which wake word to say.
+
+</Steps>
+
+<Shot name="speaker" alt="Adding a speaker, its page, and the kitchen light it turned on" />
+
+Say the wake word, then what you want:
+
+- "Turn off the lights in the kitchen"
+- "Is a window open?"
+
+What it does ends with a short sound; a question gets a spoken answer. When Tiberius asks something back, answer without the wake word.
+
+**Doors, gates, locks and alarms can't be opened from a speaker:** it has no button for your yes. Use the app for those.
+
+The Dot listens for the wake word by itself. Only what you say after it leaves your home, as with the [microphone button](../elevenlabs/#what-it-uses).
+
+## If something is wrong
+
+| What you see | What to do |
+|:--|:--|
+| The encryption key isn't this device's | Copy it again. For TECHO5 it is in `backups/<serial>/home-assistant.key`, on the computer you installed from |
+| It hears the wake word, then nothing happens | Its page says why, under **Device info → Voice** |
+| It does what you say, but stays silent | The Dot fetches the sound from Tiberius: allow it to reach the server on port 8028 (or your `PORT`), and keep `network_mode: host` |
+| It answers only sometimes | Connect it to Tiberius only, not to Home Assistant too: voice goes to one program at a time |
+
+<p class="checked">Checked December 2026: <a href="https://github.com/HuskerMinion/techo5-dot">TECHO5 Dot</a>, <a href="https://esphome.io/components/api/">ESPHome: native API</a>. Tested with a simulated Echo Dot, not yet with a real one.</p>
