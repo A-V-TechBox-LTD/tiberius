@@ -6,7 +6,7 @@ import XCTest
 final class AppTests: XCTestCase {
     private let app = XCUIApplication()
     private let phone = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-    private let home = CLLocation(latitude: 40, longitude: -30), elsewhere = CLLocation(latitude: 40.2, longitude: -30.2)
+    private let home = CLLocation(latitude: 40, longitude: -30)
 
     override func setUp() { continueAfterFailure = false }
 
@@ -55,6 +55,7 @@ final class AppTests: XCTestCase {
         XCTAssertTrue(account.waitForExistence(timeout: 30), "Signing in didn't open Tiberius")
         picture("3-home")
         page.links["Management"].tap()
+        XCTAssertTrue(page.links["Devices"].firstMatch.waitForExistence(timeout: 30), "Management didn't open")
         RunLoop.current.run(until: Date().addingTimeInterval(3))
         picture("4-management")
         account.tap()
@@ -76,7 +77,10 @@ final class AppTests: XCTestCase {
         RunLoop.current.run(until: Date().addingTimeInterval(5))
         XCUIDevice.shared.press(.home)
         RunLoop.current.run(until: Date().addingTimeInterval(5))
-        XCUIDevice.shared.location = XCUILocation(location: elsewhere)
-        RunLoop.current.run(until: Date().addingTimeInterval(60))
+        // As a drive: iOS can take minutes to notice, and may miss a single jump
+        for step in 1...18 {
+            XCUIDevice.shared.location = XCUILocation(location: CLLocation(latitude: 40 + Double(step) * 0.003, longitude: -30))
+            RunLoop.current.run(until: Date().addingTimeInterval(10))
+        }
     }
 }

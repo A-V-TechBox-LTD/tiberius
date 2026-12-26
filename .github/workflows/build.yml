@@ -219,7 +219,8 @@ jobs:
           test -z "$FAILED"
           # Home when it was closed, away since: only the app can have said so
           AWAY=$(mariadb -N -e "SELECT COUNT(*) FROM tiberius.webapp_people_zones WHERE inside = 0")
-          test "$AWAY" = 1 || { echo "::error::Tiberius wasn't told that its person left"; mariadb -e "SELECT inside, since FROM tiberius.webapp_people_zones"; exit 1; }
+          test "$AWAY" = 1 || { echo "::error::Tiberius wasn't told that its person left"; mariadb -e "SELECT inside, since FROM tiberius.webapp_people_zones"
+            xcrun simctl spawn "$PHONE" log show --last 10m --style compact --predicate 'subsystem == "io.github.claudeailab.tiberius"' | tail -20; exit 1; }
 
       - name: The pictures of the test
         if: always()

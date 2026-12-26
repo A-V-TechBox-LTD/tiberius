@@ -1489,3 +1489,9 @@ Check: `docker buildx build --platform linux/amd64,linux/arm64 .` without binfmt
 ## The iPhone app's test looked too early (v0.1.249)
 
 - On GitHub's Mac the sign-in's fields, drawn by the server, were found before the page's script ran, and "Change the address" (`useInApp`, false on the server) wasn't there yet. In `AppTests.swift` wait for what the script adds (`waitForExistence`), never `.exists` right after a page opens.
+
+## The iPhone app's test didn't see its person leave (v0.1.250)
+
+- The whole test in the app passed, but Tiberius still had its person at home. The test jumped away once and waited 60 seconds; iOS can take minutes to notice a zone's edge. It now moves away in 18 steps over 3 minutes. That this was the cause isn't proven until a run passes.
+- If it fails again, the run prints the app's own log (`places`): no "iOS noticed" means iOS never woke the app, "Tiberius answered: false" means that the link didn't get through.
+- The picture of Management showed Home: a tab is marked before its page is there. Wait for something only the new page has.

@@ -1,4 +1,5 @@
 import CoreLocation
+import os
 import UIKit
 
 /// The phone's location, for two things: Tiberius's own pages while they are open, and telling Tiberius that its person
@@ -20,6 +21,8 @@ final class Places: NSObject, ObservableObject {
 
     private let manager = CLLocationManager()
     private let store = UserDefaults.standard
+    /// Never a zone, an address or a key: only what happened
+    private let log = Logger(subsystem: "io.github.claudeailab.tiberius", category: "places")
     private var watching = false, sending = false
     private var link: Link? { didSet { store.set(try? JSONEncoder().encode(link), forKey: "link"); zones = link?.zones ?? [] } }
     private var waiting: [Moved] { didSet { store.set(try? JSONEncoder().encode(waiting), forKey: "waiting") } }
@@ -104,6 +107,7 @@ final class Places: NSObject, ObservableObject {
     private func size(_ zone: Zone) -> Double { max(Self.smallest, min(zone.radius, manager.maximumRegionMonitoringDistance)) }
 
     private func moved(_ event: String, _ zone: String) {
+        log.notice("iOS noticed: \(event, privacy: .public)")
         guard AppSettings.shared.tellsPlaces else { return }
         waiting.removeAll { $0.zone == zone }
         waiting.append(Moved(zone: zone, event: event, at: Date()))
@@ -120,7 +124,9 @@ final class Places: NSObject, ObservableObject {
             while true {
                 waiting.removeAll { Date().timeIntervalSince($0.at) > Self.tooLate }
                 for one in waiting {
-                    if await said(one) { waiting.removeAll { $0.zone == one.zone && $0.at == one.at } }
+                    let told = await said(one)
+                    log.notice("Tiberius answered: \(told)")
+                    if told { waiting.removeAll { $0.zone == one.zone && $0.at == one.at } }
                 }
                 if waiting.isEmpty || Date() > end { break }
                 try? await Task.sleep(for: .seconds(3))      // on arriving, Wi-Fi often isn't there yet
@@ -172,7 +178,10 @@ extension Places: CLLocationManagerDelegate {
 
     // It keeps looking by itself; a "no" comes through the permission
     nonisolated func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {}
-    nonisolated func locationManager(_ manager: CLLocationManager, monitoringDidFailFor region: CLRegion?, withError error: Error) {}
+    nonisolated func locationManager(_ manager: CLLocationManager, monitoringDidFailFor region: CLRegion?, withError error: Error) {
+        let code = (error as NSError).code
+        MainActor.assumeIsolated { log.error("iOS can't watch a zone: \(code)") }
+    }
 
     nonisolated func locationManager(_ manager: CLLocationManager, didEnterRegion region: CLRegion) {
         let zone = region.identifier
