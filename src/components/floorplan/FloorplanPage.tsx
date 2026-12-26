@@ -209,7 +209,7 @@ export function FloorplanPage({ initial, said, ais }: { initial: { plan: SavedPl
             ? <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium", saved.state === "error" ? "bg-destructive/15 text-destructive" : "bg-success/15 text-success")}>{saving}</span>
             : lit > 0 && <span className="text-sm text-muted-foreground max-sm:hidden">{lit} light{lit === 1 ? "" : "s"} on</span>)}
             <div className="ml-auto flex items-center gap-2">
-              {ais.length > 0 && <Button variant="outline" onClick={openChat} aria-label="AI" aria-pressed={chatOpen} title="AI" className={cn(short, chatOpen && "lg:bg-accent")}><Sparkles className={cn(icon, "text-brand")} /><span className="max-sm:hidden">AI</span></Button>}
+              {ais.length > 0 && <Button variant="outline" onClick={openChat} aria-label="AI" aria-pressed={chatOpen} title="AI" className={cn(plan.imageId && short, chatOpen && "lg:bg-accent")}><Sparkles className={cn(plan.imageId ? icon : "mr-1.5 h-4 w-4", "text-brand")} /><span className={cn(plan.imageId && "max-sm:hidden")}>AI</span></Button>}
               {!plan.imageId ? bin : editing ? (
                 <>
                   <Button variant="outline" className={short} disabled={!before.length} onClick={undo} aria-label="Undo"><Undo2 className={icon} /><span className="max-sm:hidden">Undo</span></Button>
@@ -237,12 +237,9 @@ export function FloorplanPage({ initial, said, ais }: { initial: { plan: SavedPl
 
         {!plan.imageId ? drawing.busy ? <EmptyState icon={Spinner} title="Drawing your home…" description="It takes a few seconds." /> : (
           <div className={cn("rounded-xl transition-shadow", over && "ring-2 ring-primary")}>
-            <EmptyState icon={MapIcon} title={ais.length ? "Add your floorplan" : "Upload your floorplan"}
-              description={`A PNG, JPEG, WebP or SVG picture up to 5 MB, seen from above. ${ais.length ? "Or let the AI make your home in 3D, from a simple drawing or from your words. " : ""}Then drag your devices onto it.`}
-              action={<div className="flex flex-wrap justify-center gap-2">
-                <Button variant={ais.length ? "outline" : "default"} loading={sending === "plan"} onClick={() => picker.current?.click()}><ImageUp className="mr-1.5 h-4 w-4" />Choose picture</Button>
-                {ais.length > 0 && <Button onClick={openChat}><Sparkles className="mr-1.5 h-4 w-4" />Make it in 3D</Button>}
-              </div>} />
+            <EmptyState icon={MapIcon} title="Upload your floorplan"
+              description={`A PNG, JPEG, WebP or SVG picture up to 5 MB, seen from above. ${ais.length ? "Or press AI at the top to have your home made in 3D, from a simple drawing or from your words. " : ""}Then drag your devices onto it.`}
+              action={<Button loading={sending === "plan"} onClick={() => picker.current?.click()}><ImageUp className="mr-1.5 h-4 w-4" />Choose picture</Button>} />
           </div>
         ) : (
           <div className={cn("min-h-0 flex-1", editing && !chatOpen && "lg:grid lg:grid-cols-[19rem_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] lg:gap-5")}>

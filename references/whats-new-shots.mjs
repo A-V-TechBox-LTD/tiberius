@@ -417,7 +417,7 @@ async function draw3d(items) {
     await p.route("**/api/management/devices**", r => r.fulfill({ json: { groups: [planGroup()] } }));
     await p.route("**/floorplans/*/assistant", r => r.fulfill({ contentType: "application/x-ndjson", body: JSON.stringify({ type: "result", result: { home: HOME_3D } }) + "\n" }));
     await p.goto(`${base}/floorplans/${num("floorplans", id)}`, { waitUntil: "networkidle" });
-    await p.getByRole("button", { name: "Make it in 3D" }).click();
+    await p.getByRole("button", { name: "AI", exact: true }).click();
     await p.getByLabel("Message to the AI").fill("My home"); await p.keyboard.press("Enter");
     // One light for each lamp; without a graphics card this takes minutes
     const lamps = items.filter(i => i.entity.deviceId.startsWith("l")).length;

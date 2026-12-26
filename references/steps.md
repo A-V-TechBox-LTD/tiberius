@@ -1465,7 +1465,11 @@ Check: `docker buildx build --platform linux/amd64,linux/arm64 .` without binfmt
 
 ## ESPHome, and an Echo Dot as a voice (v0.1.245)
 
-- Asked for by the user, for an Echo Dot 2nd generation with TECHO5 Dot instead of Home Assistant Voice. TECHO5's daemon doesn't care who connects: any ESPHome client is served. Not yet tried on a real Echo.
+- Asked for by the user, for an Echo Dot 2nd generation with TECHO5 Dot instead of Home Assistant Voice. TECHO5's daemon doesn't care who connects: any ESPHome client is served. On a real Echo the connection, key and list of controls work; speech is still to be confirmed.
 - Tested against `sim_voice_assistant` of `ygelfand/go-esphome-device`, the library the Echo's own software is built on: encrypted and not, wrong keys, a wake word turn, a question back, a refused garage, streamed sound, a cut connection. Its `audio.go` needs a sound card's library: replaced by an empty `playAudio` it builds with `CGO_ENABLED=0`. Without `FeatureSpeaker` it behaves as the Echo does.
 - An Echo lists some 150 settings of its own. In the AI's prompt they would slow every question; on the page they bury the volume. Hence `settingsOf()`.
 - `letsIn()` looked at the device's kind first, so a relay "Garage door" on a speaker or a light would have been done without asking. A control's own name counts now, whatever the device is.
+
+## One way to the AI on a floorplan (v0.1.246)
+
+- The user had "Make it in 3D" removed from an empty floorplan: it opened the same chat as **AI** at the top. One action, one button. The empty page says to press AI, so there the button shows its name on a phone too.
