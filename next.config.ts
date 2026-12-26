@@ -13,6 +13,7 @@ const nextConfig: NextConfig = {
     return [
       // Every address began with /user until v0.1.233
       to("/configuration/settings/name", `${C}/settings/branding`),   // until v0.1.235
+      to("/configuration/floorplan", "/management/floorplans"),   // in v0.1.239
       to("/user", "/"),   // with the line below alone it would lead to an empty address
       to("/user/:path+", "/:path+"),
       // The Admin Area, there until v0.1.232, and the addresses its pages had before (bookmarks, installed apps); the first

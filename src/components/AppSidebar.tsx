@@ -50,7 +50,7 @@ export default function AppSidebar({ user, webapp }: Props) {
     <>
       {navLink(HOME)}
       {sections.map(section => (
-        <div key={section.title} className="mt-4 [@media(max-height:48rem)]:mt-3">
+        <div key={section.title} className="mt-4 [@media(max-height:48rem)]:mt-2">
           <p className="ui-nav-section px-2.5 pb-1 text-[0.6875rem] font-medium uppercase tracking-wider text-muted-foreground">{section.title}</p>
           <div className="flex flex-col gap-px">
             {section.items.map(item => navLink(item))}
@@ -87,7 +87,7 @@ export default function AppSidebar({ user, webapp }: Props) {
           </button>
         </div>
 
-        <nav className="flex-1 overflow-y-auto p-3 flex flex-col">
+        <nav className="flex-1 overflow-y-auto p-3 flex flex-col [@media(max-height:48rem)]:py-2">
           {navList()}
         </nav>
 

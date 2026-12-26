@@ -11,7 +11,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { COLORS } from "@/lib/dashboards/types";
 import { resolve, type Resolved } from "@/lib/dashboards/entities";
 import { switchOf } from "@/lib/dashboards/styles";
-import { isLamp, isLit, pressOf, type Floorplan, type Placed } from "@/lib/floorplan/types";
+import { isLamp, isLit, pressOf, type Placed, type SavedPlan } from "@/lib/floorplan/types";
 import { useNarrow } from "@/lib/use-narrow";
 import { cn } from "@/lib/utils";
 
@@ -37,7 +37,7 @@ function lookOf(item: Placed, r: Resolved): React.CSSProperties | undefined {
   if (item.sceneId) return lit(COLORS.purple);
   if (!r.online) return undefined;
   if (r.attention) return lit(COLORS.orange);
-  if (r.on) return isLamp(r) ? lit("oklch(0.85 0.15 82)", "oklch(0.3 0.07 70)", true) : lit(kind === "cover" ? COLORS.purple : COLORS.blue);
+  if (r.on) return isLamp(r, item.icon) ? lit("oklch(0.85 0.15 82)", "oklch(0.3 0.07 70)", true) : lit(kind === "cover" ? COLORS.purple : COLORS.blue);
   if (kind === "cover" && !/^closed$/i.test(r.state)) return lit(COLORS.purple);
   if (kind === "camera") return lit("oklch(0.95 0.01 270)", "oklch(0.27 0.03 270)");
   if (kind === "vacuum" && BUSY.test(r.state) || kind === "media" && r.entry?.device.media?.state === "playing") return lit(COLORS.teal);
@@ -46,12 +46,12 @@ function lookOf(item: Placed, r: Resolved): React.CSSProperties | undefined {
 // A sensor says what it measures; a door or motion sensor's icon and colour say it all
 const showsValue = (r: Resolved) => r.online && r.attention === null && (!!r.reading || r.control?.type === "number" || r.entry?.device.kind === "sensor");
 
-// The floorplan: its picture with rooms lit where a light is on, and an icon for everything placed on it. A picture wider
+// A floorplan: its picture with rooms lit where a light is on, and an icon for everything placed on it. A picture wider
 // than tall is turned upright where that shows it larger (a phone); the icons stay upright.
 // fit: inside a box, or as wide as there is room. open: whose panel shows, beside its icon (a sheet on a phone).
 // edit: icons are dragged and a press opens their panel instead of switching them
 export function Plan({ plan, dash, fit, hidden, open, onOpen, panel, edit, stage: given, className }: {
-  plan: Floorplan; dash: Dash; fit: "box" | "width"; hidden?: (item: Placed) => boolean;
+  plan: SavedPlan; dash: Dash; fit: "box" | "width"; hidden?: (item: Placed) => boolean;
   open: string | null; onOpen: (id: string | null) => void; panel: (item: Placed) => React.ReactNode;
   edit?: { onMove: (id: string, x: number, y: number, done: boolean) => void; onRemove: (id: string) => void }; stage?: React.RefObject<HTMLDivElement | null>; className?: string;
 }) {
@@ -100,11 +100,11 @@ export function Plan({ plan, dash, fit, hidden, open, onOpen, panel, edit, stage
           <div className={cn("absolute inset-0 overflow-hidden bg-muted", fit === "width" || edit ? "rounded-xl" : "rounded-[inherit]")}>
             {/* An uploaded picture; not a logo or icon, so no BrandMark */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            {plan.imageId && <img src={dash.planImage(plan.imageId)} alt="Floorplan" draggable={false} className={picture} style={area} />}
-            {items.filter(({ item, r }) => item.light !== "none" && isLamp(r) && (typeof item.light !== "number" || !dash.still || isLit(r))).map(({ item, r }) => {
-              const p = spot(item), fade = cn("pointer-events-none transition-opacity duration-500", isLit(r) ? "opacity-100" : "opacity-0");
+            {plan.imageId && <img src={dash.planImage(plan.id, plan.imageId)} alt={plan.name} draggable={false} className={picture} style={area} />}
+            {items.filter(({ item, r }) => item.light !== "none" && isLamp(r, item.icon) && (typeof item.light !== "number" || !dash.still || isLit(r, item.icon))).map(({ item, r }) => {
+              const p = spot(item), fade = cn("pointer-events-none transition-opacity duration-500", isLit(r, item.icon) ? "opacity-100" : "opacity-0");
               // eslint-disable-next-line @next/next/no-img-element
-              return typeof item.light === "number" ? <img key={item.id} src={dash.planImage(item.light)} alt="" draggable={false} className={cn(picture, fade, "mix-blend-lighten")} style={area} />
+              return typeof item.light === "number" ? <img key={item.id} src={dash.planImage(plan.id, item.light)} alt="" draggable={false} className={cn(picture, fade, "mix-blend-lighten")} style={area} />
                 : <span key={item.id} aria-hidden className={cn("absolute inset-0 mix-blend-soft-light", fade)} style={{ background: `radial-gradient(circle at ${p.x}% ${p.y}%, oklch(0.93 0.14 80) 0, oklch(0.88 0.15 75 / 0.75) 9cqmax, transparent 20cqmax)` }} />;
             })}
           </div>
@@ -196,7 +196,7 @@ function Spot({ item, r, name, style, chosen, hold, edit, onPress, onHold }: {
       className={cn("absolute flex h-[2.15em] min-w-[2.15em] -translate-1/2 items-center justify-center gap-[0.3em] rounded-full text-(length:--icon) text-white shadow-[0_0.1em_0.4em_rgb(0_0_0/0.45),inset_0_0_0_1px_rgb(255_255_255/0.18)] outline-none select-none [-webkit-touch-callout:none] transition-[background-color,box-shadow,scale] duration-300 hover:z-10 hover:scale-110 focus-visible:z-10 focus-visible:ring-[0.2em] focus-visible:ring-ring motion-reduce:transition-none",
         edit ? "cursor-grab touch-none active:cursor-grabbing" : "touch-manipulation", value && "px-[0.6em]", off && "opacity-70 ring-2 ring-destructive", chosen && "z-10 ring-[0.2em] ring-white", "bg-[oklch(0.24_0.03_275/0.78)]")}
       style={{ ...lookOf(item, r), ...style }}>
-      {item.sceneId ? <Palette aria-hidden className="h-[1.1em] w-[1.1em]" /> : <CardIcon resolved={r} className="h-[1.1em] w-[1.1em] shrink-0" />}
+      {item.sceneId && !item.icon ? <Palette aria-hidden className="h-[1.1em] w-[1.1em]" /> : <CardIcon icon={item.icon} resolved={r} className="h-[1.1em] w-[1.1em] shrink-0" />}
       {value && <span className="text-[0.85em] font-semibold whitespace-nowrap tabular-nums">{r.state}</span>}
     </button>
   );

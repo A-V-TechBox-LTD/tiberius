@@ -15,6 +15,7 @@ const SECTIONS: { title: string; items: NavItem[] }[] = [
       { href: "/management/devices", label: "Devices", icon: Cpu },
       { href: "/management/integrations", label: "Integrations", icon: PlugZap },
       { href: "/management/dashboards", label: "Dashboards", icon: MonitorSmartphone },
+      { href: "/management/floorplans", label: "Floorplans", icon: Map },
     ],
   },
   {
@@ -34,7 +35,6 @@ const SECTIONS: { title: string; items: NavItem[] }[] = [
     title: "Configuration", items: [
       { href: "/configuration/audit", label: "Audit", icon: ClipboardList, admin: true },
       { href: "/configuration/connectivity", label: "Connectivity", icon: Cable, admin: true },
-      { href: "/configuration/floorplan", label: "Floorplan", icon: Map },
       { href: "/configuration/security", label: "Security", icon: ShieldCheck, admin: true },
       { href: "/configuration/settings", label: "Settings", icon: Settings },
     ],
@@ -59,6 +59,7 @@ export const PAGE_TITLES: Record<string, string> = {
   "/management/devices": "Devices",
   "/management/integrations": "Integrations",
   "/management/dashboards": "Dashboards",
+  "/management/floorplans": "Floorplans",
   "/automations/flows": "Flows",
   "/automations/scenes": "Scenes",
   "/location/areas": "Areas",

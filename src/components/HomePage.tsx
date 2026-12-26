@@ -83,22 +83,24 @@ export function HomePage({ areas, scenes, choice }: { areas: Area[]; scenes: Sce
 
   return (
     <>
-      <div className="mb-4 flex flex-wrap items-center gap-2">
+      {/* The picker keeps its place at the end of the title's line; what stands between them takes more lines when it needs to */}
+      <div className="mb-4 flex items-start gap-2 max-sm:flex-wrap">
         <h1 className={cn(pageTitle, "mr-2 max-sm:flex-1")}>Home</h1>
-        <HomePicker {...choice} className={cn("sm:order-last", scenes.length ? "sm:ml-auto lg:ml-0" : "sm:ml-auto")} />
-        <span className="w-full sm:hidden" />
-        {weather && <Pill href={hrefOf(outside!)} icon={<WeatherIcon code={weather.now.code} day={weather.now.day} className="h-3.5 w-3.5" />}>{Math.round(weather.now.temperature)}° outside</Pill>}
-        {groups && lights > 0 && <Pill icon={<Lightbulb className="h-3.5 w-3.5" />}>{lights} light{lights === 1 ? "" : "s"} on</Pill>}
-        {power !== null && <Pill icon={<Zap className="h-3.5 w-3.5" />}>{formatPower(power)}</Pill>}
-        {alert && <Pill alert href={warnings.length + offline === 1 ? hrefOf(warnings[0] ?? all.find(x => !x.device.online)!) : "/management/devices"} icon={<TriangleAlert className="h-3.5 w-3.5 shrink-0" />}>{alert}</Pill>}
-        {scenes.length > 0 && (
-          <div className="flex flex-wrap items-center gap-2 lg:ml-auto">
-            {scenes.map(s => {
-              const Icon = sceneIcon(s.icon);
-              return <Button key={s.id} size="sm" variant="outline" onClick={() => run(s)} loading={running === s.id} disabled={running !== null}><Icon className="mr-1.5 h-4 w-4 text-brand" />{s.name}</Button>;
-            })}
-          </div>
-        )}
+        <HomePicker {...choice} className="shrink-0 sm:order-last" />
+        <div className="flex min-h-9 min-w-0 flex-1 flex-wrap items-center gap-2 max-sm:basis-full">
+          {weather && <Pill href={hrefOf(outside!)} icon={<WeatherIcon code={weather.now.code} day={weather.now.day} className="h-3.5 w-3.5" />}>{Math.round(weather.now.temperature)}° outside</Pill>}
+          {groups && lights > 0 && <Pill icon={<Lightbulb className="h-3.5 w-3.5" />}>{lights} light{lights === 1 ? "" : "s"} on</Pill>}
+          {power !== null && <Pill icon={<Zap className="h-3.5 w-3.5" />}>{formatPower(power)}</Pill>}
+          {alert && <Pill alert href={warnings.length + offline === 1 ? hrefOf(warnings[0] ?? all.find(x => !x.device.online)!) : "/management/devices"} icon={<TriangleAlert className="h-3.5 w-3.5 shrink-0" />}>{alert}</Pill>}
+          {scenes.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2 lg:ml-auto">
+              {scenes.map(s => {
+                const Icon = sceneIcon(s.icon);
+                return <Button key={s.id} size="sm" variant="outline" onClick={() => run(s)} loading={running === s.id} disabled={running !== null}><Icon className="mr-1.5 h-4 w-4 text-brand" />{s.name}</Button>;
+              })}
+            </div>
+          )}
+        </div>
       </div>
 
       {unread ? <DevicesUnread onRetry={read} />

@@ -13,7 +13,7 @@ const value = z.object({ ref: z.string(), value: z.string().optional() });
 const spec = z.object({
   id: z.string().optional(),
   ref: z.string().optional(), value: z.string().optional(), show: z.string().optional(),
-  type: z.enum(PLAIN).optional(), text: z.string().max(2000).optional(), values: z.array(value).max(30).optional(), scene: z.number().int().optional(),
+  type: z.enum(PLAIN).optional(), text: z.string().max(2000).optional(), values: z.array(value).max(30).optional(), scene: z.number().int().optional(), floorplan: z.number().int().optional(),
   name: z.string().max(100).optional(), icon: z.string().optional(), color: z.string().optional(), alert: z.string().optional(),
   people: z.boolean().optional(),
   hours: z.number().int().min(1).max(168).optional(), min: z.number().optional(), max: z.number().optional(), warn: z.object({ when: z.enum(["low", "high", "never"]), yellow: z.number().optional(), red: z.number().optional() }).optional(), days: z.number().int().min(0).max(7).optional(),
@@ -89,7 +89,7 @@ function arrange(cards: Placed[], sized: Set<string>, from: number): Card[] {
 
 export type Built = { ok: true; name: string; layout: Layout; removed: string[] } | { ok: false; errors: string[] };
 
-export function buildDashboard(raw: unknown, now: Layout, devices: DeviceMap, scenes: { id: number; name: string }[], uid: () => string): Built {
+export function buildDashboard(raw: unknown, now: Layout, devices: DeviceMap, scenes: { id: number; name: string }[], plans: { id: number }[], uid: () => string): Built {
   const parsed = input.safeParse(raw);
   if (!parsed.success) return { ok: false, errors: parsed.error.issues.map(i => `${i.path.join(".")}: ${i.message}`) };
   const errors: string[] = [];
@@ -121,6 +121,9 @@ export function buildDashboard(raw: unknown, now: Layout, devices: DeviceMap, sc
           if (words) { errors.push(`${where}: ${resolve(words, devices).name} isn't a number, a graph can't draw it`); return null; }
           return { type: s.type === "list" ? "entities" : "history", entities: refs };
         }
+        case "floorplan":
+          if (s.floorplan !== undefined && !plans.some(x => x.id === s.floorplan)) { errors.push(`${where}: no floorplan ${s.floorplan}`); return null; }
+          return { type: "floorplan", planId: s.floorplan ?? plans[0]?.id };
         case "map": return { type: "map", people: s.people };
         default: return { type: s.type };
       }
@@ -156,6 +159,7 @@ export function buildDashboard(raw: unknown, now: Layout, devices: DeviceMap, sc
     if (s.values && was.type === "entities") return { ...s, type: "list" };
     if (s.values && was.type === "history") return { ...s, type: "graph" };
     if (s.scene !== undefined && was.action === "scene") return { ...s, type: "scene" };
+    if (s.floorplan !== undefined && was.type === "floorplan") return { ...s, type: "floorplan" };
     if (was.entity && (s.show || s.value !== undefined)) return { ...s, ref: refKey(was.entity), value: s.value ?? valueKey(was.entity) };
     return s;
   };
@@ -184,7 +188,7 @@ export function buildDashboard(raw: unknown, now: Layout, devices: DeviceMap, sc
       if (was) {
         const again = completed(s, was);
         const words = s.text !== undefined && !s.type && was.type === "text" ? { text: s.text } : {};
-        if (!again.ref && !again.type && (s.values || s.scene !== undefined || s.value !== undefined || s.show)) { errors.push(`${where}: card ${s.id} can't take that; give its new type or ref`); return; }
+        if (!again.ref && !again.type && (s.values || s.scene !== undefined || s.floorplan !== undefined || s.value !== undefined || s.show)) { errors.push(`${where}: card ${s.id} can't take that; give its new type or ref`); return; }
         const draft = again.ref || again.type ? draftOf(where, again) : {};
         if (!draft) return;
         card = restyle(was, { ...("type" in draft ? { ...TYPE_ONLY, entity: undefined, entities: undefined, sceneId: undefined } : {}), ...draft, ...words, ...looks(where, s, "type" in draft ? draft as Draft : was) });
@@ -224,7 +228,7 @@ export const describe = (name: string, l: Layout, devices: DeviceMap) => ({
       ...(c.entity ? { ...target(c.entity), device: resolve(c.entity, devices).name, show: stylesOf(c.entity, devices).find(s => inStyle(c, s))?.label ?? c.type }
         : { type: c.type === "text" ? c.size ?? "heading" : c.type === "entities" ? "list" : c.type === "history" ? "graph" : c.type === "button" ? "scene" : c.type }),
       ...(c.entities ? { values: c.entities.map(target) } : {}),
-      text: c.text, scene: c.sceneId, name: c.name || undefined, icon: c.icon || undefined, color: c.color || undefined, alert: ruleOf(c), hours: c.hours, days: c.days, people: c.people,
+      text: c.text, scene: c.sceneId, floorplan: c.planId, name: c.name || undefined, icon: c.icon || undefined, color: c.color || undefined, alert: ruleOf(c), hours: c.hours, days: c.days, people: c.people,
       min: c.min, max: c.max, warn: c.bands && { when: c.bands.low ? "low" : "high", yellow: c.bands.yellow, red: c.bands.red }, x: c.x, y: c.y, w: c.w, h: c.h,
     })),
   })),

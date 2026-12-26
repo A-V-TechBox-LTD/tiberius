@@ -175,7 +175,7 @@ export function DashboardEditor({ initial, said, ais }: { initial: { id: number;
     if (changed) setCards(cards => cards.map(c => { const n = next.find(x => x.i === c.id); return n ? { ...c, x: n.x, y: n.y, w: n.w, h: n.h } : c; }));
   };
 
-  const notices = Object.fromEntries(layout.pages.map(p => [p.id, noticesOf(p, devices, context.plan)]));
+  const notices = Object.fromEntries(layout.pages.map(p => [p.id, noticesOf(p, devices, context.plans)]));
   const cardCount = layout.pages.reduce((n, p) => n + p.cards.length, 0);
 
   // Onto the card as it is by then: it may have been moved or renamed meanwhile

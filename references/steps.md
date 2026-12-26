@@ -1420,3 +1420,11 @@ Check: `docker buildx build --platform linux/amd64,linux/arm64 .` without binfmt
 - Documentation: the example files listed every variable, so a first installation looked like 120 lines. `env_file: .env` needs none of them named; seven values start it. `TIBERIUS_DB_HOST=127.0.0.1` read as a database inside Tiberius: the example is another server now.
 - HomePod sounds need `user: "0"` with host networking (UDP 319 and 320), said on that page only.
 - Test pitfall: two runs of a browser test at once share the one floorplan and undo each other. Stop the first one before starting again.
+
+## Many floorplans, a front picture worth showing (v0.1.240)
+
+- Asked for by the user: Floorplans below Dashboards, its address too (`/management/floorplans`), and more than one. The one of v0.1.239 (setting `floorplan`, pictures under 0) is moved at startup by `moveFirstFloorplan()`; the old address redirects. A backup of v0.1.239 still imports: in the file a floorplan's pictures are `dashboard: 0`, told apart by their ids.
+- The README's front picture showed Home's picker on a line of its own, its other pictures couldn't be pressed, and it claimed "whatever their brand". Look at a picture as a visitor would before using it. The front picture is the scene `showcase`.
+- Home's picker now always stays at the end of the title's line; what doesn't fit beside the title wraps between them.
+- The thermostat's unit is smaller than its number, as on the gauge: at one size it ran over the arc.
+- Icons (the user's report: lights without a bulb): a relay named after a light wore the relay's icon, and a switch labelled "Power" a lightning bolt, because the word was read as a reading's. Now by what it is, as it is now, or as chosen.

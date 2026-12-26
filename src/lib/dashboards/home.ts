@@ -47,7 +47,7 @@ export async function dashboardFromAreas(): Promise<{ id: number; name: string }
   const taken = new Set(all.map(d => d.name.toLowerCase()));
   let name = "Home";
   for (let n = 2; taken.has(name.toLowerCase()); n++) name = `Home ${n}`;
-  const built = buildDashboard({ name, pages }, EMPTY_LAYOUT, devices, scenes, () => randomBytes(5).toString("hex"));
+  const built = buildDashboard({ name, pages }, EMPTY_LAYOUT, devices, scenes, [], () => randomBytes(5).toString("hex"));
   if (!built.ok) throw new Error(built.errors.join("; "));
   const id = await createDashboard(name);
   await saveDashboard(id, { layout: built.layout });

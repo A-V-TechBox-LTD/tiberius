@@ -1,5 +1,5 @@
-// Shared by the server and the pages (no Node imports): the household's floorplan, one picture with the devices and scenes
-// placed on it. Made in Configuration → Floorplan; a dashboard's Floorplan card shows the same one.
+// Shared by the server and the pages (no Node imports): a floorplan, one picture with the devices and scenes placed
+// on it. Made in Management → Floorplans; a dashboard's Floorplan card shows one of them.
 import { z } from "zod";
 import { isLight, powerSwitchesOf } from "@/lib/integrations/state";
 import type { Resolved } from "@/lib/dashboards/entities";
@@ -17,6 +17,7 @@ export const placed = z.object({
   entity: entityRef.optional(), sceneId: id.optional(),
   x: percent, y: percent,
   press: z.enum(["switch", "menu"]).optional(),
+  icon: z.string().max(40).optional(),   // a key of ICONS; none: by what it is
   light: z.union([z.literal("none"), id]).optional(),
 }).refine(p => !p.entity !== !p.sceneId, "A device or a scene");
 export type Placed = z.infer<typeof placed>;
@@ -24,13 +25,17 @@ export type Placed = z.infer<typeof placed>;
 // ratio: the picture's width by its height, so that its place is known before it has loaded
 export const floorplan = z.object({ imageId: id.nullable(), ratio: z.number().min(0.05).max(20), items: z.array(placed).max(MAX_PLACED) });
 export type Floorplan = z.infer<typeof floorplan>;
+export const planName = z.string().trim().min(1).max(100);
+// number: its place in the list, which is its page's address
+export type SavedPlan = Floorplan & { id: number; number: number; name: string };
 export const EMPTY_PLAN: Floorplan = { imageId: null, ratio: 1.5, items: [] };
 
 export const planImages = (p: Floorplan) => [p.imageId, ...p.items.map(i => i.light)].filter(x => typeof x === "number");
 
-// Whether what is placed is a light that is on, also a relay named after one
-export const isLamp = (r: Resolved) => !!r.entry && isLight(r.entry.device, r.control?.label);
-export const isLit = (r: Resolved) => r.online && r.on === true && isLamp(r);
+// Whether what is placed is a light (that is on): also a relay named after one, or one given a light's icon
+const LAMPS = ["lightbulb", "lamp", "ceiling", "desklamp", "floorlamp", "walllamp", "spotlight"];
+export const isLamp = (r: Resolved, icon?: string) => !!r.entry && (isLight(r.entry.device, r.control?.label) || (r.on !== null && !!icon && LAMPS.includes(icon)));
+export const isLit = (r: Resolved, icon?: string) => r.online && r.on === true && isLamp(r, icon);
 
 // What a press does: a scene or a single button runs, a light or an outlet is switched, all else opens its menu. A garage
 // door has a switch too, but one touch must not open it unless that was chosen

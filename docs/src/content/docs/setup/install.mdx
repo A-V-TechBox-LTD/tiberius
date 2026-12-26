@@ -27,7 +27,7 @@ GRANT ALL PRIVILEGES ON tiberius.* TO 'tiberius'@'%';
 
 <Steps>
 
-1. Make a folder, and in it a file named `docker-compose.yml`:
+1. Add this to your `docker-compose.yml`:
 
    ```yaml
    services:
@@ -39,7 +39,7 @@ GRANT ALL PRIVILEGES ON tiberius.* TO 'tiberius'@'%';
        env_file: .env
    ```
 
-2. In the same folder, make a file named `.env`:
+2. Add this to the `.env` file next to it:
 
    ```ini
    TIBERIUS_DB_HOST=192.0.2.5

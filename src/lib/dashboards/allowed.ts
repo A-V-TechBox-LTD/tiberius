@@ -31,15 +31,15 @@ function works(c: Card, r: EntityRef, integrationId: number, device: Device, con
 }
 
 export const kioskAllows = (d: Dashboard, integrationId: number, device: Device, control: DeviceControl) =>
-  d.layout.pages.some(p => p.cards.some(c => refsOf(c, d.plan).some(r => r.integrationId === integrationId && r.deviceId === device.id && works(c, r, integrationId, device, control))));
+  d.layout.pages.some(p => p.cards.some(c => refsOf(c, d.plans).some(r => r.integrationId === integrationId && r.deviceId === device.id && works(c, r, integrationId, device, control))));
 
 // A camera's video, its picture, a touch on a display's screen, a vacuum's map or Spotify's search ("integrationId:deviceId"), only for a card that shows it
 const SHOWN = { live: ["camera"], snapshot: ["camera", "device"], screen: ["camera"], map: ["vacuum"], songs: ["media"] } satisfies Record<string, Card["type"][]>;
 export function kioskDevice(d: Dashboard, device: string, use: keyof typeof SHOWN): EntityRef | null {
   const types: Card["type"][] = SHOWN[use];
   return d.layout.pages.flatMap(p => p.cards).find(c => types.includes(c.type) && c.entity && refKey(c.entity) === device)?.entity
-    ?? (use === "map" ? null : planRefs(d.plan).find(r => refKey(r) === device)) ?? null;
+    ?? (use === "map" ? null : (d.plans ?? []).flatMap(planRefs).find(r => refKey(r) === device)) ?? null;
 }
 
-// The scenes it can start: those of its buttons, and those on the floorplan
-export const scenesOf = (d: Dashboard) => new Set([...d.layout.pages.flatMap(p => p.cards), ...d.plan?.items ?? []].flatMap(x => x.sceneId ? [x.sceneId] : []));
+// The scenes it can start: those of its buttons, and those on its floorplans
+export const scenesOf = (d: Dashboard) => new Set([...d.layout.pages.flatMap(p => p.cards), ...(d.plans ?? []).flatMap(p => p.items)].flatMap(x => x.sceneId ? [x.sceneId] : []));

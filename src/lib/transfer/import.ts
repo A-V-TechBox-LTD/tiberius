@@ -3,12 +3,12 @@ import { z } from "zod";
 import { reloadFlowsSurely } from "@/lib/automations/engine";
 import { describeError } from "@/lib/errors";
 import { db } from "@/lib/db";
-import { areas, dashboard_images, dashboards, device_areas, flows, people_zones, scenes, settings, users, zones } from "@/lib/db/schema";
+import { areas, dashboard_images, dashboards, device_areas, floorplans, flows, people_zones, scenes, users, zones } from "@/lib/db/schema";
 import { IMAGE_MAX, imageType, newToken, stored } from "@/lib/dashboards/store";
 import { loadAllDevices } from "@/lib/integrations";
 import { providerInfo, type IntegrationDevices } from "@/lib/integrations/types";
-import { PLAN_IMAGES, PLAN_KEY } from "@/lib/floorplan/store";
-import { floorplan } from "@/lib/floorplan/types";
+import { planImagesOf } from "@/lib/floorplan/store";
+import { EMPTY_PLAN, floorplan, planImages } from "@/lib/floorplan/types";
 import { dashboardChanged, floorplanChanged } from "@/lib/live";
 import { learnZone, peopleChanged } from "@/lib/location/people";
 import { everything, signInName } from "./export";
@@ -73,12 +73,12 @@ function matchItems(file: FileRead, here: Items) {
 }
 
 // Finds what an item refers to here. ids: what the imported things themselves became
-function resolver(file: FileRead, w: World, pairs: ReturnType<typeof matchItems>, ids: Record<Exclude<Kind, "dashboards" | "floorplans">, Map<number, number>>, lost: Set<string>): To {
+function resolver(file: FileRead, w: World, pairs: ReturnType<typeof matchItems>, ids: Record<Exclude<Kind, "dashboards">, Map<number, number>>, lost: Set<string>): To {
   const matched = matchIntegrations(file.uses, w.groups);
   const nameOf = (list: { id: number; name: string }[], id: number) => list.find(x => x.id === id)?.name;
   const missing = (what: string) => { lost.add(what); return NOWHERE; };
   const integration = (id: number) => matched.get(id)?.integration.id ?? missing(nameOf(file.uses.integrations, id) ?? "an integration");
-  const item = (k: "zones" | "areas" | "scenes" | "flows", word: string) => (id: number) => {
+  const item = (k: "zones" | "areas" | "scenes" | "flows" | "floorplans", word: string) => (id: number) => {
     const name = nameOf(file.uses[k], id);
     return ids[k].get(id) ?? pairs[k].get(id) ?? (name === undefined ? undefined : (w.here[k] as { id: number; name: string }[]).find(x => same(x.name, name))?.id) ?? missing(name ? `${word} ${name}` : `${word === "area" ? "an" : "a"} ${word}`);
   };
@@ -96,7 +96,7 @@ function resolver(file: FileRead, w: World, pairs: ReturnType<typeof matchItems>
       return own;
     },
     person: id => { const name = nameOf(file.uses.people, id); return w.people.find(p => name !== undefined && same(p.name, name))?.id ?? missing(name ?? "a person"); },
-    zone: item("zones", "zone"), area: item("areas", "area"), scene: item("scenes", "scene"), flow: item("flows", "flow"),
+    zone: item("zones", "zone"), area: item("areas", "area"), scene: item("scenes", "scene"), flow: item("flows", "flow"), plan: item("floorplans", "floorplan"),
     image: () => undefined,
   };
 }
@@ -144,6 +144,8 @@ export async function importFile(file: FileRead, take: Taken) {
     // Flows can start one another: each has its number before any is written
     for (const f of items.flows) ids.flows.set(f.id, was("flows", f.id) ?? (await tx.insert(flows).values({ name: f.name, enabled: false, graph: JSON.stringify({ cards: [], wires: [] }), updatedAt: now() }))[0].insertId);
 
+    for (const p of items.floorplans) ids.floorplans.set(p.id, was("floorplans", p.id) ?? (await tx.insert(floorplans).values({ name: p.name, plan: JSON.stringify(EMPTY_PLAN), updatedAt: now() }))[0].insertId);
+
     const lost = new Set<string>(), to = resolver(file, w, pairs, ids, lost);
     for (const a of items.areas) {
       const areaId = ids.areas.get(a.id)!;
@@ -165,9 +167,9 @@ export async function importFile(file: FileRead, take: Taken) {
       if (enabled && lost.size) off.push(name);
       await tx.update(flows).set({ name, enabled: enabled && !lost.size, graph: JSON.stringify(graph), updatedAt: now() }).where(eq(flows.id, ids.flows.get(f.id)!));
     }
-    const addImages = async (from: number, dashboardId: number) => {
+    const addImages = async (dashboardId: number, own: (i: FileRead["images"][number]) => boolean) => {
       const added = new Map<number, number>();
-      for (const i of file.images.filter(x => x.dashboard === from)) {
+      for (const i of file.images.filter(own)) {
         const data = Buffer.from(i.data, "base64"), type = imageType(data);
         if (type && data.length <= IMAGE_MAX) added.set(i.id, (await tx.insert(dashboard_images).values({ dashboardId, type, data: data.toString("base64"), createdAt: now() }))[0].insertId);
       }
@@ -177,15 +179,15 @@ export async function importFile(file: FileRead, take: Taken) {
       const own = was("dashboards", d.id);
       const id = own ?? (await tx.insert(dashboards).values({ name: d.name, token: newToken(), layout: "{}", updatedAt: now() }))[0].insertId;
       ids.dashboards.set(d.id, id);
-      const images = await addImages(d.id, id);
+      const images = await addImages(id, i => i.dashboard === d.id);
       const { pages, bar } = rewrite("dashboards", d, { ...to, image: x => images.get(x) });
       await tx.update(dashboards).set({ name: d.name, layout: stored({ pages, ...(bar === false ? { bar } : {}) }), updatedAt: now() }).where(eq(dashboards.id, id));
     }
-    for (const p of items.floorplans.slice(0, 1)) {
-      was("floorplans", p.id);
-      const images = await addImages(PLAN_IMAGES, PLAN_IMAGES);
-      const value = JSON.stringify(floorplan.parse(rewrite("floorplans", p, { ...to, image: x => images.get(x) })));
-      await tx.insert(settings).values({ key: PLAN_KEY, value }).onDuplicateKeyUpdate({ set: { value } });
+    for (const p of items.floorplans) {
+      const id = ids.floorplans.get(p.id)!, mine = planImages(p);
+      const images = await addImages(planImagesOf(id), i => i.dashboard === 0 && mine.includes(i.id));
+      const plan = floorplan.parse(rewrite("floorplans", p, { ...to, image: x => images.get(x) }));
+      await tx.update(floorplans).set({ name: p.name, plan: JSON.stringify(plan), updatedAt: now() }).where(eq(floorplans.id, id));
     }
   });
 

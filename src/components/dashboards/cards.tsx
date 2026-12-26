@@ -19,7 +19,7 @@ import { VacuumMap } from "@/components/integrations/VacuumMap";
 import { MediaArt, MediaButtons, MediaProgress, MediaVolume } from "@/components/integrations/MediaPlayer";
 import { MEDIA_LABELS, PLAY_FOUND, mediaStateText, mediaTitle, sendMedia, startSong } from "@/lib/integrations/media";
 import { colorOf, entityAlerting, numberShown, resolve, splitNumber, type Resolved } from "@/lib/dashboards/entities";
-import { alignOf, entityKey, graphRefs, refKey, refsOf, ruleOf, type Card, type EntityRef, type OnMap, type Part } from "@/lib/dashboards/types";
+import { alignOf, entityKey, graphRefs, planOf, refKey, refsOf, ruleOf, type Card, type EntityRef, type OnMap, type Part } from "@/lib/dashboards/types";
 import { buttonsOf, presetsOf, sliderOf, switchOf, type NumberDef } from "@/lib/dashboards/styles";
 import { attentionOf, powerSwitchesOf } from "@/lib/integrations/state";
 import { pressLook } from "@/components/integrations/press-icons";
@@ -374,7 +374,7 @@ function ThermostatCard({ card, dash }: { card: Card; dash: Dash }) {
               <Button variant="outline" size="icon" className="h-[2.4em] w-[2.4em] shrink-0 rounded-full text-[1em]" disabled={!r.online} onClick={() => step(-1)} aria-label="Lower"><Minus className="h-1/2 w-1/2" /></Button>
               <div className="relative w-[min(60%,105cqh)] min-w-0 [@container(max-height:5rem)]:w-auto">
                 <div className="[@container(max-height:5rem)]:hidden"><GaugeArc value={value === null ? null : numberShown(c, value)} min={numberShown(c, c.min) ?? 0} max={numberShown(c, c.max) ?? 100} color={color} /></div>
-                <p className="absolute inset-x-0 bottom-0 whitespace-nowrap text-[1.7em] font-bold leading-none tabular-nums [@container(max-height:5rem)]:static">{value === null ? "—" : shown(c, value)}</p>
+                <p className="absolute inset-x-0 bottom-0 whitespace-nowrap text-[1.7em] font-bold leading-none tabular-nums [@container(max-height:5rem)]:static">{value === null ? "—" : <>{splitNumber(shown(c, value)).number}<span className="text-[0.5em] font-medium text-muted-foreground"> {splitNumber(shown(c, value)).unit}</span></>}</p>
               </div>
               <Button variant="outline" size="icon" className="h-[2.4em] w-[2.4em] shrink-0 rounded-full text-[1em]" disabled={!r.online} onClick={() => step(1)} aria-label="Raise"><Plus className="h-1/2 w-1/2" /></Button>
             </div>
@@ -585,13 +585,16 @@ function Badge({ at, dash, rule }: { at: { entity: EntityRef; x: number; y: numb
   );
 }
 
-// The household's floorplan (Configuration → Floorplan): a press works as on its own page
-function FloorplanCard({ dash, natural }: { dash: Dash; natural?: boolean }) {
+// A floorplan (Management → Floorplans): a press works as on its own page
+function FloorplanCard({ card, dash, natural }: { card: Card; dash: Dash; natural?: boolean }) {
   const [open, setOpen] = useState<string | null>(null);
-  if (!dash.plan) return <Shell><div className="h-full animate-pulse bg-muted/50" /></Shell>;
-  if (!dash.plan.imageId) return <Shell className={natural ? "h-40" : undefined}><p className={cn("m-auto text-center text-xs text-muted-foreground", pad)}>Add your floorplan in Configuration → Floorplan</p></Shell>;
-  const plan = <Plan plan={dash.plan} dash={dash} fit={natural ? "width" : "box"} open={open} onOpen={setOpen} panel={item => <PlanMenu item={item} onClose={() => setOpen(null)} />} />;
-  return natural ? plan : <Shell>{plan}</Shell>;
+  const shown = planOf(card, dash.plans);
+  if (!dash.plans) return <Shell><div className="h-full animate-pulse bg-muted/50" /></Shell>;
+  if (!shown?.imageId) return <Shell className={natural ? "h-40" : undefined}><p className={cn("m-auto text-center text-xs text-muted-foreground", pad)}>{shown ? `Add a picture to ${shown.name} in Management → Floorplans` : card.planId ? "This floorplan was deleted" : "Add your floorplan in Management → Floorplans"}</p></Shell>;
+  const plan = <Plan plan={shown} dash={dash} fit={natural ? "width" : "box"} open={open} onOpen={setOpen} panel={item => <PlanMenu item={item} onClose={() => setOpen(null)} />} />;
+  // Its name only when it was given one: a plan is known by its look
+  const name = card.name && <span className="pointer-events-none absolute bottom-2 left-2 max-w-[calc(100%-1rem)] truncate rounded-full bg-black/60 px-2 py-0.5 text-xs font-semibold text-white">{card.name}</span>;
+  return natural ? <div className="relative">{plan}{name}</div> : <Shell>{plan}{name}</Shell>;
 }
 
 function WeatherCard({ card, dash }: { card: Card; dash: Dash }) {
@@ -708,8 +711,8 @@ function unchanged(a: Drawn, b: Drawn) {
   return was.editing === now.editing && was.still === now.still && was.scenes === now.scenes
     && (c.type !== "weather" || was.weather === now.weather) && (c.type !== "map" || (was.zones === now.zones && (!c.people || was.onMap === now.onMap)))
     && (c.type !== "camera" || was.videos.playing.includes(c.id) === now.videos.playing.includes(c.id))
-    && (c.type !== "floorplan" || was.plan === now.plan)
-    && refsOf(c, now.plan).every(r => was.devices[refKey(r)] === now.devices[refKey(r)])
+    && (c.type !== "floorplan" || was.plans === now.plans)
+    && refsOf(c, now.plans).every(r => was.devices[refKey(r)] === now.devices[refKey(r)])
     && graphRefs(c).every(r => { const key = `${entityKey(r)}@${c.hours ?? 24}`; return was.series[key] === now.series[key]; });
 }
 
@@ -732,7 +735,7 @@ const CardOf = memo(function CardOf({ card, natural, dash }: Drawn) {
     case "vacuum": return <VacuumMapCard card={card} dash={dash} />;
     case "media": return <MediaCard card={card} dash={dash} />;
     case "picture": return <PictureCard card={card} dash={dash} />;
-    case "floorplan": return <FloorplanCard dash={dash} natural={natural} />;
+    case "floorplan": return <FloorplanCard card={card} dash={dash} natural={natural} />;
     case "map": return <Shell><MapView zones={dash.zones} people={card.people ? dash.onMap : NOBODY} interactive={!dash.editing} /></Shell>;
     case "weather": return <WeatherCard card={card} dash={dash} />;
     case "clock": return <ClockCard card={card} />;

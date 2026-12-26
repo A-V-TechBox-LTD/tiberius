@@ -32,7 +32,7 @@ export function sendToUser(userId: number, event: string, data: unknown) {
   for (const c of live.clients) if (c.userId === userId) c.send(chunk);
 }
 
-// The floorplan was saved: the wall screens that show it read it again, and so do the pages of who is signed in (from: the
+// A floorplan was made, saved or deleted: the wall screens that show one read it again, and so do the pages of who is signed in (from: the
 // page it was changed on)
 export function floorplanChanged(from?: string) {
   sendToSignedIn("floorplan", { from: from ?? null });

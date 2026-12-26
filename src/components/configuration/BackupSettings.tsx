@@ -33,7 +33,7 @@ async function send(body: object) {
   return null;
 }
 
-// Configuration → Settings → Backup: the zones, areas, scenes, flows, dashboards and the floorplan in one file, and from such a file into
+// Configuration → Settings → Backup: the zones, areas, scenes, flows, dashboards and floorplans in one file, and from such a file into
 // another Tiberius. Both show the same lists to choose from
 export function BackupSettings({ items: here, admin }: { items: Lists; admin: boolean }) {
   const router = useRouter();
@@ -100,7 +100,7 @@ export function BackupSettings({ items: here, admin }: { items: Lists; admin: bo
             <Lists lists={here} ticked={out} onChange={s => setWithout(new Set([...all].filter(k => !s.has(k))))} />
             <p className="text-sm text-muted-foreground max-md:order-first max-md:mb-3 md:border-t md:px-5 md:py-3">Without passwords or tokens</p>
           </div>
-        ) : <div className="md:p-5"><EmptyState icon={Download} title="Nothing to export yet" description="Your dashboards, flows, scenes, areas and zones will be here." /></div>
+        ) : <div className="md:p-5"><EmptyState icon={Download} title="Nothing to export yet" description="Your dashboards, floorplans, flows, scenes, areas and zones will be here." /></div>
         : !file ? (
           <div className="md:p-5">
             <div className={cn("rounded-xl transition-shadow", over && "ring-2 ring-primary")}>

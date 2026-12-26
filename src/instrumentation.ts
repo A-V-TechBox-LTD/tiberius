@@ -328,6 +328,14 @@ export async function register() {
         KEY \`webapp_device_samples_entity\` (\`integration_id\`, \`device_id\`, \`entity\`, \`at\`),
         KEY \`webapp_device_samples_at\` (\`at\`)
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+      `CREATE TABLE IF NOT EXISTS \`webapp_floorplans\` (
+        \`id\` int NOT NULL AUTO_INCREMENT,
+        \`name\` varchar(100) NOT NULL,
+        \`plan\` mediumtext NOT NULL,
+        \`created_at\` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+        \`updated_at\` timestamp NULL,
+        PRIMARY KEY (\`id\`)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
       `CREATE TABLE IF NOT EXISTS \`webapp_dashboard_images\` (
         \`id\` int NOT NULL AUTO_INCREMENT,
         \`dashboard_id\` int NOT NULL,
@@ -347,6 +355,8 @@ export async function register() {
     for (const sql of stmts) {
       await db.execute(sql as unknown as Parameters<typeof db.execute>[0]);
     }
+
+    await (await import("./lib/floorplan/store")).moveFirstFloorplan();
 
     // The switches of Settings → Features (removed in v0.1.207). Microsoft sign-in switched off there stays off
     {

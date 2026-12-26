@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Blinds, DoorOpen, GripVertical, Lightbulb, Pencil, Plug, Plus, Radar, Trash2, TriangleAlert } from "lucide-react";
+import { Blinds, DoorOpen, GripVertical, Lightbulb, Pencil, Plus, Radar, Trash2, TriangleAlert } from "lucide-react";
+import { SocketUk } from "@/components/icons";
 import type { Notice } from "@/lib/dashboards/notices";
 import { BUTTON, buttonSize, COLORS, commonSize, type ButtonSize, type Page } from "@/lib/dashboards/types";
 import { Input } from "@/components/ui/input";
@@ -23,7 +24,7 @@ const shaped = (size: Partial<ButtonSize>) => {
   return { fontSize: of(button), minHeight: of(tall * 2.9), paddingInline: of(wide * 1.2) };
 };
 
-const NOTICE_ICONS = { alert: TriangleAlert, door: DoorOpen, motion: Radar, light: Lightbulb, outlet: Plug, cover: Blinds };
+const NOTICE_ICONS = { alert: TriangleAlert, door: DoorOpen, motion: Radar, light: Lightbulb, outlet: SocketUk, cover: Blinds };
 const NOTICE_COLORS = { alert: COLORS.red, light: COLORS.amber, outlet: COLORS.blue, cover: COLORS.teal };
 
 // On the button's upper edge, over its corner: red what is wrong or wants attention, amber lights on, blue outlets on, teal blinds open.

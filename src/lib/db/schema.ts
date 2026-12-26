@@ -273,7 +273,17 @@ export const device_samples = mysqlTable("webapp_device_samples", {
   at: timestamp("at").notNull(),
 }, t => [index("webapp_device_samples_entity").on(t.integrationId, t.deviceId, t.entity, t.at), index("webapp_device_samples_at").on(t.at)]);
 
-// Pictures uploaded for dashboards' Picture cards (a floor plan), base64; removed with their dashboard or card
+// Floorplans: a picture with the devices placed on it (plan JSON)
+export const floorplans = mysqlTable("webapp_floorplans", {
+  id: int("id").autoincrement().primaryKey(),
+  name: varchar("name", { length: 100 }).notNull(),
+  plan: mediumtext("plan").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at"),
+});
+
+// Pictures uploaded for dashboards' Picture cards, base64, and for floorplans (dashboard_id: the floorplan's id below
+// zero); removed with their dashboard, card or floorplan
 export const dashboard_images = mysqlTable("webapp_dashboard_images", {
   id: int("id").autoincrement().primaryKey(),
   dashboardId: int("dashboard_id").notNull(),

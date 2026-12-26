@@ -614,7 +614,13 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-26",
     title: "Floorplan: your devices on a picture of your home",
-    description: "Floorplan, under Configuration, takes your own picture. Drag your devices to where they are, then press them there: a light or an outlet turns on or off and its room lights up, and blinds, cameras, vacuums and players open their controls. Hold any device for its controls. Add the Floorplan card to a dashboard to have it on a wall screen too.",
+    description: "Floorplans, under Management, take your own picture. Drag your devices to where they are, then press them there: a light or an outlet turns on or off and its room lights up, and blinds, cameras, vacuums and players open their controls. Hold any device for its controls. Add the Floorplan card to a dashboard to have it on a wall screen too.",
     image: "floorplan",
+  },
+  {
+    date: "2026-12-26",
+    title: "As many floorplans as you like",
+    description: "Floorplans is now under Management, below Dashboards. Make one for each floor, the garden or the garage, each with its own name, picture and devices. The Floorplan card on a dashboard asks which one to show. The floorplan you already had is still there. Lights now show a bulb that fills when on, plugs a British socket, blinds open or closed, and any device can have the icon you choose: press it while editing.",
+    image: "floorplans",
   },
 ];

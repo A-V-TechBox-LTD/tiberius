@@ -25,7 +25,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ token: str
   if (!parsed.success) return NextResponse.json({ error: "Invalid input" }, { status: 400 });
   const { integrationId, deviceId, key, value, valueLabel } = parsed.data;
   // Only a device the dashboard shows is read at all
-  if (!layoutRefs(d.layout, d.plan).some(r => r.integrationId === integrationId && r.deviceId === deviceId)) return NextResponse.json({ error: "Not on this dashboard" }, { status: 403 });
+  if (!layoutRefs(d.layout, d.plans).some(r => r.integrationId === integrationId && r.deviceId === deviceId)) return NextResponse.json({ error: "Not on this dashboard" }, { status: 403 });
   const i = await getIntegration(integrationId);
   const device = (await readDevices([{ integrationId, deviceId }])).devices[`${integrationId}:${deviceId}`]?.device;
   const control = device?.controls.find(c => c.key === key) ?? (key === PLAY_FOUND && i?.config.provider === "spotify" ? { type: "button" as const, key, label: "Play" } : undefined);

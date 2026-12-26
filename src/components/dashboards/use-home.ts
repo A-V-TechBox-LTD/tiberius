@@ -6,20 +6,20 @@ import { deviceHref, runControl } from "@/components/integrations/device-ui";
 import type { PeopleNow } from "@/lib/dashboards/people";
 import { withPeople, type DeviceMap } from "@/lib/dashboards/entities";
 import { refKey, type EntityRef } from "@/lib/dashboards/types";
-import type { Floorplan } from "@/lib/floorplan/types";
+import type { SavedPlan } from "@/lib/floorplan/types";
 import type { IntegrationDevices } from "@/lib/integrations/types";
 import { useLive } from "@/lib/live-client";
 import type { Area } from "@/lib/location/area-types";
 import type { Zone } from "@/lib/location/zone-types";
 import type { Dash } from "./context";
 
-export interface HomeContext { scenes: { id: number; name: string }[]; zones: Zone[]; people: PeopleNow; plan: Floorplan | null }
+export interface HomeContext { scenes: { id: number; name: string }[]; zones: Zone[]; people: PeopleNow; plans: SavedPlan[] | null }
 
-// The home as the dashboard editor and the floorplan's page show it to who is signed in: every device as it is now, the
+// The home as the dashboard editor and a floorplan's page show it to who is signed in: every device as it is now, the
 // scenes, zones and people, and the areas
 export function useHome() {
   const [all, setDevices] = useState<DeviceMap>({});   // without people: those come with the context
-  const [context, setContext] = useState<HomeContext>({ scenes: [], zones: [], people: { devices: {}, onMap: [] }, plan: null });
+  const [context, setContext] = useState<HomeContext>({ scenes: [], zones: [], people: { devices: {}, onMap: [] }, plans: null });
   const devices = useMemo(() => withPeople(all, context.people.devices), [all, context.people.devices]);
   const [areas, setAreas] = useState<Area[]>([]);
 
@@ -56,11 +56,11 @@ export function useHome() {
   return { devices, setDevices, context, areas };
 }
 
-// What cards and the floorplan do with those devices, through the API of who is signed in
+// What cards and a floorplan do with those devices, through the API of who is signed in
 export function signedInDash(devices: DeviceMap, setDevices: React.Dispatch<React.SetStateAction<DeviceMap>>, context: HomeContext) {
   const of = (id: number, what: string, deviceId: string) => `/api/management/integrations/${id}/${what}?device=${encodeURIComponent(deviceId)}`;
   return {
-    devices, scenes: context.scenes, zones: context.zones, onMap: context.people.onMap, plan: context.plan,
+    devices, scenes: context.scenes, zones: context.zones, onMap: context.people.onMap, plans: context.plans,
     setDevice: (t, change) => setDevices(d => { const k = refKey(t as EntityRef); return d[k] ? { ...d, [k]: { ...d[k], device: change(d[k].device) } } : d; }),
     run: async (t, key, label, value, valueLabel) => {
       const e = devices[refKey(t as EntityRef)];
@@ -70,7 +70,7 @@ export function signedInDash(devices: DeviceMap, setDevices: React.Dispatch<Reac
     touch: t => of(t.integrationId, "screen", t.deviceId),
     vacuumMap: t => of(t.integrationId, "map", t.deviceId),
     songs: t => `/api/management/integrations/${t.integrationId}/songs?`,
-    planImage: id => `/api/management/floorplan/images/${id}`,
+    planImage: (plan, id) => `/api/management/floorplans/${plan}/images/${id}`,
     href: t => deviceHref(devices[refKey(t)]?.integration.number ?? 0, t.deviceId),
   } satisfies Partial<Dash>;
 }

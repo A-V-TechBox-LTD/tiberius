@@ -1,8 +1,9 @@
 "use client";
 
 import { useCallback, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, ImageUp, Map as MapIcon, Pencil, Plus, Undo2 } from "lucide-react";
+import { Check, ChevronLeft, ImageUp, Map as MapIcon, Pencil, Plus, Undo2 } from "lucide-react";
 import { toast } from "sonner";
 import { useDateTime } from "@/components/DateTimeProvider";
 import { DashContext, type Dash } from "@/components/dashboards/context";
@@ -13,11 +14,12 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { resolve, type Resolved } from "@/lib/dashboards/entities";
-import { MAX_PLACED, isLamp, isLit, type Floorplan, type Placed } from "@/lib/floorplan/types";
+import { MAX_PLACED, isLamp, isLit, type Floorplan, type Placed, type SavedPlan } from "@/lib/floorplan/types";
 import { useLive } from "@/lib/live-client";
 import { pageTitle, pageWrapper } from "@/lib/ui-conventions";
 import { useNarrow } from "@/lib/use-narrow";
 import { cn } from "@/lib/utils";
+import { DeleteFloorplan } from "./DeleteFloorplan";
 import { Plan, pointOn } from "./Plan";
 import { PlaceList, type Thing } from "./PlaceList";
 import { PICTURES, PlaceTools } from "./PlaceTools";
@@ -29,8 +31,8 @@ const MOST_BYTES = 5 * 1024 * 1024;
 
 // What can be hidden while looking: by what is placed, in this order
 const LAYERS: { key: string; name: string; icon: string; has: (i: Placed, r: Resolved) => boolean }[] = [
-  { key: "lights", name: "Lights", icon: "lightbulb", has: (_, r) => isLamp(r) },
-  { key: "outlets", name: "Outlets", icon: "plug", has: (_, r) => ["plug", "switch"].includes(r.entry?.device.kind ?? "") },
+  { key: "lights", name: "Lights", icon: "lightbulb", has: (i, r) => isLamp(r, i.icon) },
+  { key: "outlets", name: "Outlets", icon: "socket", has: (_, r) => ["plug", "switch"].includes(r.entry?.device.kind ?? "") },
   { key: "covers", name: "Blinds", icon: "blinds", has: (_, r) => r.entry?.device.kind === "cover" },
   { key: "sensors", name: "Sensors", icon: "thermometer", has: (_, r) => r.entry?.device.kind === "sensor" },
   { key: "cameras", name: "Cameras", icon: "cctv", has: (_, r) => r.entry?.device.kind === "camera" },
@@ -57,13 +59,15 @@ const sizeOf = (f: File) => new Promise<number>((done, no) => {
   img.src = url;
 });
 
-// Configuration → Floorplan: the household's own picture, with its devices dragged onto it. A press switches a light or an
+// Management → Floorplans → one of them: the household's own picture, with its devices dragged onto it. A press switches a light or an
 // outlet, or opens what else a device can do. Every change is saved on its own; dashboards show it with a Floorplan card.
-export function FloorplanPage({ initial }: { initial: { plan: Floorplan; version: string } }) {
+export function FloorplanPage({ initial }: { initial: { plan: SavedPlan; version: string } }) {
   const router = useRouter();
   const { formatTime } = useDateTime();
   const { devices, setDevices, context, areas } = useHome();
-  const [plan, setPlan] = useState(initial.plan);
+  const { id: planId, number } = initial.plan, url = `/api/management/floorplans/${planId}`;
+  const [name, setName] = useState(initial.plan.name);
+  const [plan, setPlan] = useState<Floorplan>(() => { const { imageId, ratio, items } = initial.plan; return { imageId, ratio, items }; });
   const [before, setBefore] = useState<Floorplan[]>([]);   // for Undo
   const [editing, setEditing] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
@@ -76,8 +80,12 @@ export function FloorplanPage({ initial }: { initial: { plan: Floorplan; version
   const narrow = useNarrow();
 
   const [me] = useState(uid);
-  const body = useCallback((p: Floorplan) => ({ plan: p, from: me }), [me]);
-  const saved = useAutosave("/api/management/floorplan", { updatedAt: null, version: initial.version }, plan, body);
+  const named = useRef(initial.plan.name);   // the last name that isn't empty
+  const work = useMemo(() => ({ name, plan }), [name, plan]);
+  const body = useCallback((w: { name: string; plan: Floorplan }) => { named.current = w.name.trim() || named.current; return { name: named.current, plan: w.plan, from: me }; }, [me]);
+  const saved = useAutosave(url, { updatedAt: null, version: initial.version }, work, body);
+  const saving = saved.state === "saving" ? "Saving…" : saved.state === "error" ? "Not saved" : saved.at ? `Saved ${formatTime(saved.at)}` : "Saved";
+  const whole = useMemo((): SavedPlan => ({ id: planId, number, name, ...plan }), [planId, number, name, plan]);
   // Changed in another window: shown here too, unless it is being changed here
   useLive("floorplan", m => { if (m.from !== me && !editing) router.refresh(); });
 
@@ -106,7 +114,7 @@ export function FloorplanPage({ initial }: { initial: { plan: Floorplan; version
       if (!ratio || !Number.isFinite(ratio)) { toast.error("Use a PNG, JPEG or WebP picture"); return null; }
       const form = new FormData();
       form.set("file", f);
-      const res = await fetch("/api/management/floorplan/images", { method: "POST", body: form }).catch(() => null);
+      const res = await fetch(`${url}/images`, { method: "POST", body: form }).catch(() => null);
       const j = await res?.json().catch(() => null);
       if (!res?.ok) { toast.error(j?.error ?? "Couldn't upload the picture"); return null; }
       return { id: j.id, ratio };
@@ -128,13 +136,13 @@ export function FloorplanPage({ initial }: { initial: { plan: Floorplan; version
     else toast.success(`${context.scenes.find(s => s.id === id)?.name ?? "Scene"} done`);
   }, [context.scenes]);
   const dash: Dash = useMemo(() => ({
-    ...signedInDash(devices, setDevices, context), runScene, plan,
+    ...signedInDash(devices, setDevices, context), runScene,
     image: () => "", videos: { playing: [], play: () => {} }, series: {}, weather: undefined, editing: false,
-  }), [devices, setDevices, context, runScene, plan]);
+  }), [devices, setDevices, context, runScene]);
 
   const placed = plan.items.map(i => { const r = resolve(i.entity, devices); return { i, r, layer: layerOf(i, r) }; });
   const layers = LAYERS.map(l => ({ ...l, count: placed.filter(p => p.layer === l.key).length })).filter(l => l.count);
-  const lit = placed.filter(p => isLit(p.r)).length, full = plan.items.length >= MAX_PLACED;
+  const lit = placed.filter(p => isLit(p.r, p.i.icon)).length, full = plan.items.length >= MAX_PLACED;
   const list = <PlaceList devices={devices} areas={areas} scenes={context.scenes} items={plan.items} full={full}
     onDrop={(t, x, y) => { const at = pointOn(stage.current, x, y); if (at) add(t, at); }} onPick={t => add(t, freeSpot(plan.items))} onFind={id => { setAdding(false); setOpen(id); }} />;
   const files = {
@@ -142,30 +150,34 @@ export function FloorplanPage({ initial }: { initial: { plan: Floorplan; version
     onDragLeave: (e: React.DragEvent) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(false); },
     onDrop: (e: React.DragEvent) => { if (!over) return; e.preventDefault(); setOver(false); void newPicture(e.dataTransfer.files[0]); },
   };
+  const bin = <DeleteFloorplan className="max-md:h-9 max-md:w-9" id={planId} name={name.trim() || initial.plan.name} onDeleted={() => router.push("/management/floorplans")} />;
   const short = "max-sm:h-9 max-sm:w-9 max-sm:px-0", icon = "h-4 w-4 sm:mr-1.5";
 
   return (
     <DashContext.Provider value={dash}>
       <div className={cn(pageWrapper, "flex flex-col")} {...files}>
         <input ref={picker} type="file" accept={PICTURES} hidden aria-label="Your floorplan" onChange={e => { void newPicture(e.target.files?.[0]); e.target.value = ""; }} />
-        {/* One line: title, what is on or saved, what to show, Edit; while editing Undo, Picture and Done */}
+        {/* One line: back, the name (edited in place), what is on or saved, what to show, Edit; while editing Undo, Picture, Delete and Done */}
         <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2">
-          <h1 className={pageTitle}>Floorplan</h1>
-          {plan.imageId && (editing
-            ? <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium", saved.state === "error" ? "bg-destructive/15 text-destructive" : "bg-success/15 text-success")}>{saved.state === "saving" ? "Saving…" : saved.state === "error" ? "Not saved" : saved.at ? `Saved ${formatTime(saved.at)}` : "Saved"}</span>
+          <Button asChild variant="outline" size="icon" className="h-9 w-9 shrink-0 max-md:hidden"><Link href="/management/floorplans" aria-label="Back to Floorplans"><ChevronLeft className="h-4 w-4" /></Link></Button>
+          {editing || !plan.imageId ? (
+            <input value={name} maxLength={100} onChange={e => setName(e.target.value)} aria-label="Floorplan name"
+              className="ui-page-title min-w-0 max-w-full flex-1 basis-40 rounded-md bg-transparent text-xl font-semibold tracking-tight outline-none hover:bg-accent/50 focus:bg-accent/50 md:flex-none md:text-2xl [field-sizing:content]" />
+          ) : <h1 className={pageTitle}>{name}</h1>}
+          {(plan.imageId || saved.state !== "saved" || saved.at) && (editing || !plan.imageId
+            ? <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium", saved.state === "error" ? "bg-destructive/15 text-destructive" : "bg-success/15 text-success")}>{saving}</span>
             : lit > 0 && <span className="text-sm text-muted-foreground max-sm:hidden">{lit} light{lit === 1 ? "" : "s"} on</span>)}
-          {plan.imageId && (
             <div className="ml-auto flex items-center gap-2">
-              {editing ? (
+              {!plan.imageId ? bin : editing ? (
                 <>
                   <Button variant="outline" className={short} disabled={!before.length} onClick={undo} aria-label="Undo"><Undo2 className={icon} /><span className="max-sm:hidden">Undo</span></Button>
                   <Button variant="outline" className={short} loading={sending === "plan"} onClick={() => picker.current?.click()} aria-label="Replace picture"><ImageUp className={icon} /><span className="max-sm:hidden">Replace picture</span></Button>
                   <Button variant="outline" className={cn(short, "lg:hidden")} disabled={full} onClick={() => { setOpen(null); setAdding(true); }} aria-label="Add devices"><Plus className={icon} /><span className="max-sm:hidden">Add devices</span></Button>
+                  {bin}
                   <Button onClick={() => { setEditing(false); setOpen(null); setBefore([]); }}><Check className="mr-1.5 h-4 w-4" />Done</Button>
                 </>
               ) : <Button variant="outline" onClick={() => { setEditing(true); setOpen(null); setHidden(new Set()); }}><Pencil className="mr-1.5 h-4 w-4" />Edit</Button>}
             </div>
-          )}
           {plan.imageId && !editing && layers.length > 1 && (
             <div role="group" aria-label="What to show" className="flex flex-wrap gap-1.5 max-xl:order-last max-xl:w-full">
               {layers.map(l => {
@@ -190,7 +202,7 @@ export function FloorplanPage({ initial }: { initial: { plan: Floorplan; version
           <div className={cn("min-h-0 flex-1", editing && "lg:grid lg:grid-cols-[19rem_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] lg:gap-5")}>
             {editing && <aside aria-label="Devices" className="min-h-0 max-lg:hidden">{list}</aside>}
             <div className={cn("h-full min-h-0 min-w-0 rounded-xl", over && "ring-2 ring-primary")}>
-              <Plan plan={plan} dash={dash} fit={narrow ? "width" : "box"} stage={stage} className="md:items-start" open={open} onOpen={setOpen} hidden={editing ? undefined : i => hidden.has(layerOf(i, resolve(i.entity, devices)))}
+              <Plan plan={whole} dash={dash} fit={narrow ? "width" : "box"} stage={stage} className="md:items-start" open={open} onOpen={setOpen} hidden={editing ? undefined : i => hidden.has(layerOf(i, resolve(i.entity, devices)))}
                 panel={item => editing ? (
                   <PlaceTools item={item} sending={sending === "light"} onChange={p => setItem(item.id, p)} onRemove={() => remove(item.id)}
                     onPicture={async f => { const up = await upload(f, "light"); if (up) setItem(item.id, { light: up.id }); }} />

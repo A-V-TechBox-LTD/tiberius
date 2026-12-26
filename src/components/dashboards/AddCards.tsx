@@ -42,7 +42,7 @@ export function AddCards({ open, onOpenChange, areas, onAdd, onWeather }: { open
 }
 
 function Chooser({ areas, onAdd, onWeather }: { areas: Area[]; onAdd: (d: Draft[]) => void; onWeather: () => void }) {
-  const { devices, scenes } = useDash();
+  const { devices, scenes, plans } = useDash();
   const [query, setQuery] = useState("");
   const [kind, setKind] = useState("all"), [area, setArea] = useState("all"), [from, setFrom] = useState("all");
   const [device, setDevice] = useState<string | null>(null);   // the one whose cards are shown; on a wide screen the first until one is pressed
@@ -72,12 +72,12 @@ function Chooser({ areas, onAdd, onWeather }: { areas: Area[]; onAdd: (d: Draft[
   const other = useMemo((): Offer[] => {
     const some = all.slice(0, 4).map(x => x.options[0].ref);
     return ([
-      ["Floorplan", { type: "floorplan" }], ["Clock and date", { type: "clock", show: "both", seconds: false }], ["Weather forecast", { type: "weather", days: 5 }],
+      ...(plans?.length ? plans.map(p => [plans.length > 1 ? `Floorplan: ${p.name}` : "Floorplan", { type: "floorplan", planId: p.id }]) : [["Floorplan", { type: "floorplan" }]]), ["Clock and date", { type: "clock", show: "both", seconds: false }], ["Weather forecast", { type: "weather", days: 5 }],
       ["Heading", { type: "text", text: "Heading", size: "heading" }], ["Text", { type: "text", text: "A note", size: "text" }],
       [LIST, { type: "entities", entities: some }], ["Graph of several values", { type: "history", entities: [], hours: 24 }],
       ["Picture", { type: "picture", badges: [] }], ["Map of your zones", { type: "map" }],
-    ] as [string, Draft][]).map(([label, draft]) => ({ key: label, label, draft }));
-  }, [all]);
+    ] as [string, Draft][]).map(([label, draft]) => ({ key: draft.planId ? `floorplan:${draft.planId}` : label, label, draft, short: plans && plans.length > 1 ? plans.find(p => p.id === draft.planId)?.name : undefined }));
+  }, [all, plans]);
 
   const who = useMemo((): Offer[] => people.length ? [
     { key: "who", label: "Who's home", draft: { type: "entities", name: "Who's home", entities: people.slice(0, 30).map(x => x.options[0].ref), alert: "never" } },

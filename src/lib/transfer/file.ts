@@ -1,5 +1,5 @@
 // Shared by the server and the page (no Node imports): the file of Configuration → Settings → Backup. Readable JSON: the zones, areas,
-// scenes, flows, dashboards and floorplan as they are saved, with their own numbers, and under "uses" the name of everything those
+// scenes, flows, dashboards and floorplans as they are saved, with their own numbers, and under "uses" the name of everything those
 // numbers stand for, so that another Tiberius can find its own. Never a password, key or token.
 import { z } from "zod";
 import { areaInput } from "@/lib/location/area-types";
@@ -7,12 +7,12 @@ import { zoneInput } from "@/lib/location/zone-types";
 import { flowInput, type FlowGraph } from "@/lib/automations/flow-types";
 import { sceneInput } from "@/lib/automations/scene-input";
 import type { SceneAction } from "@/lib/automations/scene-types";
-import { floorplan } from "@/lib/floorplan/types";
+import { floorplan, planName } from "@/lib/floorplan/types";
 import { PEOPLE, gridLayout, type Card, type EntityRef } from "@/lib/dashboards/types";
 
 export const KINDS = ["zones", "areas", "scenes", "flows", "dashboards", "floorplans"] as const;   // in the order they are imported
 export type Kind = (typeof KINDS)[number];
-export const KIND_NAMES: Record<Kind, string> = { zones: "Zones", areas: "Areas", scenes: "Scenes", flows: "Flows", dashboards: "Dashboards", floorplans: "Floorplan" };
+export const KIND_NAMES: Record<Kind, string> = { zones: "Zones", areas: "Areas", scenes: "Scenes", flows: "Flows", dashboards: "Dashboards", floorplans: "Floorplans" };
 export type Taken = Record<Kind, number[]>;
 
 const id = z.number().int().positive();
@@ -25,13 +25,13 @@ export const ITEMS = {
   scenes: sceneInput.extend({ id }),
   flows: flowInput.extend({ id }),
   dashboards: gridLayout.extend({ id, name: z.string().trim().min(1).max(100) }),
-  floorplans: floorplan.extend({ id, name: z.string().max(100) }),   // there is one
+  floorplans: floorplan.extend({ id, name: planName }),
 } satisfies Record<Kind, z.ZodType>;
 
 export const usesSchema = z.object({
   integrations: z.array(z.object({ id, name: z.string().max(255), provider: z.string().max(32) })).max(500).default([]),
   devices: z.array(z.object({ integration: id, id: z.string().min(1).max(100), name: z.string().max(255) })).max(10_000).default([]),
-  people: named, zones: named, areas: named, scenes: named, flows: named,
+  people: named, zones: named, areas: named, scenes: named, flows: named, floorplans: named,
 });
 export type Uses = z.infer<typeof usesSchema>;
 
@@ -40,7 +40,7 @@ export const fileSchema = z.object({
   format: z.literal("tiberius"), version: z.number().int().positive(), exported: z.string().max(40).optional(),
   uses: usesSchema.prefault({}),
   zones: list, areas: list, scenes: list, flows: list, dashboards: list, floorplans: list,
-  images: z.array(z.object({ id, dashboard: z.number().int().nonnegative(), data: z.string().max(8_000_000) })).max(500).default([]),   // the pictures on dashboards (base64); dashboard 0: on the floorplan
+  images: z.array(z.object({ id, dashboard: z.number().int().nonnegative(), data: z.string().max(8_000_000) })).max(500).default([]),   // the pictures on dashboards (base64); dashboard 0: on a floorplan
 });
 export const VERSION = 1;
 
@@ -62,6 +62,7 @@ export interface To {
   area: (id: number) => number;
   scene: (id: number) => number;
   flow: (id: number) => number;
+  plan: (id: number) => number;
   image: (id: number) => number | undefined;
 }
 
@@ -73,7 +74,7 @@ function rewriteCard(c: Card, to: To): Card {
     ...c,
     ...(c.entity ? { entity: entity(c.entity, to) } : {}), ...(c.current ? { current: entity(c.current, to) } : {}), ...(c.graphOf ? { graphOf: entity(c.graphOf, to) } : {}),
     ...(c.entities ? { entities: c.entities.map(r => entity(r, to)) } : {}), ...(c.badges ? { badges: c.badges.map(b => ({ ...b, entity: entity(b.entity, to) })) } : {}),
-    ...(c.sceneId ? { sceneId: to.scene(c.sceneId) } : {}), ...(c.imageId ? { imageId: to.image(c.imageId) } : {}),
+    ...(c.sceneId ? { sceneId: to.scene(c.sceneId) } : {}), ...(c.planId ? { planId: to.plan(c.planId) } : {}), ...(c.imageId ? { imageId: to.image(c.imageId) } : {}),
   };
 }
 

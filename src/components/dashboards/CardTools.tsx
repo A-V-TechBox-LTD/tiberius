@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { createPortal } from "react-dom";
-import { AlignCenter, AlignLeft, ArrowDown, ArrowUp, Bell, Check, Clock, Copy, Cpu, Ellipsis, Gauge, GripVertical, ImageUp, LayoutGrid, Map as MapIcon, Minus, Palette, Pencil, Plus, Sparkles, Thermometer, Trash2, UsersRound, X } from "lucide-react";
+import { AlignCenter, AlignLeft, ArrowDown, ArrowUp, Bell, Check, Clock, Copy, Cpu, Gauge, GripVertical, ImageUp, LayoutGrid, Map as MapIcon, Minus, Palette, Pencil, Plus, Sparkles, Thermometer, Trash2, UsersRound, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,7 +15,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { ALERT_RULES } from "@/lib/integrations/state";
 import { resolve } from "@/lib/dashboards/entities";
 import { graphOf, inStyle, partsFor, stylesOf, TYPE_ONLY, withEntity } from "@/lib/dashboards/styles";
-import { alignOf, COLORS, COLS, MAX_BADGES, MAX_ROWS, entityKey, restyle, ruleOf, savedRule, type Card, type Draft, type EntityRef, type Part } from "@/lib/dashboards/types";
+import { alignOf, COLORS, COLS, MAX_BADGES, MAX_ROWS, entityKey, planOf, restyle, ruleOf, savedRule, type Card, type Draft, type EntityRef, type Part } from "@/lib/dashboards/types";
 import type { Area } from "@/lib/location/area-types";
 import { cn } from "@/lib/utils";
 import { useDash } from "./context";
@@ -23,7 +23,8 @@ import { useHeld, useRem } from "./grid";
 import type { Filter } from "@/lib/dashboards/find";
 import { EntityChooser } from "./EntityChooser";
 import { GaugeColours } from "./GaugeColours";
-import { CardIcon, ICONS, likelyIcons } from "./icons";
+import { IconPicker, chosenRound, round } from "./IconPicker";
+import { CardIcon, likelyIcons } from "./icons";
 import { Preview, Previews } from "./Preview";
 
 const any: Filter = () => true;
@@ -247,8 +248,6 @@ function Beside({ at, screen, label, className, children }: { at: Box; screen: {
     </div>, document.body);
 }
 
-const round = "h-7 rounded-full border border-edge px-2.5 text-xs transition-colors hover:bg-accent";
-const chosenRound = "border-primary bg-primary/10 font-medium";
 
 function Choice({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
   return <button type="button" aria-pressed={on} onClick={onClick} className={cn("w-full rounded-lg px-3 py-2 text-left text-sm transition-colors hover:bg-accent", on && "bg-primary/15 font-medium")}>{children}</button>;
@@ -310,28 +309,16 @@ function TypePanel({ card, onChange }: { card: Card; onChange: Change }) {
 // Icon, colour, size and where the content sits
 function LookPanel({ card, onChange }: { card: Card; onChange: Change }) {
   const { devices } = useDash();
-  const [more, setMore] = useState(false);
   const set = (patch: Partial<Card>) => onChange({ ...card, ...patch });
   const r = resolve(card.entity, devices);
   const iconed = ["tile", "button", "sensor", "media"].includes(card.type) && card.look === undefined;
   const coloured = ["tile", "button", "sensor", "gauge", "thermostat"].includes(card.type);
   const aligned = ["tile", "sensor", "entities", "history", "media", "weather", "clock", "text"].includes(card.type);
-  const likely = [...new Set([...(card.icon ? [card.icon] : []), ...likelyIcons(r)])].slice(0, 8);
   return (
     <div className="flex flex-col gap-4">
       {card.type === "text" && <div><Segmented value={card.size ?? "heading"} onChange={v => set({ size: v })} options={[{ value: "heading", label: "Heading" }, { value: "text", label: "Text" }]} /></div>}
       {iconed && (
-        <div role="group" aria-label="Icon" className="flex flex-wrap items-center gap-1">
-          <button type="button" aria-pressed={!card.icon} onClick={() => set({ icon: undefined })} className={cn(round, "flex h-8 items-center gap-1.5", !card.icon && chosenRound)}><CardIcon resolved={r} className="h-4 w-4" />Auto</button>
-          {(more ? Object.keys(ICONS) : likely).map(key => {
-            const Icon = ICONS[key];
-            return Icon && (
-              <button key={key} type="button" onClick={() => set({ icon: key })} aria-label={key} aria-pressed={card.icon === key}
-                className={cn("flex h-8 w-8 items-center justify-center rounded-lg transition-colors hover:bg-accent", card.icon === key && "bg-primary text-primary-foreground hover:bg-primary")}><Icon className="h-4 w-4" /></button>
-            );
-          })}
-          {!more && <button type="button" aria-label="All icons" title="All icons" onClick={() => setMore(true)} className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent"><Ellipsis className="h-4 w-4" /></button>}
-        </div>
+        <IconPicker icon={card.icon} auto={<CardIcon resolved={r} className="h-4 w-4" />} likely={likelyIcons(r)} onChange={icon => set({ icon })} />
       )}
       {coloured && (
         <div role="group" aria-label="Colour" className="flex flex-wrap items-center gap-1.5">
@@ -393,6 +380,7 @@ const line = "flex items-center justify-between gap-3 text-sm";
 
 // What only its type has: the time a graph shows, a gauge's colours and range, a clock's parts, the forecast's days, a picture, a map's people
 function OptionsPanel({ card, areas, set, uploadImage }: { card: Card; areas: Area[]; set: (p: Partial<Card>) => void; uploadImage: (file: File) => Promise<void> }) {
+  const { plans } = useDash();
   if (card.type === "clock") return (
     <div className="flex flex-col gap-3">
       <div><Segmented value={card.show ?? "both"} onChange={v => set({ show: v })} options={[{ value: "time", label: "Time" }, { value: "date", label: "Date" }, { value: "both", label: "Both" }]} /></div>
@@ -412,7 +400,15 @@ function OptionsPanel({ card, areas, set, uploadImage }: { card: Card; areas: Ar
     </div>
   );
   if (card.type === "gauge") return <GaugeColours card={card} set={set} />;
-  if (card.type === "floorplan") return <Button asChild variant="outline" className="self-start"><Link href="/configuration/floorplan"><Pencil className="mr-1.5 h-4 w-4" />Edit the floorplan</Link></Button>;
+  if (card.type === "floorplan") {
+    const shown = planOf(card, plans);
+    return (
+      <div className="flex flex-col gap-3">
+        {!!plans?.length && <div className="flex flex-col">{plans.map(p => <Choice key={p.id} on={p === shown} onClick={() => set({ planId: p.id })}>{p.name}</Choice>)}</div>}
+        <Button asChild variant="outline" className="self-start"><Link href={`/management/floorplans${shown ? `/${shown.number}` : ""}`}><Pencil className="mr-1.5 h-4 w-4" />{shown ? `Edit ${shown.name}` : "Open Floorplans"}</Link></Button>
+      </div>
+    );
+  }
   if (card.type === "picture") return <PicturePanel card={card} areas={areas} set={set} uploadImage={uploadImage} />;
   return <div className="flex flex-col">{HOURS.map(([h, label]) => <Choice key={h} on={(card.hours ?? 24) === h} onClick={() => set({ hours: h })}>{label}</Choice>)}</div>;
 }

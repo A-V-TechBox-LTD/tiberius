@@ -25,7 +25,7 @@ export default defineConfig({
 				group('Music and weather', 'integrations', ['homepod', 'spotify', 'weather']),
 				group('AI', 'integrations', ['anthropic', 'openai']),
 			] },
-			group('Guides', 'guides', ['floorplan', 'wall-screens', 'iphone', 'notifications', 'arrive-and-leave', 'update']),
+			group('Guides', 'guides', ['floorplans', 'wall-screens', 'iphone', 'notifications', 'arrive-and-leave', 'update']),
 			'reference/troubleshooting',
 		],
 	})],

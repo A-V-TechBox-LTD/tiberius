@@ -368,13 +368,15 @@ const PLAN = (() => {
     <g fill="#e8e5df">${[[20, 20, 1360, 20], [20, 760, 1360, 20], [20, 20, 20, 760], [1360, 20, 20, 760], [40, 440, 420, 20], [540, 440, 160, 20], [440, 460, 20, 300], [680, 40, 20, 90], [680, 230, 20, 230], [680, 560, 20, 200], [700, 340, 150, 20], [940, 340, 160, 20], [1080, 40, 20, 240], [1080, 360, 20, 400]].map(([x, y, w, h]) => `<rect x="${x}" y="${y}" width="${w}" height="${h}"/>`).join("")}</g>
     <g fill="#9fd0e8">${[[150, 24, 200, 12], [780, 24, 200, 12], [24, 560, 12, 130], [860, 764, 160, 12]].map(([x, y, w, h]) => `<rect x="${x}" y="${y}" width="${w}" height="${h}"/>`).join("")}</g></svg>`;
 })();
-// Draws it and gives it to Tiberius
-const drawPlan = async () => {
+// Draws it and makes a floorplan of it in Tiberius: its id and its picture's
+const drawPlan = async (name = "Ground Floor", flip = false) => {
   const page = await b.newPage({ viewport: { width: 1400, height: 800 } });
-  await page.setContent(`<body style="margin:0">${PLAN}`);
+  await page.setContent(`<body style="margin:0${flip ? ";transform:scale(-1)" : ""}">${PLAN}`);
   const file = { name: "plan.png", mimeType: "image/png", buffer: await page.screenshot() };
   await page.close();
-  return (await auth.request.post(base + "/api/management/floorplan/images", { multipart: { file } })).json();
+  const { id: plan } = await (await auth.request.post(base + "/api/management/floorplans", { data: { name } })).json();
+  const { id: image } = await (await auth.request.post(`${base}/api/management/floorplans/${plan}/images`, { multipart: { file } })).json();
+  return { plan, image };
 };
 // What stands on it: [id, name, kind, x, y, on or its state]
 const ON_PLAN = [["l1", "Living Room Light", "light", 27, 34, true], ["l2", "Kitchen Light", "light", 62, 20, true], ["l3", "Bedroom Light", "light", 25, 80, false], ["l4", "Bathroom Light", "light", 42, 76, false], ["l5", "Office Light", "light", 60, 68, true],
@@ -385,6 +387,51 @@ const planGroup = () => ({ integration: { id: 900, number: 1, provider: "shelly"
   readings: kind === "sensor" ? [{ key: "r", label: id === "d1" ? "Door" : "Temperature", value: now, ...(id === "d1" ? { track: true } : {}) }] : kind === "cover" || kind === "vacuum" ? [{ key: "state", label: "State", value: now, track: true, quiet: true }] : [],
   controls: ["light", "plug"].includes(kind) ? [{ type: "switch", key: "on", label: "Power", on: now }] : kind === "cover" ? [["open", "Open"], ["stop", "Stop"], ["close", "Close"]].map(([k, label]) => ({ type: "button", key: `cover:0:${k}`, label })).concat({ type: "number", key: "cover:0:position", label: "Position", value: now === "Open" ? 70 : 0, min: 0, max: 100, step: 1, unit: "%" }) : [],
   ...(kind === "camera" ? { live: "mp4" } : {}), ...(kind === "media" ? { media: { state: "playing", title: "Morning", supports: [] } } : {}) })) });
+
+// A home worth showing: two full pages with a camera, music, a vacuum's map, graphs and weather. For the README and the documentation
+function showcase() {
+  sql("INSERT INTO webapp_integrations (provider, name, config, status, checked_at) VALUES ('shelly', 'Home', 'x', 'connected', NOW())");
+  const id = Number(sql("SELECT MAX(id) FROM webapp_integrations")), d = o => ({ online: true, via: "local", model: "Sample", details: [], changedAt: null, readings: [], controls: [], ...o });
+  const onOff = on => ({ type: "switch", key: "on", label: "Power", on }), num = (key, label, value, min, max, unit, step = 1) => ({ type: "number", key, label, value, min, max, step, unit }), val = (key, label, value, more = {}) => ({ key, label, value, group: "sensor", ...more });
+  const light = (key, name, on, level) => d({ id: key, name, kind: "light", controls: [onOff(on), num("level", "Brightness", level, 0, 100, "%")] });
+  const cover = (key, name, at) => d({ id: key, name, kind: "cover", readings: [val("state", "State", at ? "Partly open" : "Closed", { track: true, quiet: true })], controls: [...["Open", "Stop", "Close"].map(x => ({ type: "button", key: `cover:0:${x.toLowerCase()}`, label: x })), num("cover:0:position", "Position", at, 0, 100, "%")] });
+  const devices = [light("l1", "Living Room", true, 70), light("l2", "Kitchen", true, 100), light("l3", "Bedroom", false, 40), light("l4", "Terrace", true, 55), cover("b1", "Living Room Blinds", 60), cover("b2", "Bedroom Blinds", 0),
+    d({ id: "cam", name: "Garden", kind: "camera", live: "mjpeg" }), d({ id: "heat", name: "Living Room Heating", kind: "climate", controls: [num("target", "Target", 21.5, 5, 30, "°C", 0.5)], readings: [val("t", "Temperature", "20.9 °C")] }),
+    d({ id: "pow", name: "Home", kind: "plug", power: 860, readings: [val("power", "Power", "860 W"), val("day", "Today", "7.4 kWh")] }), d({ id: "in", name: "Living Room", kind: "sensor", readings: [val("t", "Temperature", "20.9 °C"), val("h", "Humidity", "47 %")] }),
+    d({ id: "out", name: "Garden", kind: "sensor", readings: [val("t", "Temperature", "14.2 °C")] }), d({ id: "door", name: "Front Door", kind: "sensor", readings: [val("door", "Door", "Closed", { track: true })] }), d({ id: "tv", name: "TV", kind: "plug", power: 92, controls: [onOff(true)] }), d({ id: "coffee", name: "Coffee Machine", kind: "plug", controls: [onOff(false)] }),
+    { ...vacuum("vac", "Robot Vacuum", "Cleaning"), map: true },
+    d({ id: "hp", name: "Living Room HomePod", kind: "media", media: { state: "playing", title: "Northern Lights", artist: "The Sample Band", album: "Night Drive", artwork: "https://i.scdn.co/image/shot2", position: 74, duration: 211, at: Date.now(), volume: 35, shuffle: false, repeat: "off", supports: ["play", "pause", "next", "previous", "seek", "volume", "shuffle", "repeat"] },
+      controls: [num("media:volume", "Volume", 35, 0, 100, "%")], readings: [val("media_state", "State", "Playing", { track: true })] })];
+  const r = (deviceId, o = {}) => ({ integrationId: id, deviceId, ...o }), k = (key, type, x, y, w, h, o = {}) => ({ id: key, type, x, y, w, h, alert: "never", ...o });
+  const lamp = (n, x, y, w, h) => k("t" + n, "tile", x, y, w, h, { entity: r("l" + n, { control: "on" }), name: devices[n - 1].name, icon: "lightbulb", color: "state", parts: ["toggle"] });
+  const plug = (key, dev, icon, name, x, y) => k(key, "tile", x, y, 4, 2, { entity: r(dev, { control: "on" }), name, icon, color: "state", parts: ["toggle"] });
+  const layout = { grid: 24, pages: [
+    { id: "home", name: "Home", cards: [
+      k("c", "clock", 0, 0, 5, 5, { show: "both" }), k("w", "weather", 5, 0, 8, 5, { days: 5 }), k("cam", "camera", 13, 0, 11, 9, { entity: r("cam") }),
+      lamp(1, 0, 5, 5, 2), lamp(2, 5, 5, 4, 2), lamp(3, 9, 5, 4, 2), lamp(4, 0, 7, 5, 2),
+      plug("tv", "tv", "tv", "TV", 5, 7), plug("co", "coffee", "coffee", "Coffee", 9, 7),
+      k("b", "tile", 0, 9, 7, 7, { entity: r("b1", { control: "cover:0:position" }), name: "Living Room Blinds", parts: ["slider", "buttons"], look: "window" }), k("m", "media", 7, 9, 6, 7, { entity: r("hp"), volume: true }),
+      k("g", "gauge", 13, 9, 5, 7, { entity: r("pow", { reading: "power" }), name: "Power now", min: 0, max: 3000, bands: { yellow: 1500, red: 2400 } }), k("th", "thermostat", 18, 9, 6, 7, { entity: r("heat", { control: "target" }), current: r("in", { reading: "t" }), name: "Heating" }),
+      k("h", "history", 0, 16, 11, 6, { entities: [r("in", { reading: "t" }), r("out", { reading: "t" })], hours: 24, name: "Temperature today" }), k("v", "vacuum", 11, 16, 7, 6, { entity: r("vac") }), k("e", "entities", 18, 16, 6, 6, { name: "At a glance", entities: [r("door", { reading: "door" }), r("in", { reading: "h" }), r("pow", { reading: "day" })] }),
+    ] },
+    { id: "living", name: "Living Room", cards: [
+      lamp(1, 0, 0, 6, 3), lamp(4, 6, 0, 6, 3), k("in", "sensor", 0, 3, 6, 5, { entity: r("in", { reading: "t" }), name: "Living Room" }), k("g", "gauge", 6, 3, 6, 5, { entity: r("pow", { reading: "power" }), name: "Power now", min: 0, max: 3000, bands: { yellow: 1500, red: 2400 } }),
+      k("m", "media", 12, 0, 12, 8, { entity: r("hp"), volume: true }), k("b", "tile", 0, 8, 12, 11, { entity: r("b1", { control: "cover:0:position" }), name: "Living Room Blinds", parts: ["slider", "buttons"], look: "window" }), k("cam", "camera", 12, 8, 12, 11, { entity: r("cam") }),
+    ] },
+    { id: "garden", name: "Garden", cards: [lamp(4, 0, 0, 6, 3)] }] };
+  const wave = (mid, high, turn) => Array.from({ length: 118 }, (_, i) => [Date.now() - (118 - i) * 72e4, Math.round((mid + high * Math.sin(i / 19 + turn) + high / 9 * Math.sin(i / 3)) * 10) / 10]);
+  const day = n => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10), svg = body => ({ contentType: "image/svg+xml", headers: { "X-Picture": "1" }, body });
+  return { id, layout, async answer(p, dash) {
+    const integration = { id, number: 1, provider: "shelly", name: "Home", method: "key", status: "connected", hosts: [], checkedAt: new Date().toISOString() };
+    await answerVacuumMap(p);
+    await p.route("https://i.scdn.co/**", x => x.fulfill(svg(ARTWORK[x.request().url().split("/").pop()])));
+    await p.route("**/history**", x => x.fulfill({ json: { series: { [`${id}:in:r:t@24`]: wave(20.6, 0.9, 2), [`${id}:out:r:t@24`]: wave(12.5, 4, 1.4) } } }));
+    await p.route("**/events", x => x.fulfill({ contentType: "text/event-stream", body: "event: hello\ndata: {}\n\n" }));
+    await p.route("**/snapshot**", x => x.fulfill(svg(GARDEN))); await p.route(/\/live\?/, x => x.fulfill(svg(GARDEN)));
+    await p.route("**/weather", x => x.fulfill({ json: { weather: { now: { temperature: 14.2, humidity: 62, wind: 9, code: 2, day: true }, days: [2, 0, 61, 3, 0].map((code, n) => ({ date: day(n), code, max: 17 - n % 3, min: 8 + n % 2 })) } } }));
+    await answerKiosk(p, { token: dash.token, layout }, [{ integration, devices }], "Home");
+  } };
+}
 
 const scenes = [
   { image: "iphone-navigation", path: "/api/health", admin: true, run: p => phones(p, ["/", "/management", "/account"]) },
@@ -658,6 +705,7 @@ const scenes = [
         sensor("c1", "Living Room Climate", "H&T", [{ key: "t", label: "Temperature", value: "21.4 °C" }, { key: "h", label: "Humidity", value: "48 %" }]),
         sensor("d1", "Front Door Contact", "Door Sensor", [{ key: "door", label: "Door", value: "Open", track: true, alert: true }]),
         { ...sensor("weather", "Weather", "Open-Meteo", []), via: "cloud", weather: { now: { temperature: 21.4, humidity: 56, wind: 12, code: 2, day: true }, days: [] } });
+      await p.setViewportSize({ width: 1280, height: 800 });
       await answer(p);
     } },
   { image: "frigate-roborock", path: "/api/health", admin: true,
@@ -1187,7 +1235,7 @@ const scenes = [
       await p.route("**/api/live", r => r.abort());
       await answerVacuumMap(p);
       await p.route("**/devices/rr1?*", r => r.fulfill({ json: { integration, device, events, total: events.length } }));
-      await p.setViewportSize({ width: 1600, height: 1000 });
+      await p.setViewportSize({ width: 1600, height: 1060 });
       await p.goto(`${base}/management/devices/${num("integrations", this.id)}-rr1`, { waitUntil: "networkidle" });
     } },
   // A device's Activity, one page at a time (a made-up light)
@@ -1494,13 +1542,13 @@ const scenes = [
     } },
   // A dashboard on a display on the wall (the frame is drawn here)
   { image: "wall-dashboard", path: "/api/health", admin: true,
-    async before() { this.ids = sampleRows(); this.dash = await addSampleDashboard(this.ids); },
-    after: () => scenes.find(s => s.image === "dashboard-same").after(),
+    before() { return scenes.find(x => x.image === "showcase").before.call(this); },
+    after: () => scenes.find(x => x.image === "showcase").after(),
     async run(p) {
-      const answer = sampleDevices(this.ids);
       await p.setViewportSize({ width: 1280, height: 800 });
       await p.goto(`${base}/kiosk/${numberOf(this.dash.token)}`, { waitUntil: "load" });
-      await answerKiosk(p, this.dash, answer.groups);
+      await this.home.answer(p, this.dash);
+      await p.getByRole("button", { name: /^Living Room/ }).last().click(); await p.waitForTimeout(1800);
       const shot = (await p.screenshot()).toString("base64"), dark = await p.evaluate(() => matchMedia("(prefers-color-scheme: dark)").matches);
       await p.setViewportSize({ width: 960, height: 600 });
       await p.goto(base + "/api/health");
@@ -1586,17 +1634,37 @@ const scenes = [
       await p.getByText(/^http.*kiosk\/1$/).evaluate(e => { e.textContent = "http://192.0.2.10:8028/kiosk/1"; });
     } },
   { image: "floorplan", path: "/api/health", admin: true,
-    before: async () => {
-      const { id } = await drawPlan();
-      await auth.request.put(base + "/api/management/floorplan", { data: { plan: { imageId: id, ratio: 1.75, items: ON_PLAN.map(([d, , , x, y]) => ({ id: d, entity: { integrationId: 900, deviceId: d }, x, y })) } } });
+    async before() {
+      const { plan, image } = await drawPlan();
+      this.plan = plan;
+      await auth.request.put(`${base}/api/management/floorplans/${plan}`, { data: { name: "Ground Floor", plan: { imageId: image, ratio: 1.75, items: ON_PLAN.map(([d, , , x, y]) => ({ id: d, entity: { integrationId: 900, deviceId: d }, x, y })) } } });
     },
     async run(p) {
       await p.route("**/api/management/devices**", r => r.fulfill({ json: { groups: [planGroup()] } }));
       await p.setViewportSize({ width: 1440, height: 900 });
-      await p.goto(base + "/configuration/floorplan", { waitUntil: "networkidle" });
+      await p.goto(`${base}/management/floorplans/${num("floorplans", this.plan)}`, { waitUntil: "networkidle" });
       await p.locator('[data-item="b2"]').click();
     },
-    after: () => sql("DELETE FROM webapp_settings WHERE \\`key\\`='floorplan'; DELETE FROM webapp_dashboard_images WHERE dashboard_id=0") },
+    after: () => sql("DELETE FROM webapp_floorplans; DELETE FROM webapp_dashboard_images WHERE dashboard_id<0") },
+  { image: "floorplans", path: "/api/health", admin: true,
+    before: async () => {
+      for (const [name, flip] of [["Ground Floor", false], ["Upstairs", true]]) {
+        const { plan, image } = await drawPlan(name, flip);
+        await auth.request.put(`${base}/api/management/floorplans/${plan}`, { data: { name, plan: { imageId: image, ratio: 1.75, items: ON_PLAN.slice(0, flip ? 9 : 15).map(([d, , , x, y]) => ({ id: d, entity: { integrationId: 900, deviceId: d }, x, y })) } } });
+      }
+    },
+    async run(p) { await p.setViewportSize({ width: 1280, height: 720 }); await p.goto(base + "/management/floorplans", { waitUntil: "networkidle" }); },
+    after: () => sql("DELETE FROM webapp_floorplans; DELETE FROM webapp_dashboard_images WHERE dashboard_id<0") },
+  // The front picture of the README and the documentation: a dashboard as Home, on a full-size screen. Goes to docs/src/assets
+  { image: "showcase", path: "/api/health", admin: true,
+    async before() {
+      this.home = showcase();
+      this.dash = await addDashboard("My Home", []);
+      await auth.request.put(`${base}/api/management/dashboards/${this.dash.id}`, { data: { name: "My Home", layout: this.home.layout } });
+      await auth.request.put(base + "/api/home", { data: { dashboardId: this.dash.id } });
+    },
+    after: () => { sql("DELETE FROM webapp_dashboards"); sql("DELETE FROM webapp_integrations"); },
+    async run(p) { await p.setViewportSize({ width: 1600, height: 1080 }); await p.goto(base + "/", { waitUntil: "load" }); await this.home.answer(p, this.dash); await p.waitForTimeout(1500); } },
 ];
 
 const b = await chromium.launch({ executablePath: process.env.CHROMIUM ?? "/opt/pw-browsers/chromium" });

@@ -4,10 +4,10 @@ import { deleteTalk } from "@/lib/ai-chat/talks";
 import { db } from "@/lib/db";
 import { dashboard_images, dashboard_numbers, dashboard_old_numbers, dashboards } from "@/lib/db/schema";
 import { dashboardChanged } from "@/lib/live";
-import type { Floorplan } from "@/lib/floorplan/types";
+import type { SavedPlan } from "@/lib/floorplan/types";
 import { COLS, EMPTY_LAYOUT, readLayout, type Layout } from "./types";
 
-export interface Dashboard { id: number; name: string; token: string; layout: Layout; updatedAt: string | null; plan?: Floorplan }   // plan: for a wall screen that shows the floorplan
+export interface Dashboard { id: number; name: string; token: string; layout: Layout; updatedAt: string | null; plans?: SavedPlan[] }   // plans: the floorplans a wall screen shows
 
 export const newToken = () => crypto.randomBytes(32).toString("base64url");
 export const stored = (layout: Layout) => JSON.stringify({ ...layout, grid: COLS });

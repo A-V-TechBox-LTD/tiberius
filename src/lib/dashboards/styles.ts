@@ -128,7 +128,7 @@ export const inStyle = (c: Card, { draft }: Style) => {
 };
 
 // What only one type has goes when the card becomes another
-export const TYPE_ONLY = { parts: undefined, look: undefined, graphOf: undefined, action: undefined, graph: undefined, min: undefined, max: undefined, bands: undefined, current: undefined, volume: undefined, people: undefined } satisfies Partial<Card>;
+export const TYPE_ONLY = { parts: undefined, look: undefined, graphOf: undefined, action: undefined, graph: undefined, min: undefined, max: undefined, bands: undefined, current: undefined, volume: undefined, people: undefined, planId: undefined } satisfies Partial<Card>;
 
 const style = (ref: EntityRef, devices: DeviceMap, ...labels: string[]): Draft => {
   const all = stylesOf(ref, devices);

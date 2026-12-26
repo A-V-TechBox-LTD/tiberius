@@ -2,7 +2,7 @@
 // webapp_dashboards.layout. Cards follow Home Assistant's: each shows one entity (a device's control or reading) or
 // several, with a name, icon and colour of its own when wanted.
 import { z } from "zod";
-import type { Floorplan } from "@/lib/floorplan/types";
+import type { Floorplan, SavedPlan } from "@/lib/floorplan/types";
 import { ALERT_RULES, type AlertRule } from "@/lib/integrations/state";
 
 export const PEOPLE = 0;
@@ -85,6 +85,7 @@ export const card = z.preprocess(withParts, z.object({
   imageId: z.number().int().positive().optional(),        // picture
   badges: z.array(z.object({ entity: entityRef, x: z.number().min(0).max(100), y: z.number().min(0).max(100) })).max(MAX_BADGES).optional(),
   days: z.number().int().min(0).max(7).optional(),        // weather
+  planId: z.number().int().positive().optional(),         // floorplan; none: the first (all cards until v0.1.239)
 }));
 export type Card = z.infer<typeof card>;
 
@@ -142,15 +143,22 @@ export function startBands(low: boolean, min: number, max: number): Bands {
 export const MAX_VIDEOS = 2;
 export const MAX_VIDEOS_WALL = 4;   // a wall screen has one page open and one other connection (its live events)
 
+// The floorplan a card shows. plans: the oldest first
+export const planOf = (c: Pick<Card, "planId">, plans: SavedPlan[] | null | undefined) => c.planId ? plans?.find(p => p.id === c.planId) : plans?.[0];
 export const planRefs = (plan: Floorplan | null | undefined): EntityRef[] => plan?.items.flatMap(i => i.entity ? [i.entity] : []) ?? [];
 
-// Every entity a card shows (to check a wall screen only touches its own devices, and to read them). plan: the floorplan,
-// whose devices a Floorplan card shows
-export function refsOf(c: Card, plan: Floorplan | null | undefined): EntityRef[] {
-  if (c.type === "floorplan") return planRefs(plan);
+// Every entity a card shows (to check a wall screen only touches its own devices, and to read them). plans: the
+// floorplans, one of which a Floorplan card shows with its devices
+export function refsOf(c: Card, plans: SavedPlan[] | null | undefined): EntityRef[] {
+  if (c.type === "floorplan") return planRefs(planOf(c, plans));
   return [c.entity, c.current, ...(c.entities ?? []), ...(c.badges ?? []).map(b => b.entity)].filter((r): r is EntityRef => !!r);
 }
-export const layoutRefs = (l: Layout, plan: Floorplan | null | undefined) => l.pages.flatMap(p => p.cards.flatMap(c => refsOf(c, plan)));
+export const layoutRefs = (l: Layout, plans: SavedPlan[] | null | undefined) => l.pages.flatMap(p => p.cards.flatMap(c => refsOf(c, plans)));
+// Those of the floorplans that a dashboard shows
+export const plansShown = (l: Layout, plans: SavedPlan[]) => {
+  const cards = l.pages.flatMap(p => p.cards).filter(c => c.type === "floorplan");
+  return plans.filter(p => cards.some(c => planOf(c, plans) === p));
+};
 export const showsPlan = (l: Layout) => l.pages.some(p => p.cards.some(c => c.type === "floorplan"));
 
 // Cards with a graph read their entities' history

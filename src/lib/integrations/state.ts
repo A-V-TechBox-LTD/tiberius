@@ -63,7 +63,7 @@ export function isOpenCover(d: Device): boolean {
 export const isOn = (d: Device) => d.online && powerSwitchesOf(d).some(c => c.on);
 
 // A relay named after the light it switches is a light to the person looking for it
-const LIGHT = /\b(lights?|lamps?|chandelier|spots?)\b|φως|φώτα|φωτ|λάμπ/i;
+const LIGHT = /light(s|ing)?\b|\b(lamps?|bulbs?|chandeliers?|spots?|leds?)\b|φως|φώτ|φωτ|λάμπ|λαμπ/i;
 export const isLight = (d: Pick<Device, "kind" | "name">, control = "") => d.kind === "light" || (["switch", "plug"].includes(d.kind) && LIGHT.test(`${d.name} ${control}`));
 
 // Something wrong that a device tells itself: a fault, an error, or its battery nearly empty; null: nothing

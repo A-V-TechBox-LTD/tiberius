@@ -36,7 +36,7 @@
 			},
 			{
 				"name": "Export & Import",
-				"text": "Dashboards, flows, scenes, areas and zones in one file, for another installation."
+				"text": "Dashboards, floorplans, flows, scenes, areas and zones in one file, for another installation."
 			}
 		]
 	},
@@ -73,8 +73,8 @@
 				"text": "Up to 20 pages, with buttons that count lights on, open blinds and alerts."
 			},
 			{
-				"name": "Floorplan",
-				"text": "Your devices on a picture of your home. Press a light and its room lights up; blinds, cameras and vacuums open their controls."
+				"name": "Floorplans",
+				"text": "Your devices on a picture of your home, one for each floor if you like. Press a light and its room lights up; blinds, cameras and vacuums open their controls."
 			},
 			{
 				"name": "Wall screens",

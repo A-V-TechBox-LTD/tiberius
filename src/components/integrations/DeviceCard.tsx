@@ -2,13 +2,14 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Blinds, Box, Cctv, CloudSun, DoorClosed, DoorOpen, Lightbulb, MonitorSmartphone, Plug, Power, Radar, Radio, Router, Thermometer, Bot, Music, Tv, UserRound } from "lucide-react";
+import { Blinds, Box, Cctv, CloudSun, DoorClosed, DoorOpen, Lightbulb, MonitorSmartphone, Power, Radar, Radio, Router, Thermometer, Bot, Music, Tv, UserRound } from "lucide-react";
+import { BlindsOpen, SocketUk } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Range } from "@/components/ui/range";
 import { Switch } from "@/components/ui/switch";
 import { ViaChip } from "@/components/integrations/StatusPill";
 import { deviceHref, putBack, runControl, summaryOf, withSwitch } from "@/components/integrations/device-ui";
-import { attentionOf, firstButtons, isNetworkClient, powerSwitchesOf, shownValue, trackedOf } from "@/lib/integrations/state";
+import { attentionOf, firstButtons, isLight, isNetworkClient, isOpenCover, powerSwitchesOf, shownValue, trackedOf } from "@/lib/integrations/state";
 import { pressLook } from "./press-icons";
 import { mediaStateText, sendMedia } from "@/lib/integrations/media";
 import { pictureError } from "@/components/integrations/LiveView";
@@ -42,13 +43,13 @@ const reading = (d: Device, label: RegExp) => d.readings.find(r => label.test(r.
 const battery = (d: Device) => d.readings.find(r => /^battery( level)?$/i.test(r.label));
 const sliderOf = (d: Device, key: RegExp) => d.controls.find((c): c is NumberDef => c.type === "number" && key.test(c.key));
 // The card's icon: what the device is (a door sensor shows its door open or closed)
-const KIND_ICONS = { light: Lightbulb, plug: Plug, switch: Power, cover: Blinds, sensor: Radar, camera: Cctv, remote: Radio, vacuum: Bot, media: Music, display: Tv, network: Router, person: UserRound, other: Box, client: MonitorSmartphone, open: DoorOpen, closed: DoorClosed, climate: Thermometer };
+const KIND_ICONS = { light: Lightbulb, plug: SocketUk, switch: Power, cover: Blinds, sensor: Radar, camera: Cctv, remote: Radio, vacuum: Bot, media: Music, display: Tv, network: Router, person: UserRound, other: Box, client: MonitorSmartphone, open: DoorOpen, closed: DoorClosed, climate: Thermometer };
 export const kindIcon = (kind: DeviceKind) => KIND_ICONS[kind];
 export function DeviceIcon({ device: d }: { device: Device }) {
   const door = tracked(d).find(r => /door|window|contact/i.test(`${r.key} ${r.label}`));
   const climate = d.kind === "sensor" && !statesOf(d).length && reading(d, /temperature/i);
-  const Icon = d.weather ? CloudSun : KIND_ICONS[door ? (attentionOf(door) ? "open" : "closed") : climate ? "climate" : isNetworkClient(d) ? "client" : d.kind];
-  return <Icon className="h-4 w-4" />;
+  const Icon = d.weather ? CloudSun : KIND_ICONS[door ? (attentionOf(door) ? "open" : "closed") : climate ? "climate" : isNetworkClient(d) ? "client" : isLight(d) ? "light" : d.kind];
+  return isOpenCover(d) ? <BlindsOpen className="h-4 w-4" /> : <Icon className="h-4 w-4" />;
 }
 
 // "Socket 1" → "1", "USB 1" stays: the short name beside a small switch
@@ -177,7 +178,7 @@ export function DeviceCard({ integration, device: d, onChange, access, className
 
 // One outlet (or one of several switches) as a button: the wall socket itself, lit while it is on. What is in it follows its size
 function SwitchTile({ control: c, device: d, name, watts, onToggle }: { control: Extract<DeviceControl, { type: "switch" }>; device: Device; name?: string; watts: string | null; onToggle: (on: boolean) => void }) {
-  const Icon = KIND_ICONS[d.kind];
+  const Icon = KIND_ICONS[isLight(d, c.label) ? "light" : d.kind];
   return (
     <button type="button" role="switch" aria-checked={c.on} aria-label={`${d.name}: ${c.label}`} onClick={() => onToggle(!c.on)}
       className={cn("min-h-18 min-w-0 rounded-xl border transition-colors [container-type:size] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40",
