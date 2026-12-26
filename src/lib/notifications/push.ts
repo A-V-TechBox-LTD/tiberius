@@ -5,7 +5,6 @@ import { notification_prefs, push_subscriptions, users } from "@/lib/db/schema";
 import { getRawSetting, setRawSetting } from "@/lib/encryption";
 import { getUserPermissions } from "@/lib/user-groups";
 import { vapidKeys } from "@/lib/push-devices";
-import { getWebappInfo, iconUrl } from "@/lib/webapp";
 import { APP_NAME } from "@/lib/webapp-shared";
 import { readPrefs, type NotifyPrefs } from "./kinds";
 
@@ -36,11 +35,11 @@ export async function listeners(): Promise<Listener[]> {
 
 // Sends to these devices. unreachable: a push service didn't answer at all (no internet), so it may work later
 export async function deliver(devices: Subscription[], message: Message, urgent = false): Promise<{ sent: number; unreachable: boolean }> {
-  const [keys, origin, webapp] = await Promise.all([vapidKeys(), getRawSetting(ORIGIN), getWebappInfo()]);
+  const [keys, origin] = await Promise.all([vapidKeys(), getRawSetting(ORIGIN)]);
   if (!keys || !devices.length) return { sent: 0, unreachable: false };
   const host = (origin ?? "https://localhost").replace(/^http:/, "https:");
   const vapidDetails = { subject: host, publicKey: keys.publicKey, privateKey: keys.privateKey };
-  const payload = JSON.stringify({ title: message.title || APP_NAME, body: message.body, icon: `${host}${iconUrl(webapp.icon, encodeURIComponent(webapp.primaryColor))}` });
+  const payload = JSON.stringify({ title: message.title || APP_NAME, body: message.body });
   const results = await Promise.allSettled(devices.map(s => webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, { vapidDetails, timeout: 15_000, ...(urgent ? { urgency: "high" as const } : {}) })));
   const codes = results.map(r => r.status === "rejected" ? (r.reason as { statusCode?: number })?.statusCode ?? 0 : null);
   // Subscriptions the browser dropped are removed

@@ -1,11 +1,7 @@
 import type { MetadataRoute } from "next";
-import { getWebappInfo } from "@/lib/webapp";
-import { APP_NAME, appIconUrl } from "@/lib/webapp-shared";
+import { APP_NAME } from "@/lib/webapp-shared";
 
-export const dynamic = "force-dynamic";
-
-export default async function manifest(): Promise<MetadataRoute.Manifest> {
-  const webapp = await getWebappInfo();
+export default function manifest(): MetadataRoute.Manifest {
   return {
     name: APP_NAME,
     short_name: APP_NAME,
@@ -15,8 +11,8 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
     display: "standalone",
     background_color: "#09090b",
     theme_color: "#09090b",
-    icons: ([192, 512] as const).flatMap(size => (["any", "maskable"] as const).map(purpose => ({
-      src: appIconUrl(webapp.icon, webapp.primaryColor, size), sizes: `${size}x${size}`, type: "image/png", purpose,
+    icons: ([192, 512] as const).flatMap(size => ([["any", "app"], ["maskable", "maskable"]] as const).map(([purpose, file]) => ({
+      src: `/icons/${file}-${size}.png`, sizes: `${size}x${size}`, type: "image/png", purpose,
     }))),
   };
 }

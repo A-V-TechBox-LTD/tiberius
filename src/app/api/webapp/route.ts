@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getWebappInfo, iconUrl } from "@/lib/webapp";
+import { getWebappInfo } from "@/lib/webapp";
 import { APP_NAME } from "@/lib/webapp-shared";
 
 export async function GET() {
@@ -7,9 +7,7 @@ export async function GET() {
   return NextResponse.json({
     name: APP_NAME,
     title: info.title,
-    icon: info.icon,
     colours: info.colours,
     ownColours: info.ownColours,
-    iconUrl: iconUrl(info.icon, encodeURIComponent(info.primaryColor)),
   });
 }

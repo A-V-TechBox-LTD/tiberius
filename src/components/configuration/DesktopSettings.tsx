@@ -9,12 +9,9 @@ import { rowCard, rowList, rowControl, formFooter } from "@/lib/ui-conventions";
 import { cn } from "@/lib/utils";
 import { SettingRow } from "@/components/ui/setting-row";
 import { Segmented } from "@/components/ui/segmented";
-import { BrandMark } from "@/components/BrandMark";
 import { EnvBadge } from "@/components/ui/EnvBadge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { DATE_FORMATS, formatDate, formatDateTime, type DateFormat, type DateTimePrefs, type TimeFormat } from "@/lib/datetime";
-import { IconPickerDialog } from "@/components/configuration/IconPickerDialog";
-import type { WebappInfo } from "@/lib/webapp";
 import { RowsSkeleton } from "@/components/ui/skeleton";
 import { LoadFailed, useLoad } from "@/components/ui/load";
 import { save } from "@/lib/instant-save";
@@ -100,23 +97,19 @@ function TimezoneForm({ initial, tzFromEnv }: { initial: DateTimePrefs; tzFromEn
   );
 }
 
-export function DesktopBranding({ initial, primaryColor }: { initial: Pick<WebappInfo, "title" | "icon">; primaryColor: string }) {
+export function DesktopBranding({ initial }: { initial: string }) {
   const router = useRouter();
-  const [title, setTitle] = useState(initial.title);
-  const [icon, setIcon] = useState(initial.icon);
-  const [picking, setPicking] = useState(false);
+  const [title, setTitle] = useState(initial);
   const [saving, setSaving] = useState(false);
   const [original, setOriginal] = useState(initial);
-  const dirty = title !== original.title || icon !== original.icon;
 
   async function handleSave() {
-    const next = { title, icon };
     setSaving(true);
-    const ok = await save("/api/configuration/webapp", next);
+    const ok = await save("/api/configuration/webapp", { title });
     setSaving(false);
     if (!ok) return;
     toast.success("Branding saved");
-    setOriginal(next);
+    setOriginal(title);
     router.refresh();
   }
 
@@ -126,16 +119,9 @@ export function DesktopBranding({ initial, primaryColor }: { initial: Pick<Webap
         <SettingRow label="Tagline" description="Optional. Under the name in the menu, and after it in the browser tab.">
           <Input value={title} onChange={e => setTitle(e.target.value)} placeholder="e.g. Customer Portal" maxLength={160} className={rowControl} />
         </SettingRow>
-        <SettingRow inline label="Icon" description="Beside the name, in the browser tab and on a phone's home screen.">
-          <div className="flex items-center gap-2">
-            <BrandMark icon={icon} primaryColor={primaryColor} />
-            <Button variant="outline" size="sm" onClick={() => setPicking(true)}>Change</Button>
-          </div>
-        </SettingRow>
       </div>
-      {picking && <IconPickerDialog value={icon} onSelect={setIcon} onClose={() => setPicking(false)} />}
       <div className={formFooter}>
-        <Button onClick={handleSave} disabled={!dirty} loading={saving}>
+        <Button onClick={handleSave} disabled={title === original} loading={saving}>
           Save
         </Button>
       </div>

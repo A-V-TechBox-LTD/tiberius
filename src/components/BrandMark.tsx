@@ -1,29 +1,10 @@
-"use client";
-
-import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
-import { APP_NAME, iconUrl } from "@/lib/webapp-shared";
+import { LOGO } from "@/lib/webapp-shared";
 
-// Webapp icon on a soft brand tile; falls back to a T if the icon can't load.
-export function BrandMark({ icon, primaryColor, className }: { icon: string; primaryColor: string; className?: string }) {
-  const url = iconUrl(icon, encodeURIComponent(primaryColor));
-  const [failed, setFailed] = useState<string | null>(null);   // the address that failed: another icon is tried again
-  const img = useRef<HTMLImageElement>(null);
-  // A server-rendered <img> can fail before React attaches onError, so also check once mounted
-  useEffect(() => {
-    const el = img.current;
-    if (el && el.complete && el.naturalWidth === 0) setFailed(url);
-  }, [url]);
-  return (
-    <div className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/12", className)}>
-      {failed === url ? (
-        <span className="text-sm font-semibold text-brand">{APP_NAME[0]}</span>
-      ) : (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img ref={img} src={url} alt="" className="h-[70%] w-[70%]" onError={() => setFailed(url)} />
-      )}
-    </div>
-  );
+// The Tiberius logo, always beside the name (so it has no text of its own)
+export function BrandMark({ className }: { className?: string }) {
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={LOGO} alt="" className={cn("h-9 w-9 shrink-0", className)} />;
 }
 
 export function initials(str: string) {

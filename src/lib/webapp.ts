@@ -1,10 +1,8 @@
 import { getSetting, setSetting } from "./encryption";
-import { DEFAULT_ACCENT_COLOR, DEFAULT_ICON, DEFAULT_PAIR, DEFAULT_PRIMARY_COLOR, isHex, isReadyMade, type ColourPair } from "./webapp-shared";
-export { iconUrl, tabIconUrl } from "./webapp-shared";
+import { DEFAULT_ACCENT_COLOR, DEFAULT_PAIR, DEFAULT_PRIMARY_COLOR, isHex, isReadyMade, type ColourPair } from "./webapp-shared";
 
 export interface WebappInfo {
   title: string;           // the tagline beside the name
-  icon: string;
   primaryColor: string;
   accentColor: string;
   colours: ColourPair;     // the two above
@@ -12,9 +10,8 @@ export interface WebappInfo {
 }
 
 export async function getWebappInfo(): Promise<WebappInfo> {
-  const [title, icon, brand, accent, own] = await Promise.all([
+  const [title, brand, accent, own] = await Promise.all([
     getSetting("webapp_title"),
-    getSetting("webapp_icon"),
     getSetting("webapp_primary_color"),
     getSetting("webapp_accent_color"),
     getSetting("webapp_own_colors"),
@@ -25,7 +22,6 @@ export async function getWebappInfo(): Promise<WebappInfo> {
   const kept = isHex(ownPrimary) && isHex(ownAccent) ? { primary: ownPrimary, accent: ownAccent } : DEFAULT_PAIR;
   return {
     title: title || "",
-    icon: icon || DEFAULT_ICON,
     primaryColor,
     accentColor,
     colours,
@@ -40,7 +36,6 @@ export async function setWebappInfo(info: Partial<Omit<WebappInfo, "colours" | "
   }
   await Promise.all([
     info.title !== undefined ? setSetting("webapp_title", info.title) : Promise.resolve(),
-    info.icon !== undefined ? setSetting("webapp_icon", info.icon) : Promise.resolve(),
     info.primaryColor !== undefined ? setSetting("webapp_primary_color", info.primaryColor) : Promise.resolve(),
     info.accentColor !== undefined ? setSetting("webapp_accent_color", info.accentColor) : Promise.resolve(),
   ]);

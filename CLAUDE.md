@@ -10,7 +10,7 @@
 - `main` is the only branch: any feature branch you push is moved onto `main` (after its newest commit, never with force; if both changed the same lines the run fails and the branch stays), deleted, and built by **Enforce Main Branch** → **Build and Push**, every time. At session start, verify `git ls-remote --heads origin` lists only `main`; if another branch exists, find out why Enforce Main did not handle it and fix the cause
 - **Mobile-first always** — no hardcoded pixel dimensions anywhere
 - **No scrollbars where they can be avoided, vertical or horizontal, and no empty space beside content that scrolls.** Use the width of the screen before its height: cards go through `Pack` (`src/components/Pack.tsx`), long lists and dialogs take more columns, headers stay on one line. Never at the cost of readability: no smaller text, no cut-off words, what is used most stays on top. After every layout change run `references/scan-pages.mjs`: its `SPACE` lines say how far each page scrolls and how much of the screen is used. (The administrators' pages keep their layout)
-- **The name is Tiberius, fixed** (`APP_NAME` in `src/lib/webapp-shared.ts`): never a setting, an environment variable or a field, also not for the browser tab only
+- **The name is Tiberius, fixed** (`APP_NAME` in `src/lib/webapp-shared.ts`): never a setting, an environment variable or a field, also not for the browser tab only. **So is its logo** (every file comes from `references/logo.mjs`)
 - Modern, intuitive, elegant UI — no over-engineering
 - **Complete removal** when deleting anything — no dead code, orphaned files, stale references
 - Absolute visual and behavioural consistency — enforced via `ui-conventions.ts`

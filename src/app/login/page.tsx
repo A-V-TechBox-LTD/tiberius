@@ -5,7 +5,6 @@ import { currentUser } from "@/lib/auth";
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { BrandMark } from "@/components/BrandMark";
-import { getWebappInfo } from "@/lib/webapp";
 import { APP_NAME } from "@/lib/webapp-shared";
 import { isLocalLoginAvailable, isMicrosoftLoginAvailable } from "@/lib/microsoft-login";
 import { openDashboards } from "@/lib/dashboards/access";
@@ -14,20 +13,20 @@ import { afterLogin } from "@/lib/after-login";
 import { LoginForm } from "./LoginForm";
 import { Spinner } from "@/components/ui/spinner";
 
-// Rendered on the server so the name, icon and Microsoft button are right on first paint. Anyone already signed in
+// Rendered on the server so the name and Microsoft button are right on first paint. Anyone already signed in
 // goes to Home, like every login. A screen on the internal network gets the dashboards instead of
 // the form. `dashboard`: the number of the one that asked for the sign-in, opened after it
 export default async function LoginPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const query = await searchParams;
   if (await currentUser()) redirect(afterLogin(query.dashboard));
   const dashboards = Object.keys(query).length ? null : await openDashboards(await headers());
-  const [webapp, microsoftLogin, localAccounts] = await Promise.all([getWebappInfo(), isMicrosoftLoginAvailable(), isLocalLoginAvailable()]);
+  const [microsoftLogin, localAccounts] = await Promise.all([isMicrosoftLoginAvailable(), isLocalLoginAvailable()]);
   const localLogin = localAccounts || !microsoftLogin;
   return (
     <div className="flex min-h-screen items-center justify-center px-4 py-12">
       <Card className="w-full max-w-sm animate-fade-in">
         <CardHeader className="items-center text-center">
-          <BrandMark icon={webapp.icon} primaryColor={webapp.primaryColor} className="mb-2 h-12 w-12" />
+          <BrandMark className="mb-2 h-12 w-12" />
           <CardTitle className="text-xl">{APP_NAME}</CardTitle>
           <CardDescription>{dashboards ? "Dashboards" : "Sign in to your account"}</CardDescription>
         </CardHeader>

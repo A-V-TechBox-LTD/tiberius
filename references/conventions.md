@@ -131,7 +131,7 @@ Removing users: every row in Security → Users has Edit and a red Remove button
   - On phones a tap opens it; it is controlled state and closes after 3 s.
   - Its content keeps `data-version`, which the What's New screenshot script hides.
 
-- The browser tab says `Tiberius`, or `Tiberius · tagline` (`generateMetadata` in the root layout). The header, login card, emails, notifications and manifest have the name alone. The tagline and the icon are in Settings → Branding.
+- The browser tab says `Tiberius`, or `Tiberius · tagline` (`generateMetadata` in the root layout). The header, login card, emails, notifications and manifest have the name alone. The tagline is in Settings → Branding.
 
 ## Default Groups
 
@@ -161,9 +161,7 @@ Always read the client IP with `getClientIp(req)` from `src/lib/client-ip.ts`; n
 
 Everything visitors can see is generic: screenshots, sample and seed data, placeholders, examples and docs never show real people, places, companies, customers, domains, IPs, devices or a specific industry. Use neutral names (Alex Morgan, Sam Taylor…), neutral groups (Operations, Finance…), `example.com`, 10.0.x / 192.0.2.x, UTC or "Region/City". Screenshots use `references/sample-data.sql`. The only exception is the GitHub owner in image references, which pulls need.
 
-The name, the default icon and primary color live only in `src/lib/webapp-shared.ts` (`APP_NAME` = Tiberius; `DEFAULT_ICON`, `DEFAULT_PRIMARY_COLOR` = `#73a3e2`). Server fallbacks (`getWebappInfo`), the icon route and "Original colours" in Settings → Visual all import them; never hardcode a color.
-
-Icon picker (`IconPickerDialog`): a search or set change aborts the previous request, and only the result for the current search and set is shown (result keyed by `query|set|retry`). The ids come from `/api/icon/search` or `/api/icon/collection`, and all the SVGs come in one request from `/api/icon/batch`, shown as `data:` images. Never one `/api/icon` request per tile, and never hide a tile that failed. A failed request shows "Couldn't reach the icon library." with Try Again, never an empty grid.
+The name, the logo's address and the default primary color live only in `src/lib/webapp-shared.ts` (`APP_NAME` = Tiberius; `LOGO`, `DEFAULT_PRIMARY_COLOR` = `#73a3e2`). Server fallbacks (`getWebappInfo`) and "Original colours" in Settings → Visual all import them; never hardcode a color.
 
 ## Startup SMTP Check
 
@@ -359,7 +357,7 @@ All in the phone block of `globals.css` (same specificity as the design themes, 
 ## Components and Layout (UI step 2)
 
 - Every page starts with `PageHeader` (`src/components/ui/page-header.tsx`): title, one-line description, actions on the right. The administrators' pages have the description under the title; the others pass `oneLine` (beside it, under it on phones). No bare `<h1>`.
-- Logo tile: `BrandMark` (icon on `bg-primary/12`, falls back to the initial even if the image failed before hydration); people: `Avatar` (initials). Both in `src/components/BrandMark.tsx` — never inline `color-mix` styles.
+- Logo: `BrandMark` (`/logo.svg`, always beside the name); people: `Avatar` (initials). Both in `src/components/BrandMark.tsx` — never inline `color-mix` styles.
 - Cards and lists: `rounded-xl border bg-card shadow-xs`; `CardContent` padding is `p-4 sm:p-6` (no per-page overrides).
 - Overlays: dialog = `bg-black/45` + light blur, `rounded-xl`, `w-[calc(100%-2rem)]` on phones; open/close via `animate-pop-in/out` and `animate-overlay-in/out` (keyframes in globals.css, no animation library). Selects, dropdowns and the env-lock popover use the same pop animation. `prefers-reduced-motion` disables motion.
 - Server components that need button styling import `buttonVariants` from `src/components/ui/button-variants.ts` (button.tsx is a client module).
@@ -380,7 +378,7 @@ All in the phone block of `globals.css` (same specificity as the design themes, 
 
 - Header content and page content use the same container (`pageWrapper`: `px-4 md:px-8`, no max width), so their left edges line up.
 - An administrators' page with tabs is one `TabCard` (`src/components/ui/tab-card.tsx`): the tabs are the card's first row, never above it, with the open tab's actions on the right (`TabActions`) and `TabBody` around a form. The tab is in the address (`?tab=`).
-- Every logo or icon preview goes through `BrandMark`. Never use a bare `<img>`.
+- The logo is shown only through `BrandMark`. Never use a bare `<img>` for it.
 - Every button variant has a solid disabled style (`bg-muted text-muted-foreground`). Disabled must never look like plain opacity.
 
 ## Account Menu and What's New
@@ -442,7 +440,7 @@ All in the phone block of `globals.css` (same specificity as the design themes, 
 - **Rules:** what the themes share is plain CSS in `globals.css`; per-theme rules are `:root[data-design-theme="liquid|spatial|expressive"] …`. The block sits **after** the phone block in `globals.css` (same specificity, later wins), so the glass look applies on phones too.
 - **Customization (per theme, per user):** `webapp_user_themes.glass` (JSON, only values that differ from `GLASS_DEFAULTS`), set by `POST /api/theme` with `{ glass: { theme, style } }` (it also takes `{ theme }`, `{ design }` and `{ adopt }`, always for the user who asks). The layout turns the current theme's style into `--g-tint`, `--g-blur`, `--g-glow`, `--g-grain`, `--g-round` (0–100), `--g-motion` (`running` / `paused`), the theme's palette `--g-p1..p5` (`GLASS_PALETTES`) and optional `--g-c1` / `--g-c2` (glow colours; unset = the palette) on `<html>`. `dark` (default on for Spatial) adds `data-glass-dark`: `color-scheme: dark`, and the Tailwind `dark:` variant also matches `[data-glass-dark]`. A style's `dark` shows as Mode: Dark; choosing System or Light in it turns `dark` off and saves the user's theme (`setMode`).
 - **Settings → Visual** (the user's approved design; `ThemeSettings.tsx`, one component for desktop and phone): choices, not settings. In this order, two beside each other from `@4xl`, and nothing above it: **Mode** (System, Light, Dark), **Style** (a picture of each theme, drawn in its present colours, glow and corners), **Colours** (administrators only; `COLOUR_PAIRS` in `webapp-shared.ts`, one tap sets brand, accent and the user's glow in all three themes; "Yours" is the last pair that isn't a ready-made one, kept in the setting `webapp_own_colors`; "Your own" opens the pickers), **Look** (three questions, each a `Segmented full`: Background sets tint, blur, glow and grain together, Movement, Corners; the nearest answer stays marked after Fine-tune). The sliders and glow colours are under **Fine-tune**, closed. "Back to the theme's own look" shows only when something differs. "for you" / "for everyone" says whose each group is.
-  - Every change shows and saves at once (styles 400 ms after the last move, one theme after the other, flushed on leave; colours when the picker closes). No Save button. A new option goes under Fine-tune unless it replaces one of the three questions. The icon is in the Branding tab.
+  - Every change shows and saves at once (styles 400 ms after the last move, one theme after the other, flushed on leave; colours when the picker closes). No Save button. A new option goes under Fine-tune unless it replaces one of the three questions.
 - **Backdrop:** `html::before` = five vivid glows `--g-o1..o5` from the palette (fixed lightness: light 0.8 / chroma ≤ 0.17, dark 0.42 / chroma ≤ 0.2; at most half opacity; `--g-glow` only sets opacity; drifts when Movement is Moving), `body::before` = Spatial's grid, `body::after` = grain. All `position: fixed; z-index: -1`. Anything that paints a full-page background hides them: give it a hook and make it transparent (`ui-kiosk`).
 - **Surfaces:** `--color-card` / `--color-sidebar` = `--g-fill` (light: white at `--g-a`, no floor; dark: tinted), muted / border / input are translucent; cards, lists, dialogs and menus blur (`--g-filter`). Cards get `position: relative` and come forward on `:focus-within`, because a blurred card is a stacking context. Brand, highlight and status colours are a step darker in light mode (`oklch(from … calc(l - 0.1) c h)`), so text stays readable over vivid glows instead of paling the glows (v0.1.160 paled them and the themes looked dull next to the mockups). `contrast-audit.mjs` reads the palettes from `design-themes.ts`; a dark-mode glow lighter than 0.42 fails brand text on the active nav item (0.46 and 0.5 tried). `prefers-reduced-transparency` / `prefers-contrast: more` make the glass solid.
 - **Never** combine glow colours with `color-mix(in oklch, …)` (blue + amber goes through green); use each colour on its own.
@@ -514,16 +512,16 @@ All in the phone block of `globals.css` (same specificity as the design themes, 
   - After 0.1 s the label cross-fades into a centred spinner, so instant saves show nothing. Fading back waits 0.3 s, so it never blinks.
 - The reduced-motion rule in `globals.css` shortens animations to 1 ms for everything except `[data-spinner]` and `.update-bar`. An endless animation at 1 ms jumps to a random angle every frame: the "erratic spinner" bug. Any new endless loading animation must be added to that exclusion and given a slow reduced-motion speed.
 
-## App Icon (iPhone Home Screen, Install Manifest)
+## Logo and App Icons
 
-- iOS ignores SVG for `apple-touch-icon` and shows the first letter, so the home-screen and install icons are PNGs from `/api/app-icon?size=180|192|512` (`src/app/api/app-icon/route.tsx`, `next/og` ImageResponse, no extra dependency).
-  - It draws the Settings icon in the brand colour, at 60 % of the square, on the brand at 12 % over white (like `BrandMark`).
-  - The square is opaque, because iOS turns transparency black. The 60 % size keeps the icon inside Android's maskable safe zone.
-  - If Iconify can't be reached, it falls back to the name's first letter.
-- `appIconUrl()` (`webapp-shared.ts`) adds `v`, a hash of icon and colour, so a changed icon or colour is fetched fresh (`Cache-Control: public, max-age=86400`).
-- Where it's used: the root layout's `icons.apple` (180, PNG) and `manifest.ts` (192 and 512, purpose `any` and `maskable`). The browser tab has its own SVG (`tabIconUrl()`, `/api/icon?…&tab=1`): the icon in white on a filled square in `tabIconColor()`, the brand hue made bright, so it stands out on dark and light tabs.
+- The logo is a Roman column that is a T, in its own colours. It is fixed like the name: no setting, no environment variable, not tinted by the brand colour.
+- `references/logo.mjs` holds its shapes and writes every file. Change the logo there and run it; never edit the files by hand.
+  - `public/logo.svg` (menu, sign-in, docs header) and `public/favicon.svg` + `favicon.ico` (browser tab, docs). The tab has its own drawing with every edge on a whole pixel at 16 px; the full one blurs there.
+  - `public/icons/apple-180.png`: iOS ignores SVG and turns transparency black, so a PNG, square and opaque (iOS rounds it).
+  - `public/icons/app-{192,512}.png` (manifest, purpose `any`; notifications) and `maskable-{192,512}.png` (full square, the column inside the circle Android may crop to).
+  - `public/icons/badge-96.png`: Android's status bar uses only the shape, so white on transparent. A filled square would show as a white block.
 - `apple-mobile-web-app-title` is the name alone, so the label under the home-screen icon isn't the browser tab title.
-- `src/lib/icon-svg.ts` fetches Iconify for both routes. The old unused `public/manifest.json` (name "App", pointing at missing `/icons/*.png`) was removed.
+- A phone keeps the icon it had when Tiberius was added to the Home Screen; on an iPhone the new one appears after adding it again.
 
 ## Group Picker
 

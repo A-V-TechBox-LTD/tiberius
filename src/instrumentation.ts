@@ -342,7 +342,7 @@ export async function register() {
       // The AI settings of the System section, keys included (removed in v0.1.187)
       "DELETE FROM `webapp_settings` WHERE `key` IN ('openai_enabled', 'openai_apiKey', 'openai_model', 'anthropic_enabled', 'anthropic_apiKey', 'anthropic_model', 'feature_ai')",
       // The name is fixed (its settings were removed in v0.1.236)
-      "DELETE FROM `webapp_settings` WHERE `key` IN ('webapp_name', 'webapp_tab_title')",
+      "DELETE FROM `webapp_settings` WHERE `key` IN ('webapp_name', 'webapp_tab_title', 'webapp_icon')",
     ];
     for (const sql of stmts) {
       await db.execute(sql as unknown as Parameters<typeof db.execute>[0]);

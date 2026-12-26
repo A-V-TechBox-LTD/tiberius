@@ -8,7 +8,6 @@ import { getClientIp } from "@/lib/client-ip";
 
 const schema = z.object({
   title: z.string().max(160).optional(),
-  icon: z.string().max(120).optional(),
   primaryColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
   accentColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
 });

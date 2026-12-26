@@ -380,6 +380,7 @@ const scenes = [
     await p.evaluate(() => document.activeElement?.blur());
   } },
   // The Microsoft button needs M365 set up and at least one Entra ID user
+  { image: "logo", path: "/login", admin: false, run: async p => { await p.evaluate(() => document.activeElement?.blur()); } },
   { image: "microsoft-sign-in", path: "/login", admin: false,
     before: () => sql("INSERT IGNORE INTO webapp_users (email, display_name, source, azure_oid) VALUES ('shots@example.com','Shots','azure','oid-shots')"),
     after: () => sql("DELETE FROM webapp_users WHERE azure_oid='oid-shots'"),

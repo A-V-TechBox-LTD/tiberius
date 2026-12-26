@@ -35,7 +35,7 @@ test("addresses before v0.1.234 lead to the pages, never to an empty address", a
   for (const r of rules) assert.doesNotMatch(r.destination, /^\/(user|admin)(\/|$)/, r.source);
 });
 
-test("the name is Tiberius, and saving another one does nothing", () => {
+test("the name and the logo are fixed, and saving others does nothing", () => {
   assert.equal(APP_NAME, "Tiberius");
-  assert.doesNotMatch(readFileSync("src/app/api/configuration/webapp/route.ts", "utf8"), /\bname:|tabTitle/);
+  assert.doesNotMatch(readFileSync("src/app/api/configuration/webapp/route.ts", "utf8"), /\bname:|tabTitle|\bicon:/);
 });

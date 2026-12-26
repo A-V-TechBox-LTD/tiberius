@@ -1399,3 +1399,9 @@ Check: `docker buildx build --platform linux/amd64,linux/arm64 .` without binfmt
 ## The name is fixed (v0.1.236)
 
 - Asked for by the user: the platform is Tiberius and nobody can rename it. Site title and Browser tab title are removed (page, API, `WebappInfo`, What's New entry); startup deletes what was saved in them. What is left of the Name tab, tagline and icon, is **Branding**; its old address redirects.
+
+## A logo of its own (v0.1.237)
+
+- Asked for by the user, who chose the Roman column from four drawings. It replaces the changeable icon and the old cat drawing in `public/` and `docs/`. See conventions, "Logo and App Icons".
+- Removed with it: the icon picker, `/api/icon/*`, `/api/app-icon`, `src/lib/icon-svg.ts`, the icon library's address in the Content-Security-Policy, and the saved `webapp_icon` (deleted at startup). Nothing is fetched from api.iconify.design any more.
+- The notification's small Android badge was the favicon; as a filled square it would have been a white block. It has its own file now.

@@ -5,7 +5,6 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { ChevronLeft, Briefcase, CircleUserRound } from "lucide-react";
 import { cn } from "@/lib/utils";
-import type { WebappInfo } from "@/lib/webapp";
 import { BrandMark } from "@/components/BrandMark";
 import { WebappBrandText } from "@/components/WebappBrandText";
 import { Spinner } from "@/components/ui/spinner";
@@ -35,7 +34,7 @@ const INTEGRATIONS = "/management/integrations";
 // the large title has scrolled away (with a back button on pages below a tab or a page), and a floating glass tab bar that shrinks
 // to the current tab while scrolling down. Pages slide in when going deeper and back when going up; tab switches are
 // instant, as on iOS. Hidden from md (globals.css), where the sidebar takes over.
-export function MobileShell({ webapp }: { webapp: WebappInfo }) {
+export function MobileShell() {
   const path = usePathname();
   const router = useRouter();
   const nav = useNavPath();
@@ -194,7 +193,7 @@ export function MobileShell({ webapp }: { webapp: WebappInfo }) {
             </Link>
           ) : (
             <div className={cn("flex min-w-0 items-center gap-2 px-2 transition-opacity duration-200", title && "opacity-0")}>
-              <BrandMark icon={webapp.icon} primaryColor={webapp.primaryColor} className="h-7 w-7 rounded-md" />
+              <BrandMark className="h-7 w-7" />
               <WebappBrandText />
             </div>
           )}

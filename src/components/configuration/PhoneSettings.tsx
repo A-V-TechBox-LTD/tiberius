@@ -8,40 +8,28 @@ import { Search } from "lucide-react";
 import { ListSection, ListRow, ListField, ListMenu } from "@/components/ui/inset-list";
 import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
-import { BrandMark } from "@/components/BrandMark";
-import { IconPickerDialog } from "@/components/configuration/IconPickerDialog";
 import { save, goUp } from "@/lib/instant-save";
 import { DATE_FORMATS, formatDate, formatDateTime, type DateFormat, type DateTimePrefs } from "@/lib/datetime";
 
 // ─── Branding ─────────────────────────────────────────────────────────────────────
 
-type Branding = { title: string; icon: string };
-
-export function BrandingSettings({ initial, primaryColor }: { initial: Branding; primaryColor: string }) {
+export function BrandingSettings({ initial }: { initial: string }) {
   const router = useRouter();
-  const [picking, setPicking] = useState(false);
-  const [form, setForm] = useState(initial);
+  const [title, setTitle] = useState(initial);
   const [saved, setSaved] = useState(initial);
 
-  async function commit(key: keyof Branding, value = form[key]) {
-    setForm(f => ({ ...f, [key]: value }));
-    if (value === saved[key]) return;
-    if (await save("/api/configuration/webapp", { [key]: value })) {
-      setSaved(s => ({ ...s, [key]: value }));
+  async function commit() {
+    if (title === saved) return;
+    if (await save("/api/configuration/webapp", { title })) {
+      setSaved(title);
       router.refresh();
-    } else setForm(f => ({ ...f, [key]: saved[key] }));
+    } else setTitle(saved);
   }
 
   return (
-    <>
-      <ListSection footer="The tagline stands after the name in the browser tab, and under it in the menu on a computer.">
-        <ListField label="Tagline" maxLength={160} placeholder="Optional" value={form.title} onChange={title => setForm(f => ({ ...f, title }))} onCommit={() => commit("title")} />
-        <ListRow label="Icon" chevron onClick={() => setPicking(true)}>
-          <BrandMark icon={form.icon} primaryColor={primaryColor} className="h-7 w-7 rounded-md" />
-        </ListRow>
-      </ListSection>
-      {picking && <IconPickerDialog value={form.icon} onSelect={icon => commit("icon", icon)} onClose={() => setPicking(false)} />}
-    </>
+    <ListSection footer="The tagline stands after the name in the browser tab, and under it in the menu on a computer.">
+      <ListField label="Tagline" maxLength={160} placeholder="Optional" value={title} onChange={setTitle} onCommit={commit} />
+    </ListSection>
   );
 }
 

@@ -2,7 +2,8 @@
 
 // The product's name: fixed, never a setting
 export const APP_NAME = "Tiberius";
-export const DEFAULT_ICON = "solar:layers-bold";
+// Its logo, fixed too; every file of it comes from references/logo.mjs
+export const LOGO = "/logo.svg";
 export const DEFAULT_PRIMARY_COLOR = "#73a3e2";
 export const DEFAULT_ACCENT_COLOR = "#cb9540"; // suggestAccent(DEFAULT_PRIMARY_COLOR)
 
@@ -20,22 +21,6 @@ export const COLOUR_PAIRS: readonly (ColourPair & { name: string })[] = [
 ];
 export const samePair = (a: ColourPair, b: ColourPair) => a.primary === b.primary && a.accent === b.accent;
 export const isReadyMade = (pair: ColourPair) => COLOUR_PAIRS.some(p => samePair(p, pair));
-
-const DEFAULT_COLOR_ENCODED = encodeURIComponent(DEFAULT_PRIMARY_COLOR);
-
-// PNG app icon (iPhone home screen, install manifest). `v` changes with the icon and brand colour, so phones and
-// browsers fetch the new image instead of a cached one.
-export function appIconUrl(icon: string, primaryColor: string, size: 180 | 192 | 512): string {
-  const v = [...`${icon}|${primaryColor}`].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7).toString(36);
-  return `/api/app-icon?size=${size}&v=${v}`;
-}
-
-// The browser tab's icon: white on a filled square, so it stands out on dark and light tabs
-export const tabIconUrl = (icon: string, primaryColor: string) => `${iconUrl(icon, encodeURIComponent(primaryColor))}&tab=1`;
-
-export function iconUrl(icon: string, color = DEFAULT_COLOR_ENCODED): string {
-  return `/api/icon?icon=${encodeURIComponent(icon)}&color=${color}`;
-}
 
 // ── Brand colour accessibility ──────────────────────────────────────────────
 // Brand and accent colours are user-chosen, so readable companions are derived from them:
@@ -148,12 +133,6 @@ const oklchOf = (hex: string) => rgbToOklch(hexToRgb(isHex(hex) ? hex : DEFAULT_
 export function suggestAccent(primary: string): string {
   const [L, C, H] = oklchOf(primary);
   return inSrgb(Math.min(Math.max(L, 0.62), 0.78), Math.max(C, 0.12), H + Math.PI);
-}
-
-// The browser tab icon's fill: the brand hue, bright on a dark tab and still under a white icon. Greys stay grey
-export function tabIconColor(primary: string): string {
-  const [L, C, H] = oklchOf(primary);
-  return inSrgb(Math.min(Math.max(L, 0.68), 0.74), C < 0.03 ? C : Math.max(C, 0.16), H);
 }
 
 export function brandPalette(primary: string, accent: string) {

@@ -566,7 +566,7 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-25",
     title: "Themes made simple",
-    description: "Settings → Themes is now a few choices you can see: pick a style from its picture, tap a pair of colours, and choose how calm, moving, round or dark it looks. Everything shows and saves at once. The sliders are under Fine-tune, and the icon is now in the Name tab.",
+    description: "Settings → Themes is now a few choices you can see: pick a style from its picture, tap a pair of colours, and choose how calm, moving, round or dark it looks. Everything shows and saves at once. The sliders are under Fine-tune.",
     image: "themes-simple",
   },
   {
@@ -598,5 +598,11 @@ export const WHATS_NEW: WhatsNewEntry[] = [
     title: "Everything in one place: no more Admin Area",
     description: "All settings are now in Configuration, in the same menu as everything else. Everyone picks their own style under Settings → Visual. Audit, Connectivity, Security, the colours, the branding and the timezone are there for administrators only. Addresses are shorter too, without /user or /admin; the old ones still work.",
     image: "one-area",
+  },
+  {
+    date: "2026-12-26",
+    title: "Tiberius has its own logo",
+    description: "A Roman column that is also a T. It is in the menu, on the sign-in page, in the browser tab, on your phone's Home Screen and in notifications. It is the same everywhere, so the icon is no longer a setting.",
+    image: "logo",
   },
 ];

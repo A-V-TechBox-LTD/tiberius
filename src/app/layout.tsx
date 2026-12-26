@@ -7,8 +7,8 @@ import { FreshOnBack } from "@/components/FreshOnBack";
 import { ThemeSync } from "@/components/ThemeSync";
 import ServiceWorkerRegister from "@/components/ServiceWorkerRegister";
 import { UpdateOverlay } from "@/components/UpdateOverlay";
-import { getWebappInfo, tabIconUrl } from "@/lib/webapp";
-import { APP_NAME, appIconUrl, brandCssVars } from "@/lib/webapp-shared";
+import { getWebappInfo } from "@/lib/webapp";
+import { APP_NAME, brandCssVars } from "@/lib/webapp-shared";
 import { bootTime } from "@/lib/boot";
 import { glassVars, serializeGlassStyles } from "@/lib/design-themes";
 import { shownTheme } from "@/lib/user-theme";
@@ -22,12 +22,14 @@ const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono"
 
 export async function generateMetadata(): Promise<Metadata> {
   const webapp = await getWebappInfo();
-  const favicon = tabIconUrl(webapp.icon, webapp.primaryColor);
   return {
     title: webapp.title ? `${APP_NAME} · ${webapp.title}` : APP_NAME,
     description: webapp.title || `${APP_NAME} application`,
-    // Browsers take the SVG; iPhones only take a PNG for the home-screen icon
-    icons: { icon: favicon, apple: { url: appIconUrl(webapp.icon, webapp.primaryColor, 180), sizes: "180x180", type: "image/png" } },
+    // Browsers take the SVG (older ones the .ico); iPhones only take a PNG for the home-screen icon
+    icons: {
+      icon: [{ url: "/favicon.ico", sizes: "48x48" }, { url: "/favicon.svg", type: "image/svg+xml", sizes: "any" }],
+      apple: { url: "/icons/apple-180.png", sizes: "180x180", type: "image/png" },
+    },
   };
 }
 

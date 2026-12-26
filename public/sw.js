@@ -36,8 +36,8 @@ self.addEventListener("push", (e) => {
   e.waitUntil(
     self.registration.showNotification(data.title, {
       body: data.body,
-      icon: data.icon ?? "/favicon.svg",
-      badge: "/favicon.svg",
+      icon: "/icons/app-192.png",
+      badge: "/icons/badge-96.png",
     })
   );
 });
