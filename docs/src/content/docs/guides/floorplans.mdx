@@ -1,7 +1,6 @@
 ---
 title: Floorplans
-description: Put your devices on a picture of your home, and press them there.
-tableOfContents: false
+description: Put your devices on a picture of your home, or let AI draw your home in 3D.
 ---
 import { Steps } from '@astrojs/starlight/components';
 import Shot from '../../../components/Shot.astro';
@@ -11,7 +10,7 @@ import Shot from '../../../components/Shot.astro';
 <Steps>
 
 1. Open **Management → Floorplans** and press **New Floorplan**. Make one for each floor if you like.
-2. Give it a name and choose a picture of your home seen from above: PNG, JPEG or WebP, up to 5 MB.
+2. Give it a name and choose a picture of your home seen from above: SVG, PNG, JPEG or WebP, up to 5 MB. No picture? [Let AI draw it in 3D](#your-home-in-3d).
 3. Drag your devices from the list to where they are. On a phone, press **+**, choose a device, then drag it to its place.
 4. Press **Done**. Everything is saved as you go. To change it later, press **Edit**.
 5. To see it on a dashboard or a wall screen, open **Management → Dashboards**, choose one, press **Add cards** and search for **Floorplan**. With more than one, choose which.
@@ -26,3 +25,20 @@ import Shot from '../../../components/Shot.astro';
 | Hold any device (or right-click) | Its controls open |
 
 While editing, press a device to choose its icon, what a press does, or to give a light its own picture: the same floorplan with only that light on. It shows while the light is on.
+
+## Your home in 3D
+
+You need [Claude](../../integrations/anthropic/) or [ChatGPT](../../integrations/openai/) connected.
+
+<Shot name="floorplan-3d" alt="A home drawn in 3D from a simple sketch, with its lights on" />
+
+<Steps>
+
+1. Open a floorplan and press **AI**. In a new one, press **Make it in 3D**.
+2. Attach a simple drawing of your home, or describe it: "A flat with a living room, a kitchen, two bedrooms and a terrace". Lines on paper are enough; the walls follow your drawing. Write sizes on it if you know them.
+3. Ask for what you want different: "make the sofa green", "add a terrace door". The rest stays as it is. **Undo this change** takes the last one back.
+4. Press **Edit** and put your devices on it. A light you place lights up its room while it is on.
+
+</Steps>
+
+Tiberius draws the picture in your browser, so keep the page open until it is ready. Devices keep their places when the home changes.

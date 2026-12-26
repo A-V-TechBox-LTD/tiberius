@@ -158,7 +158,7 @@ export const PROVIDERS: ProviderInfo[] = [
   {
     key: "anthropic",
     label: "Anthropic",
-    description: "Claude, with the usage included in your Claude plan. Builds flows, scenes and dashboards by asking.",
+    description: "Claude, with the usage included in your Claude plan. Builds flows, scenes, dashboards and floorplans by asking.",
     group: "AI",
     short: "Claude",
     methods: [
@@ -168,7 +168,7 @@ export const PROVIDERS: ProviderInfo[] = [
   {
     key: "openai",
     label: "OpenAI",
-    description: "ChatGPT, with the usage included in your ChatGPT plan. Builds flows, scenes and dashboards by asking.",
+    description: "ChatGPT, with the usage included in your ChatGPT plan. Builds flows, scenes, dashboards and floorplans by asking.",
     group: "AI",
     short: "ChatGPT",
     methods: [
@@ -352,7 +352,7 @@ export interface IntegrationDevices {
   devices: Device[];
   error?: string;
   models?: AiModel[];         // Anthropic, OpenAI: what the account can use
-  answers?: AiChoice;         // and the AI that answers the chat of Flows, Scenes and Dashboards now
+  answers?: AiChoice;         // and the AI that answers the chat of Flows, Scenes, Dashboards and Floorplans now
   searching?: boolean;        // a search of the local network for its devices is running (Tuya)
 }
 

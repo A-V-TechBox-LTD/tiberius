@@ -6,7 +6,8 @@ import type { DeviceMap } from "@/lib/dashboards/entities";
 import { resolve } from "@/lib/dashboards/entities";
 import { planOf, plansShown, refsOf } from "@/lib/dashboards/types";
 import { defaultIcon } from "@/lib/dashboards/default-icon";
-import { floorplan, isLamp, placesOf, pressOf, type Placed } from "@/lib/floorplan/types";
+import { floorplan, isLamp, placesOf, planImages, pressOf, type Placed } from "@/lib/floorplan/types";
+import { bounds, check, home, moved, view, type Point } from "@/lib/floorplan/home";
 import type { Device, DeviceControl, IntegrationSummary } from "@/lib/integrations/types";
 
 const sw = (key: string, on = false): DeviceControl => ({ type: "switch", key, label: key, on });
@@ -78,4 +79,59 @@ test("an icon says what it is", () => {
   assert.equal(icon(relay("Garage", "cover")), "garage");
   const boiler = resolve({ integrationId: 1, deviceId: "Boiler" }, { "1:Boiler": { integration: { id: 1 } as IntegrationSummary, device: relay("Boiler", "switch") } });
   assert.ok(!isLamp(boiler) && isLamp(boiler, "ceiling"));
+});
+
+// Two rooms with a door between them, 6 by 4 m
+const flat = (more: object = {}) => home.parse({
+  walls: [[0, 0, 6, 0], [6, 0, 6, 4], [6, 4, 0, 4], [0, 4, 0, 0]].map(([a, b, c, d]) => ({ from: [a, b], to: [c, d], outer: true })).concat([{ from: [3, 0], to: [3, 4], outer: false }]),
+  openings: [{ type: "door", at: [3, 2], width: 0.9 }, { type: "window", at: [1.5, 0], width: 1.2 }],
+  rooms: [{ name: "A", polygon: [[0, 0], [3, 0], [3, 4], [0, 4]], floor: "wood" }, { name: "B", polygon: [[3, 0], [6, 0], [6, 4], [3, 4]], floor: "tile" }],
+  furniture: [{ type: "bed", at: [1, 2.9], size: [1.6, 2], face: "up" }], ...more,
+});
+const near = (a: number, b: number, by = 0.02) => assert.ok(Math.abs(a - b) < by, `${a} isn't ${b}`);
+
+test("a home from the AI is checked before it is drawn", () => {
+  assert.deepEqual(check(flat()), { wrong: [], poor: [] });
+  const says = (more: object, what: RegExp, how: "wrong" | "poor" = "wrong") => assert.match(check(flat(more))[how].join("\n"), what);
+  says({ openings: [{ type: "door", at: [2, 2], width: 0.9 }] }, /isn't on a wall/);
+  says({ openings: [{ type: "window", at: [0.3, 0], width: 1.2 }] }, /wider than what is left/);
+  says({ openings: [{ type: "door", at: [3, 2], width: 0.9 }, { type: "passage", at: [3, 2.5], width: 0.9 }] }, /overlaps/);
+  says({ furniture: [{ type: "sofa", at: [9, 2], size: [2, 1], face: "up" }] }, /isn't in a room/);
+  says({ furniture: [{ type: "sofa", at: [2.8, 3.4], size: [2, 0.9], face: "up" }] }, /goes through the wall/, "poor");
+  says({ furniture: [{ type: "sofa", at: [2.4, 2], size: [1, 1], face: "up" }] }, /in the way of the door/, "poor");
+  says({ furniture: [{ type: "bed", at: [1, 2.9], size: [1.6, 2], face: "up" }, { type: "desk", at: [1, 2.5], size: [1, 0.6], face: "up" }] }, /stand in each other/, "poor");
+  // Under a window and on a rug is fine
+  assert.deepEqual(check(flat({ furniture: [{ type: "desk", at: [1.5, 0.45], size: [1.2, 0.6], face: "down" }, { type: "rug", at: [1.5, 2], size: [2, 2] }, { type: "coffee_table", at: [1.5, 2], size: [1, 0.6] }] })), { wrong: [], poor: [] });
+  assert.ok(!home.safeParse({ ...flat(), rooms: [] }).success);
+  assert.ok(!home.safeParse({ ...flat(), furniture: [{ type: "spaceship", at: [1, 1], size: [1, 1] }] }).success);
+});
+
+test("a place on the picture of a home is a place in the home, and back; the whole home is on it", () => {
+  const h = flat(), v = view(h);
+  for (const p of [[0, 0], [6, 4], [1.2, 3.1]] as Point[]) { const on = v.toPicture(p); assert.ok(on.x > 0 && on.x < 100 && on.y > 0 && on.y < 100); const back = v.toHome(on); near(back[0], p[0]); near(back[1], p[1]); }
+  assert.ok(v.ratio > 1.2 && v.ratio < 1.8);
+  assert.ok(v.toPicture([5, 1]).x > v.toPicture([1, 1]).x && v.toPicture([1, 3]).y > v.toPicture([1, 1]).y);
+});
+
+test("devices keep their places when the home changes, and when it is first made from a picture", () => {
+  const was = flat(), at = view(was).toPicture([1.2, 3.1]);
+  // A terrace is added on the left and the front: the picture is another one, the lamp hangs where it hung
+  const now = flat({ rooms: [...was.rooms, { name: "Terrace", polygon: [[-3, 0], [0, 0], [0, 7], [-3, 7]], floor: "decking" }] });
+  assert.equal(bounds(now).left, -3);
+  const [kept] = moved([{ id: "lamp", ...at }], was, now), back = view(now).toHome(kept);
+  assert.ok(Math.abs(kept.x - at.x) > 5, "elsewhere on the picture");
+  near(back[0], 1.2, 0.05); near(back[1], 3.1, 0.05);
+  const drawn = flat({ picture: [10, 20, 90, 80] }), [placed] = moved([{ id: "lamp", x: 50, y: 50 }], undefined, drawn), middle = view(drawn).toHome(placed);
+  near(middle[0], 3, 0.05); near(middle[1], 2, 0.05);
+  assert.deepEqual(moved([{ x: 5, y: 5 }], undefined, flat()), [{ x: 5, y: 5 }], "nothing known about the picture");
+});
+
+test("a home in 3D is kept with its pictures; a wall screen gets only what it shows", () => {
+  const plans = [{ ...floorplan.parse({ ...plan, home: flat(), sketch: 8, items: [{ ...plan.items[0], drawn: 9 }, { ...plan.items[1], light: 7 }] }), id: 3, number: 1, name: "Ground" }];
+  assert.deepEqual(planImages(plans[0]).sort(), [1, 7, 8, 9]);
+  const [shown] = plansShown(board("floorplan").layout, plans.map(p => ({ ...p, id: 2 })));
+  assert.equal(shown.home, undefined);
+  assert.deepEqual(planImages(shown).sort(), [1, 7, 9]);
+  // An odd place on the drawing doesn't spoil the home
+  assert.equal(flat({ picture: [50, 50, 40, 40] }).picture, undefined);
 });

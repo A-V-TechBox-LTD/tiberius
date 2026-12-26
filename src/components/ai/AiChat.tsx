@@ -2,13 +2,14 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import * as DropdownMenuPrimitive from "@radix-ui/react-dropdown-menu";
-import { ArrowUp, Check, ChevronDown, ExternalLink, FileText, Paperclip, Square, Undo2, X } from "lucide-react";
+import { ArrowUp, Check, ChevronDown, ExternalLink, FileText, ImageIcon, Paperclip, Square, Undo2, X } from "lucide-react";
 import { Spinner } from "@/components/ui/spinner";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Markdown } from "@/components/ui/markdown";
 import { MAX_MESSAGE, joined, type ChatEvent, type Said } from "@/lib/ai-chat/types";
+import { PICTURES, isSvg } from "@/lib/floorplan/pictures";
 import type { AiChoice } from "@/lib/integrations/types";
 import { menuContent, menuItem } from "@/lib/ui-conventions";
 import { cn } from "@/lib/utils";
@@ -40,17 +41,18 @@ function useAnswering(ais: AiChoice[]): Answering {
   return { ais, ai: ais.find(a => a.id === id) ?? ais[0], choose };
 }
 
-// The talk about one flow, scene or dashboard (url: its API), going on from what was said before (`said`). `now`: what it is at this
+// The talk about one flow, scene, dashboard or floorplan (url: its API), going on from what was said before (`said`). `now`: what it is at this
 // moment, sent with the question; `onResult` puts what the AI built (or, on Undo, what was there before) on the page
-export function useAiChat<T extends object>({ url, said, ais, now, onResult }: { url: string; said: Said[]; ais: AiChoice[]; now: () => T; onResult: (r: T) => void }) {
+// prepare: what else goes with a question, such as the picture that was attached once it is uploaded (see AiChat's pictures)
+export function useAiChat<T extends object>({ url, said, ais, now, onResult, prepare }: { url: string; said: Said[]; ais: AiChoice[]; now: () => T; onResult: (r: T) => void; prepare?: (picture?: File) => Promise<object> }) {
   const [messages, setMessages] = useState<Message<T>[]>(said);
   const [status, setStatus] = useState<string | null>(null);   // what the AI is doing; null: nothing
   const answering = useAnswering(ais);
   const running = useRef<AbortController | null>(null);
-  const page = useRef({ now, onResult, ai: answering.ai });
-  useEffect(() => { page.current = { now, onResult, ai: answering.ai }; });
+  const page = useRef({ now, onResult, prepare, ai: answering.ai });
+  useEffect(() => { page.current = { now, onResult, prepare, ai: answering.ai }; });
 
-  const ask = useCallback(async (text: string) => {
+  const ask = useCallback(async (text: string, picture?: File) => {
     const question = text.trim();
     if (!question || running.current) return;
     const mine = running.current = new AbortController();
@@ -64,9 +66,10 @@ export function useAiChat<T extends object>({ url, said, ais, now, onResult }: {
       else { const before = page.current.now(); page.current.onResult(e.result); update(m => ({ ...m, before: m.before ?? before })); }
     };
     try {
+      const more = await page.current.prepare?.(picture);
       const res = await fetch(`${url}/assistant`, {
         method: "POST", headers: { "Content-Type": "application/json" }, signal: mine.signal,
-        body: JSON.stringify({ ...page.current.now(), ai: page.current.ai?.id, text: question }),
+        body: JSON.stringify({ ...page.current.now(), ...more, ai: page.current.ai?.id, text: question }),
       });
       if (!res.ok || !res.body) throw new Error((await res.json().catch(() => null))?.error ?? "The AI didn't answer");
       const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
@@ -100,7 +103,7 @@ export function useAiChat<T extends object>({ url, said, ais, now, onResult }: {
   };
   return { messages, status, ask, undo, clear, stop: () => running.current?.abort(), answering };
 }
-export interface Chat { messages: Message<unknown>[]; status: string | null; ask: (text: string) => void; undo: (n: number) => void; clear: () => void; stop: () => void; answering: Answering }
+export interface Chat { messages: Message<unknown>[]; status: string | null; ask: (text: string, picture?: File) => void; undo: (n: number) => void; clear: () => void; stop: () => void; answering: Answering }
 
 const kb = (characters: number) => `${Math.ceil(characters / 1000)} KB`;
 
@@ -127,39 +130,38 @@ export const CHAT_SIDE = "ui-panel w-80 shrink-0 p-3 2xl:w-96 max-lg:hidden";
 export const CHAT_AND_PAGE = "flex gap-2.5 md:h-full";
 
 // Where a message is written, one box: the text, and under it Add a file, who answers (children) and Send. Pasted, dropped
-// or picked text files are kept as files
-function MessageBox({ ask, stop, busy, children }: { ask: (text: string) => void; stop: () => void; busy: boolean; children: React.ReactNode }) {
+// or picked text files are kept as files. pictures: what a message with only a picture says; without it none can be attached
+function MessageBox({ ask, stop, busy, pictures, children }: { ask: (text: string, picture?: File) => void; pictures?: string; stop: () => void; busy: boolean; children: React.ReactNode }) {
   const [text, setText] = useState("");
   const [files, setFiles] = useState<Attachment[]>([]);
+  const [picture, setPicture] = useState<File | null>(null);
   const picker = useRef<HTMLInputElement>(null);
-  const empty = !text.trim() && !files.length;
+  const empty = !text.trim() && !files.length && !picture;
   const send = () => {
     if (empty || busy) return;
-    const message = [text.trim(), ...files.map(asBlock)].filter(Boolean).join("\n\n");
+    const message = [text.trim() || (picture && pictures), ...files.map(asBlock), picture && `*${picture.name.replace(/[*_`[\]\s]+/g, " ")}*`].filter(Boolean).join("\n\n");
     if (message.length > MAX_MESSAGE) { toast.error(`Too long for one message: ${kb(message.length)}, up to ${kb(MAX_MESSAGE)}`); return; }
-    ask(message);
+    ask(message, picture ?? undefined);
     setText("");
     setFiles([]);
+    setPicture(null);
   };
   const attach = (f: Attachment) => {
     if (f.text.includes("\0")) { toast.error(`${f.name} isn't a text file`); return; }
     if (f.text.length > MAX_MESSAGE) { toast.error(`${f.name} is too long: up to ${kb(MAX_MESSAGE)}`); return; }
     if (f.text.trim()) setFiles(all => [...all, f]);
   };
-  const read = async (picked: FileList) => { for (const f of [...picked]) attach({ name: f.name, text: f.size > 4 * MAX_MESSAGE ? " ".repeat(MAX_MESSAGE + 1) : await f.text() }); };
+  const read = async (picked: FileList) => { for (const f of [...picked]) if (pictures && (f.type.startsWith("image/") || isSvg(f))) setPicture(f); else attach({ name: f.name, text: f.size > 4 * MAX_MESSAGE ? " ".repeat(MAX_MESSAGE + 1) : await f.text() }); };
   const round = "h-8 w-8 rounded-full max-md:h-8 max-md:w-8";
 
   return (
     <form onSubmit={e => { e.preventDefault(); send(); }} className="shrink-0 rounded-xl border border-input bg-card p-1.5 transition-[border-color,box-shadow] focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/25"
       onDragOver={e => { if (e.dataTransfer.types.includes("Files")) e.preventDefault(); }} onDrop={e => { if (e.dataTransfer.files.length) { e.preventDefault(); read(e.dataTransfer.files); } }}>
-      {files.length > 0 && (
+      {(files.length > 0 || picture) && (
         <div className="mb-1.5 flex flex-wrap gap-1.5">
+          {picture && <Attached icon={ImageIcon} name={picture.name} onRemove={() => setPicture(null)} />}
           {files.map((f, n) => (
-            <span key={n} className="flex min-w-0 max-w-full items-center gap-1.5 rounded-lg border border-edge bg-muted/50 py-1 pl-2 pr-1 text-xs">
-              <FileText className="h-3.5 w-3.5 shrink-0 text-brand" />
-              <span className="min-w-0 wrap-break-word">{f.name}</span><span className="shrink-0 text-muted-foreground">{kb(f.text.length)}</span>
-              <button type="button" onClick={() => setFiles(all => all.filter((_, i) => i !== n))} aria-label={`Remove ${f.name}`} className="rounded p-0.5 text-muted-foreground hover:bg-accent hover:text-foreground"><X className="h-3.5 w-3.5" /></button>
-            </span>
+            <Attached key={n} icon={FileText} name={f.name} size={kb(f.text.length)} onRemove={() => setFiles(all => all.filter((_, i) => i !== n))} />
           ))}
         </div>
       )}
@@ -174,9 +176,9 @@ function MessageBox({ ask, stop, busy, children }: { ask: (text: string) => void
         onChange={e => setText(e.target.value)} aria-label="Message to the AI" enterKeyHint="send"
         onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(); } }}
         className="block max-h-40 min-h-[calc(2lh+0.5rem)] w-full resize-none bg-transparent px-1.5 py-1 text-sm outline-none [field-sizing:content]" />
-      <input ref={picker} type="file" multiple hidden accept="text/*,.json,.yaml,.yml,.md,.xml,.csv,.log" onChange={e => { if (e.target.files) read(e.target.files); e.target.value = ""; }} />
+      <input ref={picker} type="file" multiple hidden accept={`${pictures ? `${PICTURES},` : ""}text/*,.json,.yaml,.yml,.md,.xml,.csv,.log`} onChange={e => { if (e.target.files) read(e.target.files); e.target.value = ""; }} />
       <div className="flex items-center gap-1">
-        <Button type="button" size="icon" variant="ghost" onClick={() => picker.current?.click()} aria-label="Add a file" title="Add a file" className={round}><Paperclip className="h-4 w-4" /></Button>
+        <Button type="button" size="icon" variant="ghost" onClick={() => picker.current?.click()} aria-label={pictures ? "Add a picture or a file" : "Add a file"} title={pictures ? "Add a picture or a file" : "Add a file"} className={round}><Paperclip className="h-4 w-4" /></Button>
         <div className="min-w-0 flex-1">{children}</div>
         {busy
           ? <Button type="button" size="icon" variant="outline" onClick={stop} aria-label="Stop" className={round}><Square className="h-3.5 w-3.5" /></Button>
@@ -186,8 +188,18 @@ function MessageBox({ ask, stop, busy, children }: { ask: (text: string) => void
   );
 }
 
-// The chat; messages are formatted.
-export function AiChat({ chat, className }: { chat: Chat; className?: string }) {
+function Attached({ icon: Icon, name, size, onRemove }: { icon: React.ElementType; name: string; size?: string; onRemove: () => void }) {
+  return (
+    <span className="flex min-w-0 max-w-full items-center gap-1.5 rounded-lg border border-edge bg-muted/50 py-1 pl-2 pr-1 text-xs">
+      <Icon className="h-3.5 w-3.5 shrink-0 text-brand" />
+      <span className="min-w-0 wrap-anywhere">{name}</span>{size && <span className="shrink-0 text-muted-foreground">{size}</span>}
+      <button type="button" onClick={onRemove} aria-label={`Remove ${name}`} className="rounded p-0.5 text-muted-foreground hover:bg-accent hover:text-foreground"><X className="h-3.5 w-3.5" /></button>
+    </span>
+  );
+}
+
+// The chat; messages are formatted. intro: what can be asked, until something was
+export function AiChat({ chat, intro, pictures, className }: { chat: Chat; intro?: string; pictures?: string; className?: string }) {
   const { messages, status, ask, undo, clear, stop, answering } = chat;
   const list = useRef<HTMLDivElement>(null);
   useEffect(() => { list.current?.scrollTo({ top: list.current.scrollHeight }); }, [messages, status]);
@@ -196,6 +208,7 @@ export function AiChat({ chat, className }: { chat: Chat; className?: string }) 
   return (
     <div className={cn("flex min-h-0 min-w-0 flex-col gap-2", className)}>
       <div ref={list} aria-live="polite" className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto text-sm">
+        {intro && !messages.length && <p className="text-muted-foreground">{intro}</p>}
         {messages.map((m, n) => m.role === "user"
           ? <Markdown key={n} text={m.text} className="ml-6 max-w-[calc(100%-1.5rem)] self-end rounded-2xl rounded-br-md bg-primary px-3 py-1.5 text-primary-foreground" />
           : (
@@ -207,7 +220,7 @@ export function AiChat({ chat, className }: { chat: Chat; className?: string }) 
           ))}
         {status && <p className="flex items-center gap-2 text-muted-foreground"><Spinner className="h-3.5 w-3.5" />{status}</p>}
       </div>
-      <MessageBox ask={ask} stop={stop} busy={!!status}>
+      <MessageBox ask={ask} stop={stop} busy={!!status} pictures={pictures}>
         <AiMenu {...answering} clear={messages.length > 0 && !status ? clear : undefined} />
       </MessageBox>
     </div>

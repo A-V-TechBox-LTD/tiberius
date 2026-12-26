@@ -157,7 +157,8 @@ export const layoutRefs = (l: Layout, plans: SavedPlan[] | null | undefined) => 
 // Those of the floorplans that a dashboard shows
 export const plansShown = (l: Layout, plans: SavedPlan[]) => {
   const cards = l.pages.flatMap(p => p.cards).filter(c => c.type === "floorplan");
-  return plans.filter(p => cards.some(c => planOf(c, plans) === p));
+  // What the AI made them from isn't sent to a screen
+  return plans.filter(p => cards.some(c => planOf(c, plans) === p)).map(p => ({ ...p, home: undefined, sketch: undefined, drawn: !!p.home }));
 };
 export const showsPlan = (l: Layout) => l.pages.some(p => p.cards.some(c => c.type === "floorplan"));
 

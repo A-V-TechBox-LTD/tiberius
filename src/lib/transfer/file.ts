@@ -97,8 +97,8 @@ export const REWRITE: { [K in Kind]: (item: Item[K], to: To) => Item[K] } = {
   flows: (f, to) => ({ ...f, graph: { ...f.graph, cards: f.graph.cards.map(c => ({ ...c, params: rewriteParams(c.params, to) })) } }),
   dashboards: (d, to) => ({ ...d, pages: d.pages.map(p => ({ ...p, cards: p.cards.map(c => rewriteCard(c, to)) })) }),
   floorplans: (p, to) => ({
-    ...p, imageId: p.imageId && (to.image(p.imageId) ?? null),
-    items: p.items.map(i => ({ ...i, ...(i.entity ? { entity: entity(i.entity, to) } : {}), ...(i.sceneId ? { sceneId: to.scene(i.sceneId) } : {}), ...(typeof i.light === "number" ? { light: to.image(i.light) } : {}) })),
+    ...p, imageId: p.imageId && (to.image(p.imageId) ?? null), sketch: p.sketch && to.image(p.sketch),
+    items: p.items.map(i => ({ ...i, ...(i.entity ? { entity: entity(i.entity, to) } : {}), ...(i.sceneId ? { sceneId: to.scene(i.sceneId) } : {}), ...(typeof i.light === "number" ? { light: to.image(i.light) } : {}), ...(i.drawn ? { drawn: to.image(i.drawn) } : {}) })),
   }),
 };
 

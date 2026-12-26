@@ -197,7 +197,7 @@ export function askCodex(k: Keeper, q: AiQuestion): Promise<AiEnd> {
         baseInstructions: q.system, developerInstructions: "Use only the tools you are given.",
         dynamicTools: q.tools.map(t => ({ type: "function", name: t.name, description: t.description, inputSchema: t.schema })),
       });
-      await s.ask("turn/start", { threadId: thread.id, input: [{ type: "text", text: q.prompt }], ...(q.effort ? { effort: q.effort } : {}) });
+      await s.ask("turn/start", { threadId: thread.id, input: [...(q.pictures ?? []).map(p => ({ type: "image", url: `data:${p.type};base64,${p.data.toString("base64")}` })), { type: "text", text: q.prompt }], ...(q.effort ? { effort: q.effort } : {}) });
       return await over;
     } finally {
       q.signal.removeEventListener("abort", stop);

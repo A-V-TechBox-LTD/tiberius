@@ -2,7 +2,7 @@
 // Usage: copy into a scratch dir with playwright installed, start the app on :8028 (admin / pass) and load the generic sample data (references/sample-data.sql),
 // then: node whats-new-shots.mjs /home/user/webapp/public/whats-new [image ...]   (no image names = all scenes)
 // For a new feature: add a scene here and an entry in src/lib/whats-new.ts with the same image name.
-// All data in shots is generic: no real people, places, companies, domains or IPs.
+// All data in shots is generic: no real people, places, companies, domains or IPs, and no names from anyone's home.
 // A scene that needs other data can change the test database (MariaDB container `testdb`) in `before` and undo it in `after`.
 import { chromium } from "playwright";
 import { writeFileSync } from "fs";
@@ -15,12 +15,32 @@ const sql = q => execSync(`${process.env.MARIADB ?? "docker exec testdb mariadb 
 const base = process.env.BASE ?? "http://localhost:8028";   // look first whose app that is: sample rows replace the real ones
 const [outDir, ...only] = process.argv.slice(2);
 
+// The map of the pictures is drawn, and its places are in the middle of an ocean: no real streets. A town that repeats every
+// 1024 px of zoom 16: a river, a park, avenues and streets
+const TOWN = (() => {
+  const line = (d, w, c) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;
+  const small = [90, 170, 330, 410, 580, 660, 820, 910].map(n => `M${n} 0V1024M0 ${n + 14}H1024`).join(""), wide = "M250 0V1024M740 0V1024M0 256H1024M0 768H1024", slant = "M0 512C260 512 400 600 512 1024M512 0C600 300 800 512 1024 512";
+  const houses = [...Array(100)].map((_, n) => { const x = n % 10 * 102 + 14, y = Math.floor(n / 10) * 102 + 20; return (n * 7) % 5 ? `<rect x="${x}" y="${y}" width="${26 + n * 13 % 30}" height="${20 + n * 11 % 26}" fill="#ddd6cb"/>` : ""; }).join("");
+  return `<rect width="1024" height="1024" fill="#f1eee8"/>${houses}<rect x="424" y="286" width="300" height="205" rx="24" fill="#c5e3b4"/><circle cx="560" cy="390" r="38" fill="#a9d3df"/><rect x="60" y="800" width="170" height="150" rx="16" fill="#c5e3b4"/>
+    ${line("M0 640C200 700 300 560 512 640S820 720 1024 640", 46, "#a9d3df")}${line(small, 11, "#d9d3c8")}${line(small, 8, "#fff")}${line(wide, 20, "#dcc58a")}${line(wide, 16, "#fbe9b0")}${line(slant, 20, "#d9a47a")}${line(slant, 16, "#f9cda6")}`;
+})();
+const drawTile = r => {
+  const [, z, x, y] = r.request().url().match(/\/(\d+)\/(\d+)\/(\d+)\.png/).map(Number), size = 256 * 2 ** (16 - z), at = n => n * size % 1024;
+  const copies = Math.min(4, Math.ceil(size / 1024) + 1), range = [...Array(copies).keys()];
+  return r.fulfill({ contentType: "image/svg+xml", body: `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="256" height="256" viewBox="${at(x)} ${at(y)} ${size} ${size}"><defs><g id="t">${TOWN}</g></defs>${range.flatMap(i => range.map(j => `<use href="#t" x="${i * 1024}" y="${j * 1024}"/>`)).join("")}</svg>` });
+};
+const newContext = async options => {
+  const c = await b.newContext({ deviceScaleFactor: 2, serviceWorkers: "block", timezoneId: "UTC", ...options });
+  await c.route(/tile\.openstreetmap\.org/, drawTile);
+  return c;
+};
+
 // Phone scenes: each screen (a path, or { path, run } to act on the page first) is captured on an iPhone-sized screen
 // (393×852 CSS px, touch), then the page shows them side by side.
 // (The app can't be framed: its headers forbid iframes.)
 const phones = async (p, paths) => {
   const dark = await p.evaluate(() => matchMedia("(prefers-color-scheme: dark)").matches);
-  const c = await b.newContext({ viewport: { width: 393, height: 852 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, colorScheme: dark ? "dark" : "light", serviceWorkers: "block", storageState: adminState });
+  const c = await newContext({ viewport: { width: 393, height: 852 }, isMobile: true, hasTouch: true, colorScheme: dark ? "dark" : "light", storageState: adminState });
   const shots = [];
   for (const screen of paths) {
     const { path, run } = typeof screen === "string" ? { path: screen } : screen;
@@ -43,7 +63,7 @@ async function addSampleIntegrations() {
   const add = data => auth.request.post(base + "/api/management/integrations", { data, timeout: 60_000 });
   await add({ provider: "shelly", name: "Home", method: "key", host: "shelly-12-eu.shelly.cloud", authKey: "shot" });
   await add({ provider: "tuya", name: "Smart Life", region: "eu", accessId: "shot", accessSecret: "shot" });
-  await add({ provider: "reolink", name: "Front Door Camera", host: "192.0.2.20", https: true, username: "admin", password: "shot" });
+  sql("INSERT INTO webapp_integrations (provider, name, config, status) VALUES ('reolink', 'Front Door Camera', 'x', 'connected')");   // adding it properly waits 30 s for a camera
   await add({ provider: "broadlink", name: "Living Room Remote", hosts: "192.0.2.30\n192.0.2.31" });
   sql("UPDATE webapp_integrations SET status='connected', checked_at=NOW(), status_message=CASE provider WHEN 'shelly' THEN '4 devices' WHEN 'tuya' THEN '3 devices' WHEN 'broadlink' THEN '2 devices' ELSE '1 device' END");
   const ids = Object.fromEntries(sql("SELECT provider, id FROM webapp_integrations").split("\n").map(l => l.split("\t")));
@@ -120,8 +140,6 @@ function unifiDevices() {
   ];
 }
 function sampleDevices(ids) {
-  // A Devices page opened in the previous pass checked the (unreachable) platforms before its answer was in place
-  sql("UPDATE webapp_integrations SET status='connected', checked_at=NOW(), status_message=CASE provider WHEN 'shelly' THEN '4 devices' WHEN 'tuya' THEN '3 devices' WHEN 'broadlink' THEN '2 devices' ELSE '1 device' END");
   const summary = (provider, name, method, extra = {}) => ({ id: Number(ids[provider]), provider, name, method, status: "connected", statusMessage: "Connected", checkedAt: new Date().toISOString(), ...extra });
   const sw = (key, label, on) => ({ type: "switch", key, label, on });
   const ago = minutes => new Date(Date.now() - minutes * 60000).toISOString();
@@ -146,7 +164,7 @@ function sampleDevices(ids) {
     ] },
     { integration: summary("tuya", "Smart Life", "api", { account: "shot", region: "eu", link: { local: 1, total: 3 } }), devices: [
       dev({ id: "t1", name: "Desk Lamp", model: "Smart Bulb", kind: "light", controls: [sw("switch_led", "Power", true)], changedAt: ago(95) }),
-      dev({ id: "t3", name: "Livingroom Socket 5", model: "Socket (T34)", kind: "plug", changedAt: ago(40),
+      dev({ id: "t3", name: "Desk Socket", model: "Socket (T34)", kind: "plug", changedAt: ago(40),
         controls: [sw("switch_1", "Power", true), sw("child_lock", "Child lock", false), { type: "select", key: "relay_status", label: "Power-on state", value: "memory", options: [{ value: "power_off", label: "Power off" }, { value: "power_on", label: "Power on" }, { value: "memory", label: "Memory" }] },
           { type: "select", key: "light_mode", label: "Indicator light", value: "relay", options: [{ value: "relay", label: "Relay" }, { value: "pos", label: "Pos" }, { value: "none", label: "None" }] },
           { type: "number", key: "countdown_1", label: "Countdown 1", value: 0, min: 0, max: 86400, step: 1, unit: "s", scale: 0 }],
@@ -171,6 +189,8 @@ function sampleDevices(ids) {
     { id: 1, text: "Went offline", userEmail: null, at: ago(1500) },
   ];
   const answer = async page => {
+    // A page opened before has checked the (unreachable) platforms
+    sql("UPDATE webapp_integrations SET status='connected', checked_at=NOW(), status_message=CASE provider WHEN 'shelly' THEN '4 devices' WHEN 'tuya' THEN '3 devices' WHEN 'broadlink' THEN '2 devices' ELSE '1 device' END");
     await page.route("**/api/live", r => r.abort());
     await page.route("**/api/management/devices", r => r.fulfill({ json: { groups } }));
     await page.route("**/api/management/integrations/*/devices", r => r.fulfill({ json: groups.find(g => r.request().url().includes(`/integrations/${g.integration.id}/`)) }));
@@ -228,6 +248,7 @@ const person = id => ({ integrationId: 0, deviceId: id });   // people are devic
 async function answerKiosk(page, dash, groups, name = "Hallway Panel", { zones = [], onMap = [] } = {}) {
   const devices = Object.fromEntries(groups.flatMap(g => g.devices.map(device => [`${g.integration.id}:${device.id}`, { integration: g.integration, device }])));
   await page.route(`**/api/kiosk/${dash.token}`, r => r.fulfill({ json: { name, layout: dash.layout, devices, onMap, zones, scenes: [], failed: {}, prefs: { timezone: Intl.DateTimeFormat().resolvedOptions().timeZone, dateFormat: "DD/MM/YYYY", timeFormat: "24h" } } }));
+  await page.route("**/events", r => r.fulfill({ contentType: "text/event-stream", body: "event: hello\ndata: {}\n\n" }));   // no word from platforms that aren't there
   await page.reload({ waitUntil: "load" });
   await page.waitForTimeout(1500);
 }
@@ -341,12 +362,6 @@ const addPeople = more => {
 };
 const removePeople = () => { sql("DELETE FROM webapp_permission_groups WHERE name IN ('Operations','Support','Household','IT Admins')"); sql("DELETE FROM webapp_users WHERE email LIKE '%@example.com'"); };
 const people = { before: () => addPeople(), after: removePeople };
-const editUser = async (p, name) => {
-  // The innermost element holding both the name and an Edit button is that user's row
-  const row = p.locator("div").filter({ has: p.getByText(name, { exact: true }) }).filter({ has: p.getByRole("button", { name: "Edit user" }) }).last();
-  await row.getByRole("button", { name: "Edit user" }).click();
-};
-const addFrom = async (p, what, from) => { await p.getByRole("button", { name: `Add ${what}` }).click(); await p.getByRole("menuitem", { name: from }).click(); };
 
 // A flat seen from above, drawn: nobody's home. floors, then furniture with a shadow, then the walls
 const PLAN = (() => {
@@ -387,6 +402,31 @@ const planGroup = () => ({ integration: { id: 900, number: 1, provider: "shelly"
   readings: kind === "sensor" ? [{ key: "r", label: id === "d1" ? "Door" : "Temperature", value: now, ...(id === "d1" ? { track: true } : {}) }] : kind === "cover" || kind === "vacuum" ? [{ key: "state", label: "State", value: now, track: true, quiet: true }] : [],
   controls: ["light", "plug"].includes(kind) ? [{ type: "switch", key: "on", label: "Power", on: now }] : kind === "cover" ? [["open", "Open"], ["stop", "Stop"], ["close", "Close"]].map(([k, label]) => ({ type: "button", key: `cover:0:${k}`, label })).concat({ type: "number", key: "cover:0:position", label: "Position", value: now === "Open" ? 70 : 0, min: 0, max: 100, step: 1, unit: "%" }) : [],
   ...(kind === "camera" ? { live: "mp4" } : {}), ...(kind === "media" ? { media: { state: "playing", title: "Morning", supports: [] } } : {}) })) });
+
+// A made-up home as the AI describes it (src/lib/floorplan/home.ts), after a sketch with a kitchen, a living room, a hall, a bedroom and
+// a bath, and "add a terrace, and make the sofa green"
+const HOME_3D = {"light":"evening","walls":[{"from":[0,0],"to":[11,0],"outer":true},{"from":[11,0],"to":[11,7.25],"outer":true},{"from":[11,7.25],"to":[0,7.25],"outer":true},{"from":[0,7.25],"to":[0,0],"outer":true},{"from":[0,3.63],"to":[11,3.63],"outer":false},{"from":[4.5,0],"to":[4.5,7.25],"outer":false},{"from":[8,3.63],"to":[8,7.25],"outer":false}],"openings":[{"type":"window","at":[2,0],"width":1.75},{"type":"sliding_door","at":[7.5,0],"width":2.5},{"type":"window","at":[0,5.44],"width":1.38},{"type":"window","at":[11,5.5],"width":1.5},{"type":"door","at":[2.88,3.63],"width":1},{"type":"door","at":[6.75,3.63],"width":1},{"type":"passage","at":[4.5,4.25],"width":1},{"type":"passage","at":[8,5.75],"width":1}],"rooms":[{"name":"Kitchen","polygon":[[0,0],[4.5,0],[4.5,3.63],[0,3.63]],"floor":"tile"},{"name":"Living room","polygon":[[4.5,0],[11,0],[11,3.63],[4.5,3.63]],"floor":"wood"},{"name":"Bedroom","polygon":[[0,3.63],[4.5,3.63],[4.5,7.25],[0,7.25]],"floor":"light_wood"},{"name":"Hall","polygon":[[4.5,3.63],[8,3.63],[8,7.25],[4.5,7.25]],"floor":"wood"},{"name":"Bath","polygon":[[8,3.63],[11,3.63],[11,7.25],[8,7.25]],"floor":"dark_tile"},{"name":"Terrace","polygon":[[4.5,-3],[11,-3],[11,0],[4.5,0]],"floor":"decking"}],"furniture":[{"type":"fridge","at":[0.5,0.47],"size":[0.6,0.6],"face":"down"},{"type":"counter","at":[1.2,0.47],"size":[0.8,0.6],"face":"down"},{"type":"kitchen_sink","at":[2,0.47],"size":[0.8,0.6],"face":"down"},{"type":"counter","at":[2.7,0.47],"size":[0.6,0.6],"face":"down"},{"type":"hob","at":[3.3,0.47],"size":[0.6,0.6],"face":"down"},{"type":"counter","at":[4,0.47],"size":[0.8,0.6],"face":"down"},{"type":"table","at":[1.2,2.3],"size":[1.4,0.8],"face":"down"},{"type":"chair","at":[0.85,1.65],"size":[0.45,0.45],"face":"down"},{"type":"chair","at":[1.55,1.65],"size":[0.45,0.45],"face":"down"},{"type":"chair","at":[0.85,2.95],"size":[0.45,0.45],"face":"up"},{"type":"chair","at":[1.55,2.95],"size":[0.45,0.45],"face":"up"},{"type":"rug","at":[9,1.75],"size":[2.4,2.6],"face":"right"},{"type":"sofa","at":[7.9,1.75],"size":[0.95,2.2],"face":"right","color":"#4f7a57"},{"type":"coffee_table","at":[9.1,1.75],"size":[0.6,1.1],"face":"right"},{"type":"tv","at":[10.62,1.75],"size":[0.4,1.8],"face":"left"},{"type":"armchair","at":[9.2,3.05],"size":[0.85,0.85],"face":"up"},{"type":"plant","at":[10.5,3.2],"size":[0.45,0.45],"face":"left"},{"type":"bookshelf","at":[4.76,1.9],"size":[0.35,1.6],"face":"right"},{"type":"armchair","at":[5.7,0.75],"size":[0.85,0.85],"face":"down"},{"type":"plant","at":[4.87,0.5],"size":[0.45,0.45],"face":"down"},{"type":"rug","at":[2,5.3],"size":[2.4,1.6],"face":"up"},{"type":"bed","at":[2,6.07],"size":[1.6,2],"face":"up"},{"type":"nightstand","at":[0.95,6.85],"size":[0.45,0.45],"face":"up"},{"type":"nightstand","at":[3.05,6.85],"size":[0.45,0.45],"face":"up"},{"type":"wardrobe","at":[4.12,6.1],"size":[0.6,1.7],"face":"left"},{"type":"dresser","at":[1.1,3.93],"size":[1.2,0.45],"face":"down"},{"type":"rug","at":[6.2,5.3],"size":[1.6,2],"face":"up"},{"type":"dresser","at":[6.2,6.88],"size":[1.2,0.4],"face":"up"},{"type":"plant","at":[4.95,6.75],"size":[0.45,0.45],"face":"up"},{"type":"washer","at":[8.42,4.02],"size":[0.6,0.6],"face":"down"},{"type":"bath","at":[9.95,4.1],"size":[1.7,0.75],"face":"down"},{"type":"sink","at":[9.3,6.84],"size":[0.8,0.48],"face":"up"},{"type":"toilet","at":[10.3,6.74],"size":[0.38,0.68],"face":"up"},{"type":"table","at":[9.3,-1.6],"size":[1.4,0.8],"face":"down"},{"type":"chair","at":[8.95,-2.25],"size":[0.45,0.45],"face":"down"},{"type":"chair","at":[9.65,-2.25],"size":[0.45,0.45],"face":"down"},{"type":"chair","at":[8.95,-0.95],"size":[0.45,0.45],"face":"up"},{"type":"chair","at":[9.65,-0.95],"size":[0.45,0.45],"face":"up"},{"type":"plant","at":[4.9,-0.45],"size":[0.45,0.45],"face":"up"},{"type":"plant","at":[10.6,-0.45],"size":[0.45,0.45],"face":"up"}]};
+// The page draws it itself, which needs WebGL: a browser of its own does it once for both pictures and leaves it saved
+async function draw3d(items) {
+  const { id } = await (await auth.request.post(base + "/api/management/floorplans", { data: { name: "Ground Floor" } })).json();
+  await auth.request.put(`${base}/api/management/floorplans/${id}`, { data: { name: "Ground Floor", plan: { imageId: null, ratio: 1.5, items } } });
+  const gl = await chromium.launch({ executablePath: process.env.CHROMIUM ?? "/opt/pw-browsers/chromium", args: ["--use-gl=angle", "--use-angle=gl-egl", "--ignore-gpu-blocklist", "--disable-gpu-compositing"] });
+  try {
+    const p = await (await gl.newContext({ viewport: { width: 1280, height: 800 }, storageState: adminState, serviceWorkers: "block" })).newPage();
+    await p.route("**/api/management/devices**", r => r.fulfill({ json: { groups: [planGroup()] } }));
+    await p.route("**/floorplans/*/assistant", r => r.fulfill({ contentType: "application/x-ndjson", body: JSON.stringify({ type: "result", result: { home: HOME_3D } }) + "\n" }));
+    await p.goto(`${base}/floorplans/${num("floorplans", id)}`, { waitUntil: "networkidle" });
+    await p.getByRole("button", { name: "Make it in 3D" }).click();
+    await p.getByLabel("Message to the AI").fill("My home"); await p.keyboard.press("Enter");
+    // One light for each lamp; without a graphics card this takes minutes
+    const lamps = items.filter(i => i.entity.deviceId.startsWith("l")).length;
+    for (let n = 0; n < 300 && (await saved(id)).filter(i => i.drawn).length < lamps; n++) await p.waitForTimeout(2000);
+  } finally { await gl.close(); }
+  const talk = [{ role: "user", text: "Make my home in 3D from this drawing\n\n*sketch.png*" }, { role: "assistant", text: "Your home is ready, with the walls, doors and windows where you drew them. I took it as 11 m wide, as written." }, { role: "user", text: "Add a terrace, and make the sofa green" }, { role: "assistant", text: "Done: a wooden terrace behind the living room, with a sliding door to it, and a green sofa. The rest is as it was." }];
+  sql(`INSERT INTO webapp_ai_talks (kind, target_id, messages) VALUES ('floorplan', ${id}, '${JSON.stringify(talk).replace(/\\/g, "\\\\\\\\").replace(/"/g, '\\"')}')`);
+  return id;
+}
+const saved = async id => JSON.parse(sql(`SELECT plan FROM webapp_floorplans WHERE id=${id}`)).items;
 
 // A home worth showing: two full pages with a camera, music, a vacuum's map, graphs and weather. For the README and the documentation
 function showcase() {
@@ -434,103 +474,11 @@ function showcase() {
 }
 
 const scenes = [
-  { image: "iphone-navigation", path: "/api/health", admin: true, run: p => phones(p, ["/", "/management", "/account"]) },
-  { image: "iphone-native", path: "/api/health", admin: true, ...people, run: p => phones(p, [
-    "/security",
-    { path: "/security", run: page => addFrom(page, "User", "Local user") },
-    "/connectivity/email",
-  ]) },
-  { image: "iphone-settings", path: "/api/health", admin: true, run: p => phones(p, ["/settings", "/settings/visual", "/settings/timezone"]) },
-  { image: "iphone-m365-email", path: "/api/health", admin: true,
-    before: async () => {
-      await auth.request.post(base + "/api/configuration/m365", { data: { enabled: true, clientId: "11111111-2222-3333-4444-555555555555", clientSecret: "shot", tenantId: "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee", expiryDate: "31-12-2027", reminderDays: 60, reminderEmail: "ops@example.com" } });
-      await auth.request.post(base + "/api/configuration/email", { data: { enabled: true, host: "smtp.example.com", port: 465, ssl: true, user: "notify@example.com", password: "shot", fromName: "Webapp", fromEmail: "notify@example.com" } });
-    },
-    run: p => phones(p, ["/connectivity/m365", "/connectivity/m365/setup-guide", "/connectivity/email"]) },
-  { image: "users-load-more", path: "/api/health", admin: true, before: () => addPeople(true), after: removePeople, run: p => phones(p, [
-    { path: "/security", run: q => q.evaluate(() => scrollTo(0, document.body.scrollHeight)) },
-    { path: "/security", run: q => q.getByLabel("Search users").fill("taylor") },
-  ]) },
-  { image: "iphone-audit-account", path: "/api/health", admin: true, run: p => phones(p, ["/audit", "/account"]) },
-  { image: "iphone-users", path: "/api/health", admin: true, before() { addPeople(); this.id = sql("SELECT id FROM webapp_users WHERE username='alex.morgan'"); }, after: removePeople,
-    run(p) { return phones(p, ["/security", "/security?tab=groups", `/security/users/${num("users", this.id)}`]); } },
   // Configuration → Security: groups, two of them from Entra ID
   { image: "security", path: "/security?tab=groups", admin: true, ...people, run: async () => {} },
-  { image: "user-area-start", path: "/", admin: true, run: p => p.getByRole("button", { name: "Account menu" }).click() },
-  { image: "account-menu", path: "/settings", admin: true, run: p => p.getByRole("button", { name: "Account menu" }).click() },
-  { image: "command-palette", path: "/settings", admin: true, run: p => p.keyboard.press("Control+k") },
-  { image: "multiple-groups", path: "/security", admin: true, ...people, run: async p => {
-    await editUser(p, "Alex Morgan");
-    await p.waitForTimeout(400);
-    await p.evaluate(() => document.activeElement?.blur());
-  } },
   // The Microsoft button needs M365 set up and at least one Entra ID user
   { image: "logo", path: "/login", admin: false, run: async p => { await p.evaluate(() => document.activeElement?.blur()); } },
-  { image: "microsoft-sign-in", path: "/login", admin: false,
-    before: () => sql("INSERT IGNORE INTO webapp_users (email, display_name, source, azure_oid) VALUES ('shots@example.com','Shots','azure','oid-shots')"),
-    after: () => sql("DELETE FROM webapp_users WHERE azure_oid='oid-shots'"),
-    run: async () => {} },
-  { image: "accent-color", path: "/settings/visual", admin: true, run: async p => { await p.getByRole("button", { name: "Your own" }).click(); } },
   { image: "themes-simple", path: "/settings/visual", admin: true, run: p => p.getByRole("button", { name: "Fine-tune" }).waitFor() },
-  { image: "sidebar-account-menu", path: "/settings", admin: true, run: p => p.getByRole("button", { name: "Account menu" }).click() },
-  { image: "audit-search", path: "/audit", admin: true, run: async p => {
-    await p.getByRole("combobox", { name: "Event type" }).click();
-    await p.getByRole("option", { name: "Sign-ins", exact: true }).click();
-    await p.waitForTimeout(600);
-  } },
-  { image: "update-screen", path: "/settings", admin: true, run: async p => {
-    // Pretend an update started: the live stream announces "stopping" and the health probe fails
-    await p.route("**/api/health", r => r.abort());
-    await p.route("**/api/live", r => r.fulfill({ status: 200, headers: { "content-type": "text/event-stream" }, body: "event: stopping\ndata: {}\n\n" }));
-    await p.reload();
-    await p.addStyleTag({ content: "[data-version]{visibility:hidden}" });
-    await p.getByText("Updating to a new version").waitFor();
-    await p.waitForTimeout(3200);
-  } },
-  { image: "group-picker", path: "/security", admin: true, ...people, run: async p => {
-    await editUser(p, "Alex Morgan");
-    await p.getByRole("combobox", { name: "Search groups" }).click();
-    await p.keyboard.type("op");
-    await p.waitForTimeout(300);
-  } },
-  { image: "entra-wizard", path: "/security", admin: true, ...people, run: async p => {
-    // Microsoft Graph is unreachable in a test app: answer the directory request with sample people
-    const people = ["Sam Taylor", "Jordan Lee", "Casey Brown", "Riley Chen", "Jamie Patel", "Avery Clark"];
-    await p.route("**/api/configuration/users/entra", r => r.fulfill({ json: { users: Array.from({ length: 247 }, (_, i) => ({ oid: `oid-${i}`, email: `user${i}@example.com`, displayName: people[i] ?? `Person ${i}`, userId: null })) } }));
-    await addFrom(p, "User", "From Entra ID");
-    const d = p.getByRole("dialog");
-    await d.getByText("Sam Taylor").click();
-    await d.getByText("Jordan Lee").click();
-    await d.getByRole("button", { name: "Next: groups" }).click();
-    const search = d.getByRole("combobox", { name: "Search groups" });
-    await search.fill("oper"); await search.press("Enter"); await search.fill("");
-    await d.getByRole("option", { name: "Users", exact: true }).click();
-    await p.evaluate(() => document.activeElement?.blur());
-  } },
-  { image: "whats-new-search", path: "/whats-new", admin: true, run: async p => {
-    await p.getByRole("searchbox", { name: "Search What's New" }).fill("theme");
-    await p.waitForTimeout(300);
-  } },
-  // With no enabled local account the login page offers only Microsoft (needs an active Entra ID user and M365 set up)
-  { image: "microsoft-only-login", path: "/login", admin: false,
-    before() {
-      this.ids = sql("SELECT id FROM webapp_users WHERE source='local' AND disabled=0").split("\n").filter(Boolean).join(",");
-      sql("INSERT IGNORE INTO webapp_users (email, display_name, source, azure_oid) VALUES ('shots@example.com','Shots','azure','oid-shots')");
-      if (this.ids) sql(`UPDATE webapp_users SET disabled=1 WHERE id IN (${this.ids})`);
-    },
-    after() {
-      if (this.ids) sql(`UPDATE webapp_users SET disabled=0 WHERE id IN (${this.ids})`);
-      sql("DELETE FROM webapp_users WHERE azure_oid='oid-shots'");
-    },
-    run: async () => {} },
-  { image: "remove-entra-user", path: "/security", admin: true,
-    before: () => sql("INSERT INTO webapp_users (email, display_name, source, azure_oid) VALUES ('casey.brown@example.com','Casey Brown','azure','shot-a'),('riley.chen@example.com','Riley Chen','azure','shot-e')"),
-    after: removePeople,
-    run: async p => {
-      const row = p.locator("div").filter({ has: p.getByText("Casey Brown", { exact: true }) }).filter({ has: p.getByRole("button", { name: "Remove user" }) }).last();
-      await row.getByRole("button", { name: "Remove user" }).click();
-      await p.evaluate(() => document.activeElement?.blur());
-    } },
   // Integrations and Devices (phone): the platforms can't be reached from a test app, so the integrations are added through
   // the API (their checks fail), marked connected in the database, and the device lists are answered with sample devices
   { image: "integrations", path: "/api/health", admin: true,
@@ -539,9 +487,9 @@ const scenes = [
     run(p) {
       const answer = sampleDevices(this.ids);
       return phones(p, [
-        "/integrations",
+        { path: "/integrations", run: answer },
         { path: "/devices", run: answer },
-        { path: "/devices", run: async page => { await answer(page); await page.locator("a:visible", { hasText: "Power Strip" }).first().click(); await page.waitForURL(/devices\/\d+-t2/); await answer(page); } },
+        { path: `/devices/${num("integrations", this.ids.tuya)}-t2`, run: answer },
       ]);
     } },
   { image: "devices", path: "/api/health", admin: true,
@@ -569,7 +517,7 @@ const scenes = [
         { path: "/integrations", run: async page => {
           await page.getByRole("button", { name: "Add Integration" }).click();
           await page.getByRole("dialog").getByText("Broadlink", { exact: true }).click();
-          await page.getByRole("dialog").locator("textarea").fill("192.168.1.30\n192.168.1.31\n192.168.1.32");
+          await page.getByRole("dialog").locator("textarea").fill("192.0.2.30\n192.0.2.31\n192.0.2.32");
         } },
       ]);
     } },
@@ -589,7 +537,7 @@ const scenes = [
     run(p) {
       const answer = sampleDevices(this.ids);
       return phones(p, [
-        "/integrations",
+        { path: "/integrations", run: answer },
         { path: `/devices/${num("integrations", this.ids.shelly)}-s1`, run: answer },
         { path: `/devices/${num("integrations", this.ids.tuya)}-t3`, run: answer },
       ]);
@@ -625,7 +573,7 @@ const scenes = [
     async run(p) {
       await p.route("**/api/automations/flows/catalog", r => r.fulfill({ json: {
         devices: [{ ref: "1:s1", name: "Kitchen Lights", integration: "Home", kind: "light", online: true, values: [{ key: "light:0", label: "Light", kind: "switch", value: true }] }],
-        scenes: [], areas: [], flows: [{ id: this.id, name: "Evening lights" }], home: true,
+        scenes: [], areas: [], flows: [{ id: this.id, name: "Evening lights" }], zones: [], people: [], brokers: [], unread: [], home: true,
       } }));
       await p.goto(`${base}/flows/${num("flows", this.id)}`, { waitUntil: "networkidle" });
     } },
@@ -636,8 +584,8 @@ const scenes = [
       const { id } = await (await auth.request.post(base + "/api/automations/scenes", { data: { name: "Movie night", icon: "movie", actions: [a("s1", "Kitchen Lights", "light:0", "Light", false), a("s4", "Living Room Blinds", "cover:0:position", "Position", 0)] } })).json();
       this.scene = id;
       await auth.request.post(base + "/api/automations/scenes", { data: { name: "Good morning", icon: "sunrise", actions: [a("s4", "Living Room Blinds", "cover:0:position", "Position", 100)] } });
-      await auth.request.post(base + "/api/location/zones", { data: { name: "Home", latitude: 51.5007, longitude: -0.1246, radius: 120, home: true } });
-      await auth.request.post(base + "/api/location/zones", { data: { name: "Office", latitude: 51.5033, longitude: -0.1196, radius: 200, home: false } });
+      await auth.request.post(base + "/api/location/zones", { data: { name: "Home", latitude: 40.0000, longitude: -30.0000, radius: 120, home: true } });
+      await auth.request.post(base + "/api/location/zones", { data: { name: "Office", latitude: 40.0026, longitude: -29.9950, radius: 200, home: false } });
     },
     after: () => { sql("DELETE FROM webapp_scenes"); sql("DELETE FROM webapp_zones"); sql("DELETE FROM webapp_integration_links"); sql("DELETE FROM webapp_integrations"); },
     run(p) {
@@ -791,8 +739,9 @@ const scenes = [
       return phones(p, [
         { path: `/kiosk/${numberOf(this.dash.token)}`, run: async page => { await kiosk(page); await page.getByText("Robot Vacuum").evaluate(e => e.scrollIntoView({ block: "start" })); } },
         { path: `/dashboards/${num("dashboard_numbers", this.dash.id)}`, run: async page => {
-          await answerVacuumMap(page);
+          await answerVacuumMap(page); await answerMedia(this.dash.groups)(page);
           await page.getByRole("button", { name: "Add cards" }).click();
+          await page.getByRole("dialog").getByRole("button", { name: /Robot Vacuum/ }).first().click();
         } },
       ]);
     } },
@@ -876,7 +825,7 @@ const scenes = [
       };
       await p.route("**/api/automations/flows/catalog", r => r.fulfill({ json: {
         devices: [{ ref: "1:s1", name: "Kitchen Lights", integration: "Home", kind: "light", online: true, values: [{ key: "light:0", label: "Light", kind: "switch", value: true }] }],
-        scenes: [], areas: [], flows: [{ id: this.id, name: "Evening lights" }], home: true,
+        scenes: [], areas: [], flows: [{ id: this.id, name: "Evening lights" }], zones: [], people: [], brokers: [], unread: [], home: true,
       } }));
       const answer = [{ type: "result", result: { name: "Evening lights", graph } }, { type: "text", text: "At sunset the kitchen lights turn on and you get a notification. Check it and press Save." }];
       await p.route("**/api/automations/flows/*/assistant", r => r.fulfill({ contentType: "application/x-ndjson", body: answer.map(e => JSON.stringify(e) + "\n").join("") }));
@@ -1008,6 +957,7 @@ const scenes = [
       await answer(p);
     },
     async run(p) {
+      removeAis(); addAis();   // the app has found out meanwhile that nobody is signed in
       const words = "Your panel has three pages:\n\n- **Home:** the time, the weather, lights, blinds and batteries\n- **Energy:** what uses power now\n- **Cameras:** the front door";
       await p.route("**/api/management/dashboards/*/assistant", r => r.fulfill({ contentType: "application/x-ndjson", body: [{ type: "result", result: { name: "Hallway Panel", layout: this.layout() } }, { type: "text", text: words }].map(e => JSON.stringify(e) + "\n").join("") }));
       await this.open(p);
@@ -1070,6 +1020,33 @@ const scenes = [
       const add = p.getByRole("group", { name: "On the card" }).getByRole("button", { name: "Buttons" });
       if (await add.getAttribute("aria-pressed") !== "true") await add.click();   // on the card already in the dark pass
       await p.waitForTimeout(800);
+    } },
+  // A card on its way to its new place
+  { image: "dashboard-drag", path: "/api/health", admin: true,
+    before() { return scenes.find(s => s.image === "dashboard-grid").before.call(this); },
+    after: () => scenes.find(s => s.image === "dashboard-grid").after(),
+    async run(p) {
+      await answerWeather(p);
+      await p.route("**/snapshot?*", r => r.fulfill({ contentType: "image/svg+xml", body: GARDEN }));
+      await p.setViewportSize({ width: 1280, height: 800 });
+      await p.goto(`${base}/dashboards/${num("dashboard_numbers", this.id)}`, { waitUntil: "networkidle" });
+      await sampleDevices(this.ids)(p);
+      const { x, y, width, height } = await p.locator("[data-card=blinds]").boundingBox();
+      await p.mouse.move(x + width / 3, y + 14); await p.mouse.down();
+      await p.mouse.move(x - width / 2, y + height, { steps: 12 });
+      await p.waitForTimeout(500);
+    } },
+  // Choosing what a card shows: devices under their areas
+  { image: "card-chooser", path: "/api/health", admin: true,
+    before() { return scenes.find(s => s.image === "home").before.call(this).then(async () => { this.dash = await addDashboard("My Home", []); }); },
+    after: () => { sql("DELETE FROM webapp_dashboards"); return scenes.find(s => s.image === "home").after(); },
+    async run(p) {
+      await p.setViewportSize({ width: 1280, height: 800 });
+      await p.goto(`${base}/dashboards/${num("dashboard_numbers", this.dash.id)}`, { waitUntil: "networkidle" });
+      await sampleDevices(this.ids)(p);
+      await p.getByRole("button", { name: "Add cards" }).first().click();
+      await p.getByRole("dialog").getByRole("button", { name: /Kitchen Lights/ }).first().click();
+      await p.waitForTimeout(600);
     } },
   // Adding cards: power use, a meter, and its cards with two of them chosen
   { image: "add-cards", path: "/api/health", admin: true,
@@ -1207,16 +1184,6 @@ const scenes = [
       await p.locator("img[alt^='Screen of']").waitFor();
       await p.waitForTimeout(500);
     } },
-  // Devices in the User Area
-  { image: "user-area-home", path: "/api/health", admin: true,
-    before() { this.ids = sampleRows(); },
-    after: () => sql("DELETE FROM webapp_integrations"),
-    async run(p) {
-      const answer = sampleDevices(this.ids);
-      await p.setViewportSize({ width: 1600, height: 900 });
-      await p.goto(`${base}/devices`, { waitUntil: "load" });
-      await answer(p);
-    } },
   // A device page in four columns (a made-up vacuum and home)
   { image: "full-width", path: "/api/health", admin: true,
     before() { sampleRows(); sql("INSERT INTO webapp_integrations (provider, name, config, status) VALUES ('roborock', 'Roborock', 'x', 'connected')"); this.id = sql("SELECT id FROM webapp_integrations WHERE provider='roborock'"); },
@@ -1274,15 +1241,15 @@ const scenes = [
     } },
   // Suggestions while an address is typed, then the picked one on the map
   { image: "zone-search", path: "/api/health", admin: true,
-    before: () => auth.request.post(base + "/api/location/zones", { data: { name: "Home", latitude: 51.5007, longitude: -0.1246, radius: 120, home: true } }),
+    before: () => auth.request.post(base + "/api/location/zones", { data: { name: "Home", latitude: 40.0000, longitude: -30.0000, radius: 120, home: true } }),
     after: () => sql("DELETE FROM webapp_zones"),
     run(p) {
       const type = async q => {
         await q.route("**/api/location/zones/search**", r => r.fulfill({ json: { results: [
-          { name: "Trafalgar Square, London", latitude: 51.508, longitude: -0.1281 }, { name: "Trafalgar Road, London", latitude: 51.4843, longitude: 0.0021 }, { name: "Trafalgar Street, London", latitude: 51.4865, longitude: -0.0905 },
+          { name: "Main Street 1, Sample Town", latitude: 40.0021, longitude: -30.0014 }, { name: "Main Street 12, Sample Town", latitude: 40.0044, longitude: -29.9962 }, { name: "Main Square, Example City", latitude: 40.0112, longitude: -29.9905 },
         ] } }));
         await q.getByRole("button", { name: "Add Zone" }).click();
-        await q.getByRole("combobox", { name: "Search an address" }).fill("trafalgar");
+        await q.getByRole("combobox", { name: "Search an address" }).fill("main str");
         await q.getByRole("option").first().waitFor();
       };
       return phones(p, [
@@ -1293,14 +1260,14 @@ const scenes = [
   // Two people on the map, one at Home, with what their phones tell
   { image: "people", path: "/api/health", admin: true,
     async before() {
-      await auth.request.post(base + "/api/location/zones", { data: { name: "Home", latitude: 51.5007, longitude: -0.1246, radius: 120, home: true } });
+      await auth.request.post(base + "/api/location/zones", { data: { name: "Home", latitude: 40.0000, longitude: -30.0000, radius: 120, home: true } });
       const add = (email, name, phone, latitude, longitude) => {
         sql(`INSERT INTO webapp_users (email, display_name) VALUES ('${email}', '${name}')`);
         sql(`INSERT INTO webapp_people (user_id, phone, latitude, longitude, accuracy, altitude, located_at, seen_at) SELECT id, '${JSON.stringify(phone).replaceAll('"', '\\"')}', ${latitude}, ${longitude}, 12, 14, NOW(), NOW() FROM webapp_users WHERE email = '${email}'`);
       };
-      const phone = { language: "en-GB", timezone: "Europe/London", notifications: true };
-      add("alex@example.com", "Alex", { ...phone, model: "iPhone", system: "iOS 26.1", app: "Home Screen app", screen: "393 × 852" }, 51.5009, -0.1243);
-      add("sam@example.com", "Sam", { ...phone, model: "Pixel 10", system: "Android 16", app: "Home Screen app", screen: "412 × 915", battery: 82, network: "Mobile data" }, 51.5033, -0.1196);
+      const phone = { language: "en-GB", timezone: "UTC", notifications: true };
+      add("alex@example.com", "Alex", { ...phone, model: "iPhone", system: "iOS 26.1", app: "Home Screen app", screen: "393 × 852" }, 40.0002, -29.9997);
+      add("sam@example.com", "Sam", { ...phone, model: "Pixel 10", system: "Android 16", app: "Home Screen app", screen: "412 × 915", battery: 82, network: "Mobile data" }, 40.0026, -29.9950);
       sql("INSERT INTO webapp_people_zones (user_id, zone_id, inside, since) SELECT u.id, z.id, 1, NOW() - INTERVAL 95 MINUTE FROM webapp_users u JOIN webapp_zones z WHERE u.email = 'alex@example.com'");
     },
     after: () => { sql("DELETE FROM webapp_users WHERE email IN ('alex@example.com', 'sam@example.com')"); sql("DELETE FROM webapp_zones"); },
@@ -1323,8 +1290,8 @@ const scenes = [
       const people = [{ integration: { id: 0, provider: "people", name: "People" }, devices: [one("1", "Alex", "Home · 17:42", "home"), one("2", "Sam", "Away · 08:15", "away"), one("3", "Mia", "Office · 09:05", "zone")] }];
       await p.goto(`${base}/kiosk/${numberOf(this.dash.token)}`, { waitUntil: "load" });
       await answerKiosk(p, this.dash, people, "Hallway Panel", {
-        zones: [{ id: 1, name: "Home", latitude: 51.5007, longitude: -0.1246, radius: 120, home: true }, { id: 2, name: "Office", latitude: 51.5055, longitude: -0.116, radius: 110, home: false }],
-        onMap: [{ id: 1, name: "Alex", latitude: 51.5008, longitude: -0.1245 }, { id: 2, name: "Sam", latitude: 51.5043, longitude: -0.1262 }, { id: 3, name: "Mia", latitude: 51.5056, longitude: -0.1158 }] });
+        zones: [{ id: 1, name: "Home", latitude: 40.0000, longitude: -30.0000, radius: 120, home: true }, { id: 2, name: "Office", latitude: 40.0048, longitude: -29.9914, radius: 110, home: false }],
+        onMap: [{ id: 1, name: "Alex", latitude: 40.0001, longitude: -29.9999 }, { id: 2, name: "Sam", latitude: 40.0036, longitude: -30.0016 }, { id: 3, name: "Mia", latitude: 40.0049, longitude: -29.9912 }] });
       await p.waitForTimeout(1500);
     } },
   // Spotify's card with its list of players open, over a blind's slider
@@ -1584,8 +1551,8 @@ const scenes = [
   { image: "lasting-links", path: "/api/health", admin: true,
     before: async () => {
       sql("DELETE FROM webapp_people; DELETE FROM webapp_people_zones; DELETE FROM webapp_zones");
-      await auth.request.post(base + "/api/location/zones", { data: { name: "Home", latitude: 51.5007, longitude: -0.1246, radius: 120, home: true } });
-      await auth.request.post(base + "/api/location/zones", { data: { name: "Office", latitude: 51.5033, longitude: -0.1196, radius: 200, home: false } });
+      await auth.request.post(base + "/api/location/zones", { data: { name: "Home", latitude: 40.0000, longitude: -30.0000, radius: 120, home: true } });
+      await auth.request.post(base + "/api/location/zones", { data: { name: "Office", latitude: 40.0026, longitude: -29.9950, radius: 200, home: false } });
     },
     after: () => sql("DELETE FROM webapp_zones; DELETE FROM webapp_phone_links"),
     async run(p) {
@@ -1595,12 +1562,6 @@ const scenes = [
       await p.goto(`${base}/people`, { waitUntil: "load" });
       await p.getByRole("button", { name: "My phone" }).click();
       await p.getByText("they stay the same").waitFor();
-    } },
-  { image: "one-area", path: "/settings/visual", admin: true,
-    after: () => sql("DELETE FROM webapp_user_themes"),
-    async run(p) {
-      await p.setViewportSize({ width: 1280, height: 800 });
-      await p.getByRole("button", { name: "Fine-tune" }).waitFor();
     } },
   { image: "theme-mode", path: "/settings/visual", admin: true,
     after: () => sql("DELETE FROM webapp_user_themes"),
@@ -1667,6 +1628,21 @@ const scenes = [
     },
     async run(p) { await p.setViewportSize({ width: 1280, height: 720 }); await p.goto(base + "/floorplans", { waitUntil: "networkidle" }); },
     after: () => sql("DELETE FROM webapp_floorplans; DELETE FROM webapp_dashboard_images WHERE dashboard_id<0") },
+  { image: "floorplan-3d", path: "/api/health", admin: true,
+    async before() {
+      addAis();
+      const at = { l1: [59, 52], l2: [32, 47], l3: [37, 70], l4: [82, 78], l5: [56, 87], p1: [89, 45], p2: [15, 43], b1: [66, 30], b2: [8, 76], c1: [47, 14], v1: [66, 82], s1: [50, 40], m1: [38, 34] };
+      this.plan = await draw3d(Object.entries(at).map(([id, [x, y]]) => ({ id, entity: { integrationId: 900, deviceId: id }, x, y })));
+    },
+    async run(p) {
+      removeAis(); addAis();
+      await p.route("**/api/management/devices**", r => r.fulfill({ json: { groups: [planGroup()] } }));
+      await p.setViewportSize({ width: 1440, height: 900 });
+      await p.goto(`${base}/floorplans/${num("floorplans", this.plan)}`, { waitUntil: "networkidle" });
+      await p.getByRole("button", { name: "AI", exact: true }).click();
+      await p.getByText("The rest is as it was").waitFor();
+    },
+    after: () => { sql("DELETE FROM webapp_floorplans; DELETE FROM webapp_ai_talks; DELETE FROM webapp_dashboard_images WHERE dashboard_id<0"); removeAis(); } },
   // The front picture of the README and the documentation: a dashboard as Home, on a full-size screen. Goes to docs/src/assets
   { image: "showcase", path: "/api/health", admin: true,
     async before() {
@@ -1685,29 +1661,32 @@ await auth.request.post(base + "/api/auth/login", { data: { username: "admin", p
 const adminState = await auth.storageState();
 
 for (const scene of scenes.filter(s => !only.length || only.includes(s.image))) {
-  await scene.before?.();
-  for (const mode of ["light", "dark"]) {
-    // 960×600 CSS px at 2× renders crisp text at the page's display width (8:5, matching the page's aspect class)
-    const c = await b.newContext({ viewport: { width: 960, height: 600 }, deviceScaleFactor: 2, colorScheme: mode, serviceWorkers: "block", storageState: scene.admin ? adminState : undefined });
-    const p = await c.newPage();
-    await p.goto(base + scene.path, { waitUntil: "networkidle" });
-    // The version is shown only in the live app, never in screenshots that outlive it
-    await p.addStyleTag({ content: "[data-version]{visibility:hidden}" });
-    await p.waitForTimeout(400);
-    await scene.run(p);
-    await p.waitForTimeout(600);
-    const png = (await p.screenshot()).toString("base64");
-    // Encode to WebP in the browser itself, so no image library is needed
-    const webp = await p.evaluate(async src => {
-      const img = new Image(); img.src = src; await img.decode();
-      const cv = document.createElement("canvas"); cv.width = img.width; cv.height = img.height;
-      cv.getContext("2d").drawImage(img, 0, 0);
-      return cv.toDataURL("image/webp", 0.85).split(",")[1];
-    }, `data:image/png;base64,${png}`);
-    writeFileSync(`${outDir}/${scene.image}-${mode}.webp`, Buffer.from(webp, "base64"));
-    console.log(scene.image, mode);
-    await c.close();
-  }
+  // One that fails doesn't keep the others from being made
+  try {
+    await scene.before?.();
+    for (const mode of ["light", "dark"]) {
+      // 960×600 CSS px at 2× renders crisp text at the page's display width (8:5, matching the page's aspect class)
+      const c = await newContext({ viewport: { width: 960, height: 600 }, colorScheme: mode, storageState: scene.admin ? adminState : undefined });
+      const p = await c.newPage();
+      await p.goto(base + scene.path, { waitUntil: "networkidle" });
+      // The version is shown only in the live app, never in screenshots that outlive it
+      await p.addStyleTag({ content: "[data-version]{visibility:hidden}" });
+      await p.waitForTimeout(400);
+      await scene.run(p);
+      await p.waitForTimeout(600);
+      const png = (await p.screenshot()).toString("base64");
+      // Encode to WebP in the browser itself, so no image library is needed
+      const webp = await p.evaluate(async src => {
+        const img = new Image(); img.src = src; await img.decode();
+        const cv = document.createElement("canvas"); cv.width = img.width; cv.height = img.height;
+        cv.getContext("2d").drawImage(img, 0, 0);
+        return cv.toDataURL("image/webp", 0.85).split(",")[1];
+      }, `data:image/png;base64,${png}`);
+      writeFileSync(`${outDir}/${scene.image}-${mode}.webp`, Buffer.from(webp, "base64"));
+      console.log(scene.image, mode);
+      await c.close();
+    }
+  } catch (e) { console.error(scene.image, "FAILED", e.message); process.exitCode = 1; }
   await scene.after?.();
 }
 await b.close();

@@ -13,7 +13,7 @@ export interface Saved { at: string | null; state: "saved" | "saving" | "error" 
 // window saved meanwhile, nothing of it is overwritten. work: what there is now, a new object with every change; body: how it is sent.
 export function useAutosave<Work>(url: string, initial: { updatedAt: string | null; version: string }, work: Work, body: (w: Work) => object): Saved {
   const [saved, setSaved] = useState<Saved>({ at: initial.updatedAt, state: "saved" });
-  const own = useRef({ version: initial.version, waiting: null as Work | null, running: false, over: false, told: false, gone: false, timer: undefined as ReturnType<typeof setTimeout> | undefined });
+  const own = useRef({ version: initial.version, waiting: null as Work | null, lost: null as Work | null, running: false, over: false, told: false, gone: false, timer: undefined as ReturnType<typeof setTimeout> | undefined });
   const first = useRef(true);
 
   const put = useCallback((w: Work, more: RequestInit, anyVersion = false) => fetch(url, {
@@ -27,14 +27,16 @@ export function useAutosave<Work>(url: string, initial: { updatedAt: string | nu
       const o = own.current;
       clearTimeout(o.timer);
       if (o.running || o.over || !o.waiting) return;
-      const w = o.waiting;
-      o.waiting = null;
+      // A save whose answer never came may be there all the same: sent again as it was, it is known by what it says. Newer
+      // work sent in its place would look like another window's
+      const w = o.lost ?? o.waiting;
+      if (w === o.waiting) o.waiting = null;
       o.running = true;
       const res = await put(w, { signal: AbortSignal.timeout(ANSWER_MS) }).catch(() => null);
       const j = await res?.json().catch(() => null) as { version?: string; savedAt?: string; error?: string } | null;
       o.running = false;
       if (res?.ok && j?.version) {
-        Object.assign(o, { version: j.version, told: false });
+        Object.assign(o, { version: j.version, told: false, lost: null });
         if (o.waiting) send.current(); else setSaved({ at: j.savedAt ?? null, state: "saved" });
         return;
       }
@@ -45,7 +47,8 @@ export function useAutosave<Work>(url: string, initial: { updatedAt: string | nu
         toast.error(j?.error ?? "Changed in another window", { duration: Infinity, action: { label: "Open again", onClick: () => location.reload() } });
         return;
       }
-      const later = !res || res.status >= 500;
+      const later = !res || res.ok || res.status >= 500;   // ok: only the start of the answer came
+      o.lost = later ? w : null;
       if (!o.told && !(o.gone && res?.status === 404)) toast.error(j?.error ?? (later && !o.gone ? "Not saved yet: Tiberius can't be reached. It is tried again" : "Couldn't save"));
       o.told = true;
       if (later && !o.gone) o.timer = setTimeout(() => send.current(), AGAIN_MS);
@@ -68,8 +71,8 @@ export function useAutosave<Work>(url: string, initial: { updatedAt: string | nu
     const leave = () => {
       if (!o.waiting || o.over) return;
       const more = { keepalive: JSON.stringify(o.waiting).length < KEEPALIVE_MOST };
-      // While a save is on its way nobody knows which version is there: this one, the newest, is saved whichever it is
-      put(o.waiting, more, o.running).catch(() => {});
+      // While a save is on its way, or its answer got lost, nobody knows which version is there: this one, the newest, is saved whichever it is
+      put(o.waiting, more, o.running || !!o.lost).catch(() => {});
     };
     window.addEventListener("pagehide", leave);
     return () => { window.removeEventListener("pagehide", leave); o.gone = true; send.current(); };

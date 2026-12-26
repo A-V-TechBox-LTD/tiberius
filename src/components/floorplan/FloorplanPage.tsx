@@ -3,8 +3,9 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, ChevronLeft, ImageUp, Map as MapIcon, Pencil, Plus, Undo2 } from "lucide-react";
+import { Check, ChevronLeft, ImageUp, Map as MapIcon, Pencil, Plus, Sparkles, Undo2 } from "lucide-react";
 import { toast } from "sonner";
+import { AiChat, CHAT_AND_PAGE, CHAT_SIDE, ChatSheet, useAiChat } from "@/components/ai/AiChat";
 import { useDateTime } from "@/components/DateTimeProvider";
 import { DashContext, type Dash } from "@/components/dashboards/context";
 import { ICONS } from "@/components/dashboards/icons";
@@ -13,7 +14,13 @@ import { signedInDash, useHome } from "@/components/dashboards/use-home";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Spinner } from "@/components/ui/spinner";
+import type { Said } from "@/lib/ai-chat/types";
+import type { AiChoice } from "@/lib/integrations/types";
 import { resolve, type Resolved } from "@/lib/dashboards/entities";
+import type { HomeNow } from "@/lib/floorplan/assistant";
+import { moved } from "@/lib/floorplan/home";
+import { PICTURES, asPicture, forAi, sendPicture } from "@/lib/floorplan/pictures";
 import { MAX_PLACED, isLamp, isLit, type Floorplan, type Placed, type SavedPlan } from "@/lib/floorplan/types";
 import { useLive } from "@/lib/live-client";
 import { pageTitle, pageWrapper } from "@/lib/ui-conventions";
@@ -22,8 +29,9 @@ import { cn } from "@/lib/utils";
 import { DeleteFloorplan } from "./DeleteFloorplan";
 import { Plan, pointOn } from "./Plan";
 import { PlaceList, type Thing } from "./PlaceList";
-import { PICTURES, PlaceTools } from "./PlaceTools";
+import { PlaceTools } from "./PlaceTools";
 import { PlanMenu } from "./PlanMenu";
+import { useHomeDrawing } from "./use-home-drawing";
 
 const uid = () => Math.random().toString(36).slice(2, 10);
 const UNDO = 50;
@@ -52,22 +60,26 @@ function freeSpot(items: Placed[]) {
   return { x: 50, y: 50 };
 }
 
-const sizeOf = (f: File) => new Promise<number>((done, no) => {
+const sizeOf = (f: Blob) => new Promise<number>((done, no) => {
   const url = URL.createObjectURL(f), img = new Image();
   img.onload = () => { URL.revokeObjectURL(url); done(img.naturalWidth / img.naturalHeight); };
   img.onerror = () => { URL.revokeObjectURL(url); no(new Error()); };
   img.src = url;
 });
 
-// Management → Floorplans → one of them: the household's own picture, with its devices dragged onto it. A press switches a light or an
-// outlet, or opens what else a device can do. Every change is saved on its own; dashboards show it with a Floorplan card.
-export function FloorplanPage({ initial }: { initial: { plan: SavedPlan; version: string } }) {
+const INTRO = "Attach a drawing of your home, lines on paper are enough, or describe its rooms. Then ask for what you want changed.";
+const ONLY_PICTURE = "Make my home from this picture";
+
+// Management → Floorplans → one of them: the household's own picture, or its home drawn in 3D with the AI, with its devices dragged
+// onto it. A press switches a light or an outlet, or opens what else a device can do. Every change is saved on its own; dashboards
+// show it with a Floorplan card.
+export function FloorplanPage({ initial, said, ais }: { initial: { plan: SavedPlan; version: string }; said: Said[]; ais: AiChoice[] }) {
   const router = useRouter();
   const { formatTime } = useDateTime();
   const { devices, setDevices, context, areas } = useHome();
   const { id: planId, number } = initial.plan, url = `/api/management/floorplans/${planId}`;
   const [name, setName] = useState(initial.plan.name);
-  const [plan, setPlan] = useState<Floorplan>(() => { const { imageId, ratio, items } = initial.plan; return { imageId, ratio, items }; });
+  const [plan, setPlan] = useState<Floorplan>(() => { const { imageId, ratio, items, home, sketch } = initial.plan; return { imageId, ratio, items, home, sketch }; });
   const [before, setBefore] = useState<Floorplan[]>([]);   // for Undo
   const [editing, setEditing] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
@@ -75,6 +87,8 @@ export function FloorplanPage({ initial }: { initial: { plan: SavedPlan; version
   const [adding, setAdding] = useState(false);
   const [sending, setSending] = useState<"plan" | "light" | null>(null);
   const [over, setOver] = useState(false);
+  const [chatOpen, setChatOpen] = useState(ais.length > 0 && said.length > 0 && !initial.plan.imageId);
+  const [chatSheet, setChatSheet] = useState(false);
   const stage = useRef<HTMLDivElement>(null), picker = useRef<HTMLInputElement>(null);
   const held = useRef<Floorplan | null>(null);   // as it was before what is dragged now was moved
   const narrow = useNarrow();
@@ -107,24 +121,21 @@ export function FloorplanPage({ initial }: { initial: { plan: SavedPlan; version
   }
 
   async function upload(f: File, what: "plan" | "light"): Promise<{ id: number; ratio: number } | null> {
-    if (f.size > MOST_BYTES) { toast.error("The picture is larger than 5 MB"); return null; }
     setSending(what);
     try {
-      const ratio = await sizeOf(f).catch(() => null);
-      if (!ratio || !Number.isFinite(ratio)) { toast.error("Use a PNG, JPEG or WebP picture"); return null; }
-      const form = new FormData();
-      form.set("file", f);
-      const res = await fetch(`${url}/images`, { method: "POST", body: form }).catch(() => null);
-      const j = await res?.json().catch(() => null);
-      if (!res?.ok) { toast.error(j?.error ?? "Couldn't upload the picture"); return null; }
-      return { id: j.id, ratio };
-    } finally { setSending(null); }
+      const picture = await asPicture(f);
+      if (picture.size > MOST_BYTES) { toast.error("The picture is larger than 5 MB"); return null; }
+      const ratio = await sizeOf(picture).catch(() => null);
+      if (!ratio || !Number.isFinite(ratio)) { toast.error("Use a PNG, JPEG, WebP or SVG picture"); return null; }
+      return { id: await sendPicture(url, picture, what === "light" ? "light" : undefined), ratio };
+    } catch (err) { toast.error((err as Error).message); return null; }
+    finally { setSending(null); }
   }
   async function newPicture(f: File | undefined) {
     if (!f || sending) return;
     const first = !plan.imageId, up = await upload(f, "plan");
     if (!up) return;
-    change(p => ({ ...p, imageId: up.id, ratio: Math.min(20, Math.max(0.05, up.ratio)) }));
+    change(p => ({ imageId: up.id, ratio: Math.min(20, Math.max(0.05, up.ratio)), items: p.items.map(i => ({ ...i, drawn: undefined })) }));
     if (first) setEditing(true);
   }
 
@@ -141,6 +152,34 @@ export function FloorplanPage({ initial }: { initial: { plan: SavedPlan; version
   }), [devices, setDevices, context, runScene]);
 
   const placed = plan.items.map(i => { const r = resolve(i.entity, devices); return { i, r, layer: layerOf(i, r) }; });
+  // The home in 3D: the AI says what it is, this page draws it, and then the light of each lamp on it
+  const sent = useRef<number>(undefined);   // the picture that went with the last question
+  const drawing = useHomeDrawing({ url, plan, active: editing || chatOpen || chatSheet, setPlan, isLamp: i => isLamp(resolve(i.entity, devices), i.icon) });
+  const chat = useAiChat<HomeNow & { sketch?: number; was?: Floorplan }>({
+    url, said, ais, now: () => ({ home: plan.home, sketch: plan.sketch, was: plan }),
+    prepare: async picture => {
+      sent.current = undefined;
+      if (picture) return { picture: sent.current = await sendPicture(url, await forAi(await asPicture(picture)), "ai") };
+      if (plan.home || plan.sketch || !plan.imageId) return {};
+      // There is a picture of the household's own: the AI goes by that
+      const own = await fetch(`${url}/images/${plan.imageId}`).then(r => r.ok ? r.blob() : null, () => null);
+      if (!own) throw new Error("The picture couldn't be read. Try again");
+      return { sketch: sent.current = await sendPicture(url, await forAi(own), "ai") };
+    },
+    onResult: ({ was, home, made }) => {
+      setOpen(null);
+      if (was) { change(() => was); return; }
+      if (!home) return;
+      void drawing.draw(home).then(drawn => {
+        if (drawn) change(p => ({
+          ...drawn, home, sketch: made ? sent.current ?? p.sketch : p.sketch ?? sent.current,
+          // A picture with a light on was of the picture before
+          items: moved(p.items, p.home, home).map(i => ({ ...i, drawn: undefined, ...(p.home ? {} : typeof i.light === "number" ? { light: undefined } : {}) })),
+        }));
+      }).catch((err: Error) => toast.error(err.message));
+    },
+  });
+  const openChat = () => { setOpen(null); if (matchMedia("(max-width: 63.999rem)").matches) setChatSheet(true); else setChatOpen(o => !o); };
   const layers = LAYERS.map(l => ({ ...l, count: placed.filter(p => p.layer === l.key).length })).filter(l => l.count);
   const lit = placed.filter(p => isLit(p.r, p.i.icon)).length, full = plan.items.length >= MAX_PLACED;
   const list = <PlaceList devices={devices} areas={areas} scenes={context.scenes} items={plan.items} full={full}
@@ -155,6 +194,8 @@ export function FloorplanPage({ initial }: { initial: { plan: SavedPlan; version
 
   return (
     <DashContext.Provider value={dash}>
+    <div className={CHAT_AND_PAGE}>
+      {chatOpen && <AiChat chat={chat} intro={INTRO} pictures={ONLY_PICTURE} className={CHAT_SIDE} />}
       <div className={cn(pageWrapper, "flex flex-col")} {...files}>
         <input ref={picker} type="file" accept={PICTURES} hidden aria-label="Your floorplan" onChange={e => { void newPicture(e.target.files?.[0]); e.target.value = ""; }} />
         {/* One line: back, the name (edited in place), what is on or saved, what to show, Edit; while editing Undo, Picture, Delete and Done */}
@@ -168,15 +209,16 @@ export function FloorplanPage({ initial }: { initial: { plan: SavedPlan; version
             ? <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium", saved.state === "error" ? "bg-destructive/15 text-destructive" : "bg-success/15 text-success")}>{saving}</span>
             : lit > 0 && <span className="text-sm text-muted-foreground max-sm:hidden">{lit} light{lit === 1 ? "" : "s"} on</span>)}
             <div className="ml-auto flex items-center gap-2">
+              {ais.length > 0 && <Button variant="outline" onClick={openChat} aria-label="AI" aria-pressed={chatOpen} title="AI" className={cn(short, chatOpen && "lg:bg-accent")}><Sparkles className={cn(icon, "text-brand")} /><span className="max-sm:hidden">AI</span></Button>}
               {!plan.imageId ? bin : editing ? (
                 <>
                   <Button variant="outline" className={short} disabled={!before.length} onClick={undo} aria-label="Undo"><Undo2 className={icon} /><span className="max-sm:hidden">Undo</span></Button>
                   <Button variant="outline" className={short} loading={sending === "plan"} onClick={() => picker.current?.click()} aria-label="Replace picture"><ImageUp className={icon} /><span className="max-sm:hidden">Replace picture</span></Button>
-                  <Button variant="outline" className={cn(short, "lg:hidden")} disabled={full} onClick={() => { setOpen(null); setAdding(true); }} aria-label="Add devices"><Plus className={icon} /><span className="max-sm:hidden">Add devices</span></Button>
+                  <Button variant="outline" className={cn(short, !chatOpen && "lg:hidden")} disabled={full} onClick={() => { setOpen(null); setAdding(true); }} aria-label="Add devices"><Plus className={icon} /><span className="max-sm:hidden">Add devices</span></Button>
                   {bin}
                   <Button onClick={() => { setEditing(false); setOpen(null); setBefore([]); }}><Check className="mr-1.5 h-4 w-4" />Done</Button>
                 </>
-              ) : <Button variant="outline" onClick={() => { setEditing(true); setOpen(null); setHidden(new Set()); }}><Pencil className="mr-1.5 h-4 w-4" />Edit</Button>}
+              ) : <Button variant="outline" className={short} aria-label="Edit" onClick={() => { setEditing(true); setOpen(null); setHidden(new Set()); }}><Pencil className={icon} /><span className="max-sm:hidden">Edit</span></Button>}
             </div>
           {plan.imageId && !editing && layers.length > 1 && (
             <div role="group" aria-label="What to show" className="flex flex-wrap gap-1.5 max-xl:order-last max-xl:w-full">
@@ -193,31 +235,36 @@ export function FloorplanPage({ initial }: { initial: { plan: SavedPlan; version
           )}
         </div>
 
-        {!plan.imageId ? (
+        {!plan.imageId ? drawing.busy ? <EmptyState icon={Spinner} title="Drawing your home…" description="It takes a few seconds." /> : (
           <div className={cn("rounded-xl transition-shadow", over && "ring-2 ring-primary")}>
-            <EmptyState icon={MapIcon} title="Upload your floorplan" description="A PNG, JPEG or WebP picture up to 5 MB, seen from above. Then drag your devices onto it."
-              action={<Button loading={sending === "plan"} onClick={() => picker.current?.click()}><ImageUp className="mr-1.5 h-4 w-4" />Choose picture</Button>} />
+            <EmptyState icon={MapIcon} title={ais.length ? "Add your floorplan" : "Upload your floorplan"}
+              description={`A PNG, JPEG, WebP or SVG picture up to 5 MB, seen from above. ${ais.length ? "Or let the AI make your home in 3D, from a simple drawing or from your words. " : ""}Then drag your devices onto it.`}
+              action={<div className="flex flex-wrap justify-center gap-2">
+                <Button variant={ais.length ? "outline" : "default"} loading={sending === "plan"} onClick={() => picker.current?.click()}><ImageUp className="mr-1.5 h-4 w-4" />Choose picture</Button>
+                {ais.length > 0 && <Button onClick={openChat}><Sparkles className="mr-1.5 h-4 w-4" />Make it in 3D</Button>}
+              </div>} />
           </div>
         ) : (
-          <div className={cn("min-h-0 flex-1", editing && "lg:grid lg:grid-cols-[19rem_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] lg:gap-5")}>
-            {editing && <aside aria-label="Devices" className="min-h-0 max-lg:hidden">{list}</aside>}
-            <div className={cn("h-full min-h-0 min-w-0 rounded-xl", over && "ring-2 ring-primary")}>
-              <Plan plan={whole} dash={dash} fit={narrow ? "width" : "box"} stage={stage} className="md:items-start" open={open} onOpen={setOpen} hidden={editing ? undefined : i => hidden.has(layerOf(i, resolve(i.entity, devices)))}
+          <div className={cn("min-h-0 flex-1", editing && !chatOpen && "lg:grid lg:grid-cols-[19rem_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] lg:gap-5")}>
+            {editing && !chatOpen && <aside aria-label="Devices" className="min-h-0 max-lg:hidden">{list}</aside>}
+            <div className={cn("relative h-full min-h-0 min-w-0 rounded-xl", over && "ring-2 ring-primary")}>
+              <Plan plan={whole} dash={dash} fit={narrow ? "width" : "box"} stage={stage} className="rounded-xl md:items-start" open={open} onOpen={setOpen} hidden={editing ? undefined : i => hidden.has(layerOf(i, resolve(i.entity, devices)))}
                 panel={item => editing ? (
-                  <PlaceTools item={item} sending={sending === "light"} onChange={p => setItem(item.id, p)} onRemove={() => remove(item.id)}
+                  <PlaceTools item={item} drawn={!!plan.home} sending={sending === "light"} onChange={p => setItem(item.id, p)} onRemove={() => remove(item.id)}
                     onPicture={async f => { const up = await upload(f, "light"); if (up) setItem(item.id, { light: up.id }); }} />
                 ) : <PlanMenu item={item} onClose={() => setOpen(null)} />}
                 edit={editing ? {
                   onRemove: remove,
                   onMove: (id, x, y, done) => {
                     held.current ??= plan;
-                    setPlan(p => ({ ...p, items: p.items.map(i => i.id === id ? { ...i, x, y } : i) }));
+                    setPlan(p => ({ ...p, items: p.items.map(i => i.id === id ? { ...i, x, y, drawn: undefined } : i) }));
                     if (!done) return;
                     const was = held.current;
                     held.current = null;
                     setBefore(b => [...b.slice(1 - UNDO), was]);
                   },
                 } : undefined} />
+              {drawing.busy && <p role="status" className="absolute top-3 left-3 flex items-center gap-2 rounded-full border border-edge bg-popover px-3 py-1 text-sm text-popover-foreground shadow-md"><Spinner className="h-3.5 w-3.5" />{drawing.busy === "home" ? "Drawing your home…" : "Drawing its lights…"}</p>}
             </div>
           </div>
         )}
@@ -229,6 +276,8 @@ export function FloorplanPage({ initial }: { initial: { plan: SavedPlan; version
           </DialogContent>
         </Dialog>
       </div>
+    </div>
+      <ChatSheet open={chatSheet} onOpenChange={setChatSheet} chat={chat} intro={INTRO} pictures={ONLY_PICTURE} hint={INTRO} />
     </DashContext.Provider>
   );
 }

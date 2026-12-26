@@ -129,7 +129,7 @@ export async function keepAiSignedIn() {
   for (const i of await listIntegrations()) if (isAiIntegration(i) && isSignedIn(i.config)) await loadAi(i);
 }
 
-// Which AI answers the chat of Flows, Scenes and Dashboards, for everyone: the one chosen, else the first by name
+// Which AI answers the chat of Flows, Scenes, Dashboards and Floorplans, for everyone: the one chosen, else the first by name
 const CHAT_AI = "chat_ai";
 
 // The AIs that can be used now: the one that answers first, then by name

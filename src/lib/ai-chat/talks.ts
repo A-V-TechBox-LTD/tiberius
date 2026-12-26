@@ -1,10 +1,10 @@
-// What was said to the AI about each flow, scene and dashboard, so that the talk goes on the next time it is opened
+// What was said to the AI about each flow, scene, dashboard and floorplan, so that the talk goes on the next time it is opened
 import { and, eq } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { ai_talks, dashboards, flows, scenes } from "@/lib/db/schema";
+import { ai_talks, dashboards, floorplans, flows, scenes } from "@/lib/db/schema";
 import type { Said } from "./types";
 
-const ABOUT = { flow: flows, scene: scenes, dashboard: dashboards };
+const ABOUT = { flow: flows, scene: scenes, dashboard: dashboards, floorplan: floorplans };
 export type TalkAbout = keyof typeof ABOUT;
 
 const KEEP = 60, KEEP_CHARACTERS = 1_000_000;   // the newest messages, and pasted files can be long

@@ -1440,3 +1440,13 @@ Check: `docker buildx build --platform linux/amd64,linux/arm64 .` without binfmt
 - Audit Log has no line under its title (the user's wish).
 - Documentation: variables have their own section; HomePod's `user: "0"` says what it is and shows the whole file (the user took it for a mistake).
 - Notifications: only this device, its test, devices offline and integrations disconnected; everything else is a flow (the user's decision). A test goes to the device that asks, not to all.
+
+## A home in 3D by asking, SVG floorplans, a tidy What's New (v0.1.242)
+
+- Asked for by the user. An image model was not an option: it redraws everything with each change and moves walls. Data drawn by Tiberius keeps the rest as it was, and gives each lamp its own light.
+- Lamp light came through the walls at first: the shadow's far plane, its bias and one-sided shadows. Bounced light stays 0.2 m away from walls.
+- WebGL without a graphics card takes 20 to 90 s for a home, and page screenshots stall meanwhile: `--use-gl=angle --use-angle=gl-egl --ignore-gpu-blocklist --disable-gpu-compositing`, in a browser of its own.
+- What's New: the entries that came with the template (before Tiberius) and those about areas that no longer exist are gone with their pictures and scenes; the others say what Tiberius does now, and all pictures were taken again (most still showed the old name).
+- Pictures: use an app with an empty database of its own and TZ=UTC. Two apps, each with its own database, take them twice as fast.
+- Saving stopped with "Changed in another window" when nobody else had changed anything: a save reached the server while the browser was too busy (drawing without a graphics card) to take the answer within 20 s, and newer work was then sent with the old version. `useAutosave` now sends such a save again as it was first (`lost`), then the newer work.
+- Test pitfall: Playwright scripts catch SIGTERM, close their browser and carry on with the next scene. End them with `kill -9`, or two runs write to one database and mix up the pictures.

@@ -29,6 +29,7 @@ export interface SignInFiles { main: string; ended: string; read: (dir: string) 
 export interface AiTool { name: string; description: string; schema: object }
 export interface AiQuestion {
   model: string; effort?: string; system: string; prompt: string; rounds: number; signal: AbortSignal;
+  pictures?: { type: string; data: Buffer }[];   // shown to it with the question
   tools: AiTool[]; run: (name: string, input: unknown) => { text: string; failed?: boolean };
   text: (text: string) => void; busy: () => void;
 }

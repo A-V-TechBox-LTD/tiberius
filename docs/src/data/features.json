@@ -74,7 +74,7 @@
 			},
 			{
 				"name": "Floorplans",
-				"text": "Your devices on a picture of your home, one for each floor if you like. Press a light and its room lights up; blinds, cameras and vacuums open their controls."
+				"text": "Your devices on a picture of your home, one for each floor if you like. AI can draw it in 3D from a simple sketch. Press a light and its room lights up; blinds, cameras and vacuums open their controls."
 			},
 			{
 				"name": "Wall screens",
@@ -120,7 +120,7 @@
 		"items": [
 			{
 				"name": "Ask for it",
-				"text": "Describe a flow, scene or dashboard and Claude or ChatGPT builds it from your own devices. Changes can be undone."
+				"text": "Describe a flow, scene, dashboard or your home and Claude or ChatGPT builds it from your own devices. Changes can be undone."
 			},
 			{
 				"name": "Your own plan",

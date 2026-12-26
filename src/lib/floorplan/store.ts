@@ -3,6 +3,7 @@ import { and, asc, eq, lt, notInArray } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { dashboard_images, floorplans, settings } from "@/lib/db/schema";
 import { getRawSetting } from "@/lib/encryption";
+import { deleteTalk } from "@/lib/ai-chat/talks";
 import { floorplanChanged } from "@/lib/live";
 import { UNDO_MS } from "@/lib/dashboards/store";
 import { numberOf, withNumbers } from "@/lib/numbers";
@@ -27,7 +28,7 @@ export async function getFloorplan(id: number): Promise<SavedPlan | null> {
   return r ? toPlan({ ...r, number: await numberOf(floorplans, id) }) : null;
 }
 
-export const planVersion = (name: string, { imageId, ratio, items }: Floorplan) => crypto.createHash("sha256").update(JSON.stringify([name, imageId, ratio, items])).digest("base64url").slice(0, 22);
+export const planVersion = (name: string, { imageId, ratio, items, home, sketch }: Floorplan) => crypto.createHash("sha256").update(JSON.stringify([name, imageId, ratio, items, home, sketch])).digest("base64url").slice(0, 22);
 
 export async function createFloorplan(name: string) {
   const [res] = await db.insert(floorplans).values({ name, plan: JSON.stringify(EMPTY_PLAN), updatedAt: new Date() });
@@ -47,6 +48,7 @@ export async function saveFloorplan(id: number, name: string, plan: Floorplan, f
 
 export async function deleteFloorplan(id: number) {
   await db.delete(dashboard_images).where(eq(dashboard_images.dashboardId, planImagesOf(id)));
+  await deleteTalk("floorplan", id);
   await db.delete(floorplans).where(eq(floorplans.id, id));
   floorplanChanged();
 }

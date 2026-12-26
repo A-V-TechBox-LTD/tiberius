@@ -29,6 +29,7 @@ export function pointOn(stage: HTMLElement | null, x: number, y: number): { x: n
 export const nameOf = (item: Placed, r: Resolved, scenes: { id: number; name: string }[]) => item.sceneId ? scenes.find(s => s.id === item.sceneId)?.name ?? "Scene removed" : r.name;
 export const stateOf = (item: Placed, r: Resolved) => item.sceneId ? "Scene" : !r.entry ? "Not in Tiberius any more" : !r.online ? "Offline" : r.control?.type === "button" ? "Button" : r.state;
 
+const lightOf = (i: Placed) => typeof i.light === "number" ? i.light : i.drawn;
 const BUSY = /clean|return|running|washing|spot|zone|mapping/i;
 // The colours of its icon: what is on, open or at work stands out
 function lookOf(item: Placed, r: Resolved): React.CSSProperties | undefined {
@@ -101,10 +102,12 @@ export function Plan({ plan, dash, fit, hidden, open, onOpen, panel, edit, stage
             {/* An uploaded picture; not a logo or icon, so no BrandMark */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             {plan.imageId && <img src={dash.planImage(plan.id, plan.imageId)} alt={plan.name} draggable={false} className={picture} style={area} />}
-            {items.filter(({ item, r }) => item.light !== "none" && isLamp(r, item.icon) && (typeof item.light !== "number" || !dash.still || isLit(r, item.icon))).map(({ item, r }) => {
+            {items.filter(({ item, r }) => item.light !== "none" && isLamp(r, item.icon) && (!lightOf(item) || !dash.still || isLit(r, item.icon))).map(({ item, r }) => {
               const p = spot(item), fade = cn("pointer-events-none transition-opacity duration-500", isLit(r, item.icon) ? "opacity-100" : "opacity-0");
+              const light = lightOf(item);
+              // A picture of the home with it on, or on a home drawn in 3D only the light it adds
               // eslint-disable-next-line @next/next/no-img-element
-              return typeof item.light === "number" ? <img key={item.id} src={dash.planImage(plan.id, item.light)} alt="" draggable={false} className={cn(picture, fade, "mix-blend-lighten")} style={area} />
+              return light ? <img key={item.id} src={dash.planImage(plan.id, light)} alt="" draggable={false} className={cn(picture, fade, light === item.drawn ? "mix-blend-screen" : "mix-blend-lighten")} style={area} />
                 : <span key={item.id} aria-hidden className={cn("absolute inset-0 mix-blend-soft-light", fade)} style={{ background: `radial-gradient(circle at ${p.x}% ${p.y}%, oklch(0.93 0.14 80) 0, oklch(0.88 0.15 75 / 0.75) 9cqmax, transparent 20cqmax)` }} />;
             })}
           </div>

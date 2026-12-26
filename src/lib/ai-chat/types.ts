@@ -1,4 +1,4 @@
-// Shared by the server and the pages: the talk with the AI about one flow or one dashboard
+// Shared by the server and the pages: the talk with the AI about one flow, scene, dashboard or floorplan
 
 // The longest message: room for a pasted export of another system
 export const MAX_MESSAGE = 60_000;

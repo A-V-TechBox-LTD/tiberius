@@ -229,7 +229,7 @@ export function AiDetail({ initial }: { initial: IntegrationDevices }) {
             {group.answers && (
               <div className="flex items-center justify-between gap-4">
                 <span className="text-sm font-medium">AI chat<span className="block text-xs font-normal text-muted-foreground">
-                  {group.answers.id === i.id ? "Answers" : `${group.answers.name} answers`} in <Link href="/flows" className={link}>Flows</Link> and <Link href="/dashboards" className={link}>Dashboards</Link>.
+                  {group.answers.id === i.id ? "Answers" : `${group.answers.name} answers`} in <Link href="/flows" className={link}>Flows</Link>, <Link href="/scenes" className={link}>Scenes</Link>, <Link href="/dashboards" className={link}>Dashboards</Link> and <Link href="/floorplans" className={link}>Floorplans</Link>.
                 </span></span>
                 {group.answers.id !== i.id && <Button variant="outline" size="sm" onClick={answerChats} loading={busy} className="shrink-0">Use {i.name}</Button>}
               </div>

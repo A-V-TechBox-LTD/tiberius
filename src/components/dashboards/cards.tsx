@@ -594,7 +594,7 @@ function FloorplanCard({ card, dash, natural }: { card: Card; dash: Dash; natura
   const plan = <Plan plan={shown} dash={dash} fit={natural ? "width" : "box"} open={open} onOpen={setOpen} panel={item => <PlanMenu item={item} onClose={() => setOpen(null)} />} />;
   // Its name only when it was given one: a plan is known by its look
   const name = card.name && <span className="pointer-events-none absolute bottom-2 left-2 max-w-[calc(100%-1rem)] truncate rounded-full bg-black/60 px-2 py-0.5 text-xs font-semibold text-white">{card.name}</span>;
-  return natural ? <div className="relative">{plan}{name}</div> : <Shell>{plan}{name}</Shell>;
+  return natural ? <div className="relative">{plan}{name}</div> : <Shell className={shown.drawn || shown.home ? "bg-[#12151b]" : undefined /* what is around a home in 3D: draw-home.ts */}>{plan}{name}</Shell>;
 }
 
 function WeatherCard({ card, dash }: { card: Card; dash: Dash }) {

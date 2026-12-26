@@ -18,7 +18,7 @@ export async function everything(): Promise<{ [K in Kind]: Item[K][] }> {
     zones, areas: areas.map(({ id, name, icon, devices }) => ({ id, name, icon, devices })), scenes: scenes.map(({ id, name, icon, actions }) => ({ id, name, icon, actions })),
     flows: flows.map(({ id, name, enabled, graph }) => ({ id, name, enabled, graph })),
     dashboards: dashboards.map(({ id, name, layout }) => ({ id, name, grid: COLS, ...layout })),
-    floorplans: plans.map(({ id, name, imageId, ratio, items }) => ({ id, name, imageId, ratio, items })),
+    floorplans: plans.map(({ id, name, imageId, ratio, items, home, sketch }) => ({ id, name, imageId, ratio, items, home, sketch })),
   };
 }
 

@@ -9,7 +9,7 @@ import { getIntegration } from "@/lib/integrations/store";
 import { MAX_MESSAGE, type ChatEvent, type Said } from "./types";
 
 export interface Question<T> { ai: number; before: Said[]; text: string; send: (e: ChatEvent<T>) => void; signal: AbortSignal }
-export interface Subject extends Pick<AiQuestion, "tools" | "run" | "rounds"> {
+export interface Subject extends Pick<AiQuestion, "tools" | "run" | "rounds" | "pictures"> {
   system: string;
   current: string;   // what is talked about, as it is now: it goes with the question
   endings: { unfinished: string; long: string };
@@ -26,7 +26,7 @@ export async function converse<T>({ ai: id, before, text, send, signal }: Questi
   const ai = await getIntegration(id);
   const model = ai && isAiIntegration(ai) && ai.config.model;
   if (!ai || !isAiIntegration(ai) || !model) { send({ type: "error", error: "This AI isn't connected any more. Reload the page" }); return; }
-  send({ type: "status", text: "Reading your devices…" });
+  send({ type: "status", text: "Getting ready…" });
   const { system, current, endings, ...rest } = await prepare();
   // The program takes one question: what was said before goes with it
   const said = recent(before, text).map(m => `<${m.role}>\n${m.text}\n</${m.role}>`).join("\n");

@@ -210,7 +210,7 @@ export async function askClaude(k: Keeper, q: AiQuestion): Promise<AiEnd> {
 }
 
 async function ask(claude: string, env: NodeJS.ProcessEnv, q: AiQuestion): Promise<AiEnd> {
-  const work = await scratch();
+  const work = await scratch(), pictures = q.pictures ?? [];
   const server = await serveTools(q);
   let child: ChildProcess | undefined;
   const stop = () => { child?.kill("SIGKILL"); };
@@ -221,10 +221,13 @@ async function ask(claude: string, env: NodeJS.ProcessEnv, q: AiQuestion): Promi
     q.signal.throwIfAborted();
     const running = child = spawn(claude, [...COMMON, "--include-partial-messages", "--disable-slash-commands", "--permission-mode", "dontAsk",
       "--mcp-config", path.join(work, "tools.json"), "--allowedTools", q.tools.map(t => `mcp__flow__${t.name}`).join(","),
-      "--system-prompt-file", path.join(work, "system.txt"), "--model", q.model, ...(q.effort ? ["--effort", q.effort] : []), "--max-turns", String(q.rounds)], { cwd: work, env, stdio: ["pipe", "pipe", "ignore"] });
+      "--system-prompt-file", path.join(work, "system.txt"), "--model", q.model, ...(q.effort ? ["--effort", q.effort] : []), "--max-turns", String(q.rounds), ...(pictures.length ? ["--input-format", "stream-json"] : [])], { cwd: work, env, stdio: ["pipe", "pipe", "ignore"] });
     running.once("error", () => running.stdout.destroy());
     running.stdin.on("error", () => {});
-    running.stdin.end(q.prompt);
+    // Pictures only go with a message in the API's own form
+    running.stdin.end(pictures.length ? `${JSON.stringify({ type: "user", message: { role: "user", content: [
+      ...pictures.map(p => ({ type: "image", source: { type: "base64", media_type: p.type, data: p.data.toString("base64") } })), { type: "text", text: q.prompt },
+    ] } })}\n` : q.prompt);
     let problem: string | undefined;
     for await (const e of lines<ClaudeEvent>(running.stdout)) {
       if (e.type === "stream_event" && e.event?.type === "content_block_delta" && e.event.delta?.type === "text_delta") q.text(e.event.delta.text ?? "");
