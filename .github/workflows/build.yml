@@ -151,7 +151,7 @@ jobs:
   ios:
     needs: changes
     if: ${{ github.ref == 'refs/heads/main' && needs.changes.outputs.ios == 'true' }}
-    runs-on: xcode-27
+    runs-on: macos-26          # not xcode-27: the simulators of iOS 27 can't watch a zone
     timeout-minutes: 60
     permissions:
       contents: write

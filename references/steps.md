@@ -1492,6 +1492,10 @@ Check: `docker buildx build --platform linux/amd64,linux/arm64 .` without binfmt
 
 ## The iPhone app's test didn't see its person leave (v0.1.250)
 
-- The whole test in the app passed, but Tiberius still had its person at home. The test jumped away once and waited 60 seconds; iOS can take minutes to notice a zone's edge. It now moves away in 18 steps over 3 minutes. That this was the cause isn't proven until a run passes.
+- The whole test in the app passed, but Tiberius still had its person at home. The test jumped away once and waited 60 seconds; iOS can take minutes to notice a zone's edge. It now moves away in 18 steps over 3 minutes. It wasn't the cause: see v0.1.251.
 - If it fails again, the run prints the app's own log (`places`): no "iOS noticed" means iOS never woke the app, "Tiberius answered: false" means that the link didn't get through.
 - The picture of Management showed Home: a tab is marked before its page is there. Wait for something only the new page has.
+
+## The iPhone app is tested on iOS 26 (v0.1.251)
+
+- The app's log said "iOS can't watch a zone: 5". The simulators of iOS 27 can't watch zones at all, neither with `CLLocationManager` nor with `CLMonitor` (others found the same: customerio-ios pull request 1380); those of iOS 26 and real iPhones can. Job `ios` therefore runs on `macos-26`. Before going back to a newer one, check that `isMonitoringAvailable(for: CLCircularRegion.self)` is true there.
