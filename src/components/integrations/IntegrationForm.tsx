@@ -392,7 +392,7 @@ export function IntegrationForm({ open, onOpenChange, added, editing, onSaved }:
                 <Field label="Password">
                   <SecretInput value={form.password} onChange={v => set("password", v)} isSet={savedLogin} placeholder={savedLogin ? secretPlaceholder : "Optional"} />
                 </Field>
-                <Field label="Discovery topic" hint="Where devices announce themselves. All of them use homeassistant unless told otherwise; Home Assistant itself isn't needed.">
+                <Field label="Discovery topic" hint="Where devices announce themselves. Keep it, unless you changed it on your devices.">
                   <Input {...off} value={form.prefix} onChange={e => set("prefix", e.target.value)} />
                 </Field>
               </>

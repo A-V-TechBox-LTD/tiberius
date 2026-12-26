@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Download, FileJson, House, MapPin, MonitorSmartphone, Palette, Upload, Workflow } from "lucide-react";
+import { Download, FileJson, House, Map, MapPin, MonitorSmartphone, Palette, Upload, Workflow } from "lucide-react";
 import { toast } from "sonner";
 import { SettingsPage } from "@/components/configuration/SettingsPage";
 import { Button } from "@/components/ui/button";
@@ -14,7 +14,7 @@ import { KINDS, KIND_NAMES, type Kind, type Preview, type PreviewItem, type Take
 import { groupColumns, groupTitle, rowCard } from "@/lib/ui-conventions";
 import { cn } from "@/lib/utils";
 
-const ICONS: Record<Kind, React.ElementType> = { zones: MapPin, areas: House, scenes: Palette, flows: Workflow, dashboards: MonitorSmartphone };
+const ICONS: Record<Kind, React.ElementType> = { zones: MapPin, areas: House, scenes: Palette, flows: Workflow, dashboards: MonitorSmartphone, floorplans: Map };
 type Row = { id: number; name: string } & Partial<Pick<PreviewItem, "there" | "lost">>;
 type Lists = Record<Kind, Row[]>;
 const keyOf = (k: Kind, id: number) => `${k}:${id}`;
@@ -33,7 +33,7 @@ async function send(body: object) {
   return null;
 }
 
-// Configuration → Settings → Backup: the zones, areas, scenes, flows and dashboards in one file, and from such a file into
+// Configuration → Settings → Backup: the zones, areas, scenes, flows, dashboards and the floorplan in one file, and from such a file into
 // another Tiberius. Both show the same lists to choose from
 export function BackupSettings({ items: here, admin }: { items: Lists; admin: boolean }) {
   const router = useRouter();

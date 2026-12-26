@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { dashboard_images, users } from "@/lib/db/schema";
 import { listDashboards } from "@/lib/dashboards/store";
 import { COLS } from "@/lib/dashboards/types";
+import { getFloorplan } from "@/lib/floorplan/store";
 import { loadAllDevices } from "@/lib/integrations";
 import { listAreas } from "@/lib/location/areas";
 import { listZones } from "@/lib/location/zones";
@@ -12,11 +13,12 @@ import { KINDS, REWRITE, VERSION, type Item, type Kind, type Taken, type To, typ
 
 // Everything there is of each kind, as it goes into the file
 export async function everything(): Promise<{ [K in Kind]: Item[K][] }> {
-  const [zones, areas, scenes, flows, dashboards] = await Promise.all([listZones(), listAreas(), listScenes(), listFlows(), listDashboards()]);
+  const [zones, areas, scenes, flows, dashboards, plan] = await Promise.all([listZones(), listAreas(), listScenes(), listFlows(), listDashboards(), getFloorplan()]);
   return {
     zones, areas: areas.map(({ id, name, icon, devices }) => ({ id, name, icon, devices })), scenes: scenes.map(({ id, name, icon, actions }) => ({ id, name, icon, actions })),
     flows: flows.map(({ id, name, enabled, graph }) => ({ id, name, enabled, graph })),
     dashboards: dashboards.map(({ id, name, layout }) => ({ id, name, grid: COLS, ...layout })),
+    floorplans: plan.imageId ? [{ id: 1, name: "Floorplan", ...plan }] : [],
   };
 }
 

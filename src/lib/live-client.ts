@@ -12,7 +12,7 @@ export interface LiveSamples { rows: { key: string; at: number; value: number }[
 // The user's theme, and the page it was changed on
 export interface LiveTheme extends OwnTheme { from: string | null }
 // connected: the stream (re)opened; a page reads its devices again for what it may have missed meanwhile
-type Events = { people: PeopleNow; devices: LiveDevices; samples: LiveSamples; theme: LiveTheme; connected: null };
+type Events = { people: PeopleNow; devices: LiveDevices; samples: LiveSamples; theme: LiveTheme; floorplan: { from: string | null }; connected: null };
 
 export const LIVE_EVENT = "tiberius-live";
 

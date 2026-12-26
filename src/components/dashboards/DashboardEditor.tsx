@@ -10,16 +10,11 @@ import { toast } from "sonner";
 import { ChevronLeft, Plus, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useDateTime } from "@/components/DateTimeProvider";
-import { deviceHref, runControl } from "@/components/integrations/device-ui";
-import type { PeopleNow } from "@/lib/dashboards/people";
-import { titleOf, withPeople, type DeviceMap } from "@/lib/dashboards/entities";
+import { titleOf } from "@/lib/dashboards/entities";
 import { noticesOf } from "@/lib/dashboards/notices";
-import { buttonSize, commonSize, COLS, MAX_CARDS, MAX_PAGES, entityKey, freePlace, graphRefs, isEmpty, newCard, refKey, type Card, type Draft, type EntityRef, type Layout } from "@/lib/dashboards/types";
+import { buttonSize, commonSize, COLS, MAX_CARDS, MAX_PAGES, entityKey, freePlace, graphRefs, isEmpty, newCard, type Card, type Draft, type Layout } from "@/lib/dashboards/types";
 import { merge, type Named } from "@/lib/dashboards/merge";
 import type { Series } from "@/lib/dashboards/samples";
-import type { Area } from "@/lib/location/area-types";
-import type { Zone } from "@/lib/location/zone-types";
-import type { IntegrationDevices } from "@/lib/integrations/types";
 import { cn } from "@/lib/utils";
 import { appendSamples, useLive } from "@/lib/live-client";
 import { AiChat, CHAT_AND_PAGE, CHAT_SIDE, ChatSheet, useAiChat } from "@/components/ai/AiChat";
@@ -36,6 +31,7 @@ import type { Addresses } from "@/lib/dashboards/access";
 import { PageBar } from "./PageBar";
 import { DRAWN, floatingBar, gridMetrics, useRem } from "./grid";
 import { useAutosave } from "./use-autosave";
+import { signedInDash, useHome } from "./use-home";
 import { useVideos } from "./use-videos";
 import { useWeather } from "./use-weather";
 
@@ -62,10 +58,7 @@ export function DashboardEditor({ initial, said, ais }: { initial: { id: number;
   // Open when there is a talk to go on with, or nothing on the pages yet
   const [chatOpen, setChatOpen] = useState(ais.length > 0 && said.length > 0);
   const [chatSheet, setChatSheet] = useState(false);
-  const [all, setDevices] = useState<DeviceMap>({});   // without people: those come with the context
-  const [context, setContext] = useState<{ scenes: { id: number; name: string }[]; zones: Zone[]; people: PeopleNow }>({ scenes: [], zones: [], people: { devices: {}, onMap: [] } });
-  const devices = useMemo(() => withPeople(all, context.people.devices), [all, context.people.devices]);
-  const [areas, setAreas] = useState<Area[]>([]);
+  const { devices, setDevices, context, areas } = useHome();
   const [series, setSeries] = useState<Record<string, Series>>({});
   const [phone, setPhone] = useState(false);
   // On a phone the chosen card stays chosen when its sheet is closed: it can then be dragged
@@ -87,36 +80,6 @@ export function DashboardEditor({ initial, said, ais }: { initial: { id: number;
     return () => m.removeEventListener("change", on);
   }, []);
 
-  // Every device (the chooser and the cards' preview), the scenes and zones, the areas
-  const readDevices = useCallback(() => {
-    fetch("/api/management/devices").then(async r => {
-      if (!r.ok) throw new Error();
-      const { groups } = await r.json() as { groups: IntegrationDevices[] };
-      setDevices(all => {
-        const map: DeviceMap = {};
-        for (const g of groups) for (const device of g.devices) map[`${g.integration.id}:${device.id}`] = { integration: g.integration, device };
-        // An integration that can't be read now keeps its devices
-        const failed = new Set(groups.filter(g => g.error && !g.devices.length).map(g => g.integration.id));
-        for (const [key, e] of Object.entries(all)) if (failed.has(e.integration.id)) map[key] ??= e;
-        return map;
-      });
-    }).catch(() => toast.error("The devices couldn't be read"));
-  }, []);
-  const readContext = useCallback(() => { fetch("/api/management/dashboards/context").then(async r => { if (r.ok) setContext(await r.json()); }).catch(() => {}); }, []);
-  useEffect(() => {
-    readDevices();
-    readContext();
-    fetch("/api/location/areas").then(r => r.json()).then(j => setAreas(j.areas ?? [])).catch(() => {});
-  }, [readDevices, readContext]);
-  // The live stream opened again after a break: read once for what was missed
-  useLive("connected", () => { readDevices(); readContext(); });
-  useLive("people", people => setContext(c => ({ ...c, people })));
-  // Changes as they happen (the device hub, over the live stream), and each minute's graph values
-  useLive("devices", m => setDevices(all => {
-    const next = { ...all };
-    for (const device of m.devices) next[`${m.integration.id}:${device.id}`] = { integration: m.integration, device };
-    return next;
-  }));
   useLive("samples", m => setSeries(all => appendSamples(all, m.rows)));
   const hasWeather = wantsWeather || layout.pages.some(p => p.cards.some(c => c.type === "weather"));
   const weather = useWeather("/api/management/dashboards/weather", hasWeather);
@@ -131,7 +94,13 @@ export function DashboardEditor({ initial, said, ais }: { initial: { id: number;
     // eslint-disable-next-line react-hooks/exhaustive-deps -- graphKey says when the graphs' entities change
   }, [graphKey]);
 
-  const saved = useAutosave(initial, name, layout);
+  const work = useMemo((): Named => ({ name, layout }), [name, layout]);
+  const named = useRef(initial.name);   // the last name that isn't empty
+  const body = useCallback(({ name, layout }: Named) => {
+    named.current = name.trim() || named.current;
+    return { name: named.current, layout: { ...layout, grid: COLS, pages: layout.pages.map((p, n) => ({ ...p, name: p.name.trim() || `Page ${n + 1}` })) } };
+  }, []);
+  const saved = useAutosave(`/api/management/dashboards/${initial.id}`, initial, work, body);
 
   // The AI's pages (or the ones before them, on Undo), saved like any change; the first page that changed is shown. What
   // was changed by hand since the AI was asked (or, on Undo, since it answered) stays
@@ -181,25 +150,11 @@ export function DashboardEditor({ initial, said, ais }: { initial: { id: number;
 
   const videos = useVideos(page.cards);
   const dash: Dash = useMemo(() => ({
-    devices,
-    setDevice: (t, change) => setDevices(d => { const k = refKey(t as EntityRef); return d[k] ? { ...d, [k]: { ...d[k], device: change(d[k].device) } } : d; }),
-    run: async (t, key, label, value, valueLabel) => {
-      const e = devices[refKey(t as EntityRef)];
-      return e ? runControl(e.integration, e.device, key, label, value, valueLabel) : false;
-    },
+    ...signedInDash(devices, setDevices, context),
     runScene: async () => {},
-    scenes: context.scenes,
-    camera: t => {
-      const q = `?device=${encodeURIComponent(t.deviceId)}`;
-      return { live: `/api/management/integrations/${t.integrationId}/live${q}`, picture: `/api/management/integrations/${t.integrationId}/snapshot${q}` };
-    },
-    touch: t => `/api/management/integrations/${t.integrationId}/screen?device=${encodeURIComponent(t.deviceId)}`,
-    vacuumMap: t => `/api/management/integrations/${t.integrationId}/map?device=${encodeURIComponent(t.deviceId)}`,
-    songs: t => `/api/management/integrations/${t.integrationId}/songs?`,
     image: id => `/api/management/dashboards/${initial.id}/images/${id}`,
-    videos, series, weather, zones: context.zones, onMap: context.people.onMap, editing: true,
-    href: t => deviceHref(devices[refKey(t)]?.integration.number ?? 0, t.deviceId),
-  }), [devices, context, videos, series, weather, initial.id]);
+    videos, series, weather, editing: true,
+  }), [devices, setDevices, context, videos, series, weather, initial.id]);
 
   const { width, containerRef, mounted } = useContainerWidth({ measureBeforeMount: true });
   const rem = useRem();
@@ -220,7 +175,7 @@ export function DashboardEditor({ initial, said, ais }: { initial: { id: number;
     if (changed) setCards(cards => cards.map(c => { const n = next.find(x => x.i === c.id); return n ? { ...c, x: n.x, y: n.y, w: n.w, h: n.h } : c; }));
   };
 
-  const notices = Object.fromEntries(layout.pages.map(p => [p.id, noticesOf(p, devices)]));
+  const notices = Object.fromEntries(layout.pages.map(p => [p.id, noticesOf(p, devices, context.plan)]));
   const cardCount = layout.pages.reduce((n, p) => n + p.cards.length, 0);
 
   // Onto the card as it is by then: it may have been moved or renamed meanwhile

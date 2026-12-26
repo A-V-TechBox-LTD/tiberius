@@ -3,11 +3,13 @@ import { z } from "zod";
 import { reloadFlowsSurely } from "@/lib/automations/engine";
 import { describeError } from "@/lib/errors";
 import { db } from "@/lib/db";
-import { areas, dashboard_images, dashboards, device_areas, flows, people_zones, scenes, users, zones } from "@/lib/db/schema";
+import { areas, dashboard_images, dashboards, device_areas, flows, people_zones, scenes, settings, users, zones } from "@/lib/db/schema";
 import { IMAGE_MAX, imageType, newToken, stored } from "@/lib/dashboards/store";
 import { loadAllDevices } from "@/lib/integrations";
 import { providerInfo, type IntegrationDevices } from "@/lib/integrations/types";
-import { dashboardChanged } from "@/lib/live";
+import { PLAN_IMAGES, PLAN_KEY } from "@/lib/floorplan/store";
+import { floorplan } from "@/lib/floorplan/types";
+import { dashboardChanged, floorplanChanged } from "@/lib/live";
 import { learnZone, peopleChanged } from "@/lib/location/people";
 import { everything, signInName } from "./export";
 import { ITEMS, KINDS, REWRITE, VERSION, fileSchema, type Item, type Kind, type Preview, type PreviewItem, type Taken, type To, type Uses } from "./file";
@@ -71,7 +73,7 @@ function matchItems(file: FileRead, here: Items) {
 }
 
 // Finds what an item refers to here. ids: what the imported things themselves became
-function resolver(file: FileRead, w: World, pairs: ReturnType<typeof matchItems>, ids: Record<Exclude<Kind, "dashboards">, Map<number, number>>, lost: Set<string>): To {
+function resolver(file: FileRead, w: World, pairs: ReturnType<typeof matchItems>, ids: Record<Exclude<Kind, "dashboards" | "floorplans">, Map<number, number>>, lost: Set<string>): To {
   const matched = matchIntegrations(file.uses, w.groups);
   const nameOf = (list: { id: number; name: string }[], id: number) => list.find(x => x.id === id)?.name;
   const missing = (what: string) => { lost.add(what); return NOWHERE; };
@@ -163,17 +165,27 @@ export async function importFile(file: FileRead, take: Taken) {
       if (enabled && lost.size) off.push(name);
       await tx.update(flows).set({ name, enabled: enabled && !lost.size, graph: JSON.stringify(graph), updatedAt: now() }).where(eq(flows.id, ids.flows.get(f.id)!));
     }
+    const addImages = async (from: number, dashboardId: number) => {
+      const added = new Map<number, number>();
+      for (const i of file.images.filter(x => x.dashboard === from)) {
+        const data = Buffer.from(i.data, "base64"), type = imageType(data);
+        if (type && data.length <= IMAGE_MAX) added.set(i.id, (await tx.insert(dashboard_images).values({ dashboardId, type, data: data.toString("base64"), createdAt: now() }))[0].insertId);
+      }
+      return added;
+    };
     for (const d of items.dashboards) {
       const own = was("dashboards", d.id);
       const id = own ?? (await tx.insert(dashboards).values({ name: d.name, token: newToken(), layout: "{}", updatedAt: now() }))[0].insertId;
       ids.dashboards.set(d.id, id);
-      const images = new Map<number, number>();
-      for (const i of file.images.filter(x => x.dashboard === d.id)) {
-        const data = Buffer.from(i.data, "base64"), type = imageType(data);
-        if (type && data.length <= IMAGE_MAX) images.set(i.id, (await tx.insert(dashboard_images).values({ dashboardId: id, type, data: data.toString("base64"), createdAt: now() }))[0].insertId);
-      }
+      const images = await addImages(d.id, id);
       const { pages, bar } = rewrite("dashboards", d, { ...to, image: x => images.get(x) });
       await tx.update(dashboards).set({ name: d.name, layout: stored({ pages, ...(bar === false ? { bar } : {}) }), updatedAt: now() }).where(eq(dashboards.id, id));
+    }
+    for (const p of items.floorplans.slice(0, 1)) {
+      was("floorplans", p.id);
+      const images = await addImages(PLAN_IMAGES, PLAN_IMAGES);
+      const value = JSON.stringify(floorplan.parse(rewrite("floorplans", p, { ...to, image: x => images.get(x) })));
+      await tx.insert(settings).values({ key: PLAN_KEY, value }).onDuplicateKeyUpdate({ set: { value } });
     }
   });
 
@@ -182,5 +194,6 @@ export async function importFile(file: FileRead, take: Taken) {
   for (const id of ids.zones.values()) await learnZone(id).catch(err => console.error(`[transfer] zone ${id}: ${describeError(err)}`));
   if (ids.zones.size) peopleChanged();
   for (const id of ids.dashboards.values()) dashboardChanged(id);
+  if (items.floorplans.length) floorplanChanged();
   return { imported: KINDS.reduce((n, k) => n + items[k].length, 0), replaced, off };
 }

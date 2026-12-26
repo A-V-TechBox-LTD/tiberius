@@ -135,10 +135,9 @@
    No end is given: it is the value the element has */
 @keyframes chart-in { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
 .chart-in { overflow: hidden; animation: chart-in 1.4s cubic-bezier(0.33, 0, 0.2, 1); }
-@keyframes gauge-in { from { stroke-dasharray: 0 2; } }
-.gauge-in { animation: gauge-in 1s cubic-bezier(0.215, 0.61, 0.355, 1); transition: stroke-dasharray 1s cubic-bezier(0.215, 0.61, 0.355, 1), stroke 0.5s; }
+.gauge { transition: stroke-dashoffset 1s ease; }
 @keyframes blind-in { from { height: 0; } }
-.blind-in { animation: blind-in 1s cubic-bezier(0.215, 0.61, 0.355, 1); transition: height 1s cubic-bezier(0.215, 0.61, 0.355, 1); }
+.blind-in { animation: blind-in 1s ease; transition: height 1s ease; }
 /* Spinner (components/ui/spinner.tsx) */
 @keyframes spinner-rotate { to { transform: rotate(360deg); } }
 .spinner { animation: spinner-rotate 0.75s linear infinite; transform-origin: center; will-change: transform; }

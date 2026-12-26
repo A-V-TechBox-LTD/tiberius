@@ -40,6 +40,11 @@ export function onDeviceCard(d: Device, c: DeviceControl): boolean {
   return isMediaKey(c.key) || ((d.kind === "remote" || d.kind === "vacuum") && firstButtons(d).some(x => x.key === c.key));
 }
 
+// What the menu of a device on the floorplan has besides its device card: Open, Stop and Close, a setpoint or any other
+// slider, a mode. Not a camera's or player's settings, nor what the maker calls configuration
+export const inMenu = (d: Device, c: DeviceControl) => !["camera", "media", "remote", "vacuum", "display", "network"].includes(d.kind) && !/^(sys|set):/.test(c.key) && !onDeviceCard(d, c)
+  && (c.type === "number" || c.type === "select" || (c.type === "button" && firstButtons(d).some(b => b.key === c.key)));
+
 // A quarter, half and three quarters of a slider that goes from nothing to all (not a temperature or a countdown). Never
 // of a volume: one tap must not make a speaker loud, only its slider does
 export function presetsOf(c: NumberDef | null): { label: string; value: number }[] {

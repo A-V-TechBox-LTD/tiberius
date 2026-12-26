@@ -542,7 +542,7 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-25",
     title: "Gauges and graphs in motion",
-    description: "When a dashboard page opens, its gauges sweep up to their value, the numbers count up with them and the graphs draw themselves. After that they glide to each new value instead of jumping.",
+    description: "When a dashboard page opens, its gauges fill calmly up to their value and the graphs draw themselves. After that they glide to each new value instead of jumping.",
     image: "dashboard-motion",
   },
   {
@@ -610,5 +610,11 @@ export const WHATS_NEW: WhatsNewEntry[] = [
     title: "Settings in one card, tabs joined to it",
     description: "Settings now looks like Connectivity and Security: one card in the middle of the page, with its tabs on the first row and a line under the open one. Notifications and Backup are columns of that card, and Export and Import stand beside the tabs. The page of a UniFi console has the same tabs.",
     image: "settings-card",
+  },
+  {
+    date: "2026-12-26",
+    title: "Floorplan: your devices on a picture of your home",
+    description: "Floorplan, under Configuration, takes your own picture. Drag your devices to where they are, then press them there: a light or an outlet turns on or off and its room lights up, and blinds, cameras, vacuums and players open their controls. Hold any device for its controls. Add the Floorplan card to a dashboard to have it on a wall screen too.",
+    image: "floorplan",
   },
 ];

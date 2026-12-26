@@ -9,13 +9,15 @@ export default defineConfig({
 	site: process.env.DOCS_SITE,
 	base: process.env.DOCS_BASE,
 	trailingSlash: 'always',
+	// Pages that are now the Install page's Variables
+	redirects: Object.fromEntries(['/setup/settings', '/reference/settings'].map(p => [p, `${process.env.DOCS_BASE ?? '/'}setup/install/#variables`])),
 	integrations: [starlight({
 		title: 'Tiberius',
 		logo: { src: './src/assets/logo.svg' },
 		customCss: ['./src/styles/tiberius.css'],
 		sidebar: [
 			{ label: 'Start', items: [{ slug: 'index', label: 'What is Tiberius' }, 'features'] },
-			group('Set up', 'setup', ['install', 'settings', 'email', 'microsoft-365']),
+			{ label: 'Set up', items: ['setup/install', 'guides/https', 'setup/email', 'setup/microsoft-365'] },
 			{ label: 'Integrations', items: [
 				{ slug: 'integrations', label: 'Overview' },
 				group('Devices', 'integrations', ['broadlink', 'matter', 'mqtt', 'roborock', 'shelly', 'tuya']),
@@ -23,8 +25,8 @@ export default defineConfig({
 				group('Music and weather', 'integrations', ['homepod', 'spotify', 'weather']),
 				group('AI', 'integrations', ['anthropic', 'openai']),
 			] },
-			group('Guides', 'guides', ['iphone', 'notifications', 'arrive-and-leave', 'wall-screens', 'https', 'update']),
-			group('Reference', 'reference', ['settings', 'troubleshooting']),
+			group('Guides', 'guides', ['floorplan', 'wall-screens', 'iphone', 'notifications', 'arrive-and-leave', 'update']),
+			'reference/troubleshooting',
 		],
 	})],
 });

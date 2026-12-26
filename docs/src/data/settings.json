@@ -1,12 +1,11 @@
 {
   "basics": {
     "title": "Basics",
-    "page": "setup/settings",
     "rows": [
       {
         "name": "TZ",
-        "what": "Timezone of every date and time.",
-        "enter": "A timezone name, such as `Europe/London`."
+        "what": "The timezone of every date and time.",
+        "enter": "A timezone name, such as `Europe/London`. `UTC` if empty."
       },
       {
         "name": "TIBERIUS_ENCRYPTION_KEY",
@@ -26,28 +25,27 @@
       {
         "name": "TIBERIUS_USER_USERNAME",
         "what": "A first normal user.",
-        "enter": "Your choice. Optional."
+        "enter": "Your choice."
       },
       {
         "name": "TIBERIUS_USER_PASSWORD",
         "what": "Their password. Used once, to create the account.",
-        "enter": "Your choice. Optional."
+        "enter": "Your choice."
       }
     ]
   },
   "db": {
     "title": "Database",
-    "page": "setup/settings",
     "rows": [
       {
         "name": "TIBERIUS_DB_HOST",
-        "what": "Where your MySQL server is.",
-        "enter": "Its address. `127.0.0.1` if it runs on the same server."
+        "what": "Where your database server is.",
+        "enter": "Its IP address. `127.0.0.1` only if it runs on the same server as Tiberius."
       },
       {
         "name": "TIBERIUS_DB_PORT",
-        "what": "Its port.",
-        "enter": "`3306`"
+        "what": "Your database server's port.",
+        "enter": "`3306` if empty."
       },
       {
         "name": "TIBERIUS_DB_USER",
@@ -68,21 +66,20 @@
   },
   "home": {
     "title": "Home",
-    "page": "setup/settings",
     "rows": [
       {
         "name": "TIBERIUS_HOME_NAME",
-        "what": "What it is called.",
+        "what": "What your home is called.",
         "enter": "`Home` if empty."
       },
       {
         "name": "TIBERIUS_HOME_LATITUDE",
-        "what": "Where it is.",
+        "what": "Where your home is, for the weather, sunrise and sunset. Used only while there is no Home in **Location → Zones**.",
         "enter": "The first number you get by right-clicking your home in Google Maps."
       },
       {
         "name": "TIBERIUS_HOME_LONGITUDE",
-        "what": "Where it is.",
+        "what": "The other half of the same place.",
         "enter": "The second number."
       },
       {
@@ -309,8 +306,8 @@
       },
       {
         "name": "TIBERIUS_MQTT_PREFIX",
-        "what": "Where devices announce themselves.",
-        "enter": "`homeassistant`, also if empty."
+        "what": "The topic your devices announce themselves under.",
+        "enter": "Leave it empty, unless you changed that topic on your devices."
       }
     ]
   },

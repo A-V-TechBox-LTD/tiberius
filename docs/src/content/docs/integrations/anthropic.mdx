@@ -11,35 +11,9 @@ You need a paid Claude plan: Pro, Max, Ultra, Team or Enterprise. It uses that p
 
 <Shot name="scene-ai" alt="A scene built by asking for it in the chat" />
 
-## Get a token
-
-Skip this if you sign in to Claude in Tiberius.
-
-<Steps>
-
-1. On any computer, [install Claude Code](https://code.claude.com/docs/en/setup).
-2. Run this and approve in the browser:
-
-   ```bash
-   claude setup-token
-   ```
-
-3. Copy the token it prints. It starts with `sk-ant-oat` and lasts a year.
-
-</Steps>
-
 ## Add it
 
 <Tabs syncKey="way">
-<TabItem label="With settings">
-
-<Settings of="anthropic" />
-
-<Example of="anthropic" />
-
-Then run `docker compose up -d`.
-
-</TabItem>
 <TabItem label="In Tiberius">
 
 <Steps>
@@ -52,7 +26,29 @@ Then run `docker compose up -d`.
 </Steps>
 
 </TabItem>
-</Tabs>
+<TabItem label="In Docker">
 
+<Steps>
+
+1. On any computer, [install Claude Code](https://code.claude.com/docs/en/setup).
+2. Run this and approve in the browser:
+
+   ```bash
+   claude setup-token
+   ```
+
+3. Copy the token it prints. It starts with `sk-ant-oat` and lasts a year.
+4. Add it to `.env`:
+
+</Steps>
+
+<Example of="anthropic" />
+
+<Settings of="anthropic" />
+
+Then run `docker compose up -d`.
+
+</TabItem>
+</Tabs>
 
 <p class="checked">Checked December 2026: <a href="https://code.claude.com/docs/en/authentication">Claude Code authentication</a></p>

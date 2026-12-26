@@ -36,10 +36,10 @@ export const DRAWN = 100;
 export const PHONE = 40;
 // What stands under the name on a tile: a slider, buttons, a graph
 const partsUnder = (c: Card) => c.type === "tile" ? c.parts?.filter(p => p !== "toggle").length ?? 0 : 0;
-// On a phone small cards share a line: columns taken, of 4. A device card has a line of its own, as tall as its content; a
+// On a phone small cards share a line: columns taken, of 4. A device card and the floorplan have a line of its own, as tall as its content; a
 // slider or buttons need half a line
-export const phoneSpan = (c: Card) => c.type === "device" ? 4 : c.w <= COLS / 8 && !partsUnder(c) ? 1 : c.w <= COLS / 4 ? 2 : 4;
+export const phoneSpan = (c: Card) => c.type === "device" || c.type === "floorplan" ? 4 : c.w <= COLS / 8 && !partsUnder(c) ? 1 : c.w <= COLS / 4 ? 2 : 4;
 // How tall a card is on a phone (rem): as in the editor, but never too low for what is on it
-export const phoneHeight = (c: Card) => c.type === "device" ? undefined : Math.max(c.h * 1.75, c.type === "text" && c.size !== "text" ? 2 : 3 + partsUnder(c) * 1.75);
+export const phoneHeight = (c: Card) => c.type === "device" || c.type === "floorplan" ? undefined : Math.max(c.h * 1.75, c.type === "text" && c.size !== "text" ? 2 : 3 + partsUnder(c) * 1.75);
 // The page buttons over a page of the app: always at the bottom of its panel (on a phone over the tab bar), however long it is
 export const floatingBar = "sticky bottom-0 py-3 max-md:bottom-[calc(max(0.75rem,env(safe-area-inset-bottom)-0.5rem)+4.875rem)]";

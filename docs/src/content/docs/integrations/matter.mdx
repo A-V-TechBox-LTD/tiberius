@@ -8,18 +8,9 @@ import Example from '../../../components/Example.astro';
 
 Lights, plugs, blinds, sensors, locks, thermostats and more. A device can stay in Apple Home and work here too.
 
-## Turn it on
+## Add it
 
 <Tabs syncKey="way">
-<TabItem label="With settings">
-
-<Settings of="matter" />
-
-<Example of="matter" />
-
-Then run `docker compose up -d`.
-
-</TabItem>
 <TabItem label="In Tiberius">
 
 <Steps>
@@ -29,6 +20,17 @@ Then run `docker compose up -d`.
 3. Add it. There is nothing to fill in.
 
 </Steps>
+
+</TabItem>
+<TabItem label="In Docker">
+
+Add to `.env`:
+
+<Example of="matter" />
+
+<Settings of="matter" />
+
+Then run `docker compose up -d`.
 
 </TabItem>
 </Tabs>
@@ -58,15 +60,43 @@ A device on a network cable can be added directly, with the code printed on it.
 </TabItem>
 </Tabs>
 
-## Thread devices
+## Devices without Wi-Fi (Thread)
 
-Battery sensors often use Thread. They need a Thread border router, such as a HomePod mini, and IPv6 on the server.
+Many battery sensors, buttons and locks use **Thread**, a low-power wireless network, instead of Wi-Fi. You need:
 
-If one isn't found, the server may not know the way to the Thread network. On Linux, with your network card's name in place of `eth0`:
+- **A device that connects Thread to your home network:** a HomePod mini, a HomePod (2nd generation), or an Apple TV 4K with a network port.
+- **IPv6** turned on in your router and on the Tiberius server. Thread uses nothing else.
 
-```bash
-sudo sysctl -w net.ipv6.conf.eth0.accept_ra=2
-sudo sysctl -w net.ipv6.conf.eth0.accept_ra_rt_info_max_plen=64
-```
+Then add the device as above.
 
-To keep this after a restart, put both in a file in `/etc/sysctl.d/`.
+### Tiberius doesn't find a Thread device
+
+The HomePod tells your network how to reach Thread devices, but a Linux server ignores that until you allow it. On the server:
+
+<Steps>
+
+1. Find the name of its network card:
+
+   ```bash
+   ip route show default
+   ```
+
+   It is the word after `dev`, such as `eth0`.
+
+2. Allow it, with that name in place of `eth0`:
+
+   ```bash
+   sudo tee /etc/sysctl.d/99-thread.conf <<EOF
+   net.ipv6.conf.eth0.accept_ra = 2
+   net.ipv6.conf.eth0.accept_ra_rt_info_max_plen = 64
+   EOF
+   sudo sysctl --system
+   ```
+
+   It also stays after a restart.
+
+3. Wait a few minutes, then try again in Tiberius.
+
+</Steps>
+
+<p class="checked">Checked December 2026: <a href="https://support.apple.com/en-us/102078">Apple: Matter and Thread devices</a></p>

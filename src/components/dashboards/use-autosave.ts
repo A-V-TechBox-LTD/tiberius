@@ -2,30 +2,24 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { COLS, type Layout } from "@/lib/dashboards/types";
 
 const WAIT_MS = 700, AGAIN_MS = 5_000, ANSWER_MS = 20_000;
 const KEEPALIVE_MOST = 60_000;   // characters: browsers refuse a larger request from a page that is closing
 
-interface Work { name: string; layout: Layout }
 export interface Saved { at: string | null; state: "saved" | "saving" | "error" }
 
-// Saves the dashboard a moment after the last change: one save at a time and the newest last, tried again while Tiberius
+// Saves a dashboard or the floorplan a moment after the last change: one save at a time and the newest last, tried again while Tiberius
 // can't be reached, and at once when the editor or its window is left. `version` says what was there before: when another
-// window saved meanwhile, nothing of it is overwritten.
-export function useAutosave(initial: { id: number; name: string; updatedAt: string | null; version: string }, name: string, layout: Layout): Saved {
+// window saved meanwhile, nothing of it is overwritten. work: what there is now, a new object with every change; body: how it is sent.
+export function useAutosave<Work>(url: string, initial: { updatedAt: string | null; version: string }, work: Work, body: (w: Work) => object): Saved {
   const [saved, setSaved] = useState<Saved>({ at: initial.updatedAt, state: "saved" });
-  const url = `/api/management/dashboards/${initial.id}`;
-  const own = useRef({ version: initial.version, name: initial.name, waiting: null as Work | null, running: false, over: false, told: false, gone: false, timer: undefined as ReturnType<typeof setTimeout> | undefined });
+  const own = useRef({ version: initial.version, waiting: null as Work | null, running: false, over: false, told: false, gone: false, timer: undefined as ReturnType<typeof setTimeout> | undefined });
   const first = useRef(true);
 
   const put = useCallback((w: Work, more: RequestInit, anyVersion = false) => fetch(url, {
     method: "PUT", headers: { "Content-Type": "application/json" }, ...more,
-    body: JSON.stringify({
-      version: anyVersion ? undefined : own.current.version, name: w.name.trim() || own.current.name,
-      layout: { ...w.layout, grid: COLS, pages: w.layout.pages.map((p, n) => ({ ...p, name: p.name.trim() || `Page ${n + 1}` })) },
-    }),
-  }), [url]);
+    body: JSON.stringify({ version: anyVersion ? undefined : own.current.version, ...body(w) }),
+  }), [url, body]);
 
   const send = useRef<() => Promise<void>>(async () => {});
   useEffect(() => {
@@ -40,7 +34,7 @@ export function useAutosave(initial: { id: number; name: string; updatedAt: stri
       const j = await res?.json().catch(() => null) as { version?: string; savedAt?: string; error?: string } | null;
       o.running = false;
       if (res?.ok && j?.version) {
-        Object.assign(o, { version: j.version, name: w.name.trim() || o.name, told: false });
+        Object.assign(o, { version: j.version, told: false });
         if (o.waiting) send.current(); else setSaved({ at: j.savedAt ?? null, state: "saved" });
         return;
       }
@@ -52,7 +46,7 @@ export function useAutosave(initial: { id: number; name: string; updatedAt: stri
         return;
       }
       const later = !res || res.status >= 500;
-      if (!o.told && !(o.gone && res?.status === 404)) toast.error(j?.error ?? (later && !o.gone ? "Not saved yet: Tiberius can't be reached. It is tried again" : "Couldn't save the dashboard"));
+      if (!o.told && !(o.gone && res?.status === 404)) toast.error(j?.error ?? (later && !o.gone ? "Not saved yet: Tiberius can't be reached. It is tried again" : "Couldn't save"));
       o.told = true;
       if (later && !o.gone) o.timer = setTimeout(() => send.current(), AGAIN_MS);
     };
@@ -61,19 +55,19 @@ export function useAutosave(initial: { id: number; name: string; updatedAt: stri
   useEffect(() => {
     if (first.current) { first.current = false; return; }
     const o = own.current;
-    o.waiting = { name, layout };
+    o.waiting = work;
     if (o.over) return;
     setSaved(s => ({ ...s, state: "saving" }));
     clearTimeout(o.timer);
     o.timer = setTimeout(() => send.current(), WAIT_MS);
-  }, [name, layout]);
+  }, [work]);
 
   useEffect(() => {
     const o = own.current;
     o.gone = false;
     const leave = () => {
       if (!o.waiting || o.over) return;
-      const more = { keepalive: JSON.stringify(o.waiting.layout).length < KEEPALIVE_MOST };
+      const more = { keepalive: JSON.stringify(o.waiting).length < KEEPALIVE_MOST };
       // While a save is on its way nobody knows which version is there: this one, the newest, is saved whichever it is
       put(o.waiting, more, o.running).catch(() => {});
     };

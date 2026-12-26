@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { getIntegration } from "@/lib/integrations/store";
 import { cameraLive } from "@/lib/integrations/camera";
 import { mayOpen } from "@/lib/dashboards/access";
-import { kioskDevice, kioskDashboard } from "@/lib/dashboards/kiosk";
+import { kioskDevice } from "@/lib/dashboards/allowed";
+import { kioskDashboard } from "@/lib/dashboards/kiosk";
 import { dashboardByToken } from "@/lib/dashboards/store";
 
 const CHECK_MS = 30_000;

@@ -21,7 +21,7 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ token: stri
   if (d instanceof NextResponse) return d;
   if (live.stopping) return new Response(null, { status: 503 });
 
-  const refs = layoutRefs(d.layout);
+  const refs = layoutRefs(d.layout, d.plan);
   const encoder = new TextEncoder();
   let client: KioskClient | undefined;
   let ping: ReturnType<typeof setInterval> | undefined;
@@ -44,6 +44,7 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ token: stri
         devices: new Set(refs.map(refKey)),
         graphs: new Set(d.layout.pages.flatMap(p => p.cards.flatMap(c => graphRefs(c).map(entityKey)))),
         peopleMap: showsPeople(d.layout.pages.flatMap(p => p.cards)),
+        plan: !!d.plan,
         send: chunk => {
           try { controller.enqueue(encoder.encode(chunk)); } catch { stop(); return; }
           if (chunk.startsWith("event: layout")) dashboardByToken(d.token).then(now => { if (!now) end(); }).catch(() => {});

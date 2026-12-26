@@ -9,6 +9,7 @@ import { withPeople, type DeviceMap } from "@/lib/dashboards/entities";
 import { noticesOf } from "@/lib/dashboards/notices";
 import { MAX_VIDEOS_WALL, graphRefs, refKey, COLS, type EntityRef, type Layout, type OnMap } from "@/lib/dashboards/types";
 import type { Series } from "@/lib/dashboards/samples";
+import type { Floorplan } from "@/lib/floorplan/types";
 import type { Zone } from "@/lib/location/zone-types";
 import type { Device } from "@/lib/integrations/types";
 import { DashContext, type Dash } from "./context";
@@ -22,7 +23,7 @@ import { cn } from "@/lib/utils";
 import { useVideos } from "./use-videos";
 import { useWeather } from "./use-weather";
 
-export interface KioskState { version: string; name: string; layout: Layout; devices: DeviceMap; scenes: { id: number; name: string }[]; zones: Zone[]; onMap: OnMap[]; prefs: DateTimePrefs; failed: Record<number, string> }   // failed: the integrations not answering now
+export interface KioskState { version: string; name: string; layout: Layout; plan: Floorplan | null; devices: DeviceMap; scenes: { id: number; name: string }[]; zones: Zone[]; onMap: OnMap[]; prefs: DateTimePrefs; failed: Record<number, string> }   // failed: the integrations not answering now
 
 const SETTLE_MS = 11_000;        // a cloud device has told its new state by then
 const STATE_MS = 60_000;         // what no event tells (the scenes' names, the zones, removed devices), and all of it when the stream doesn't get through
@@ -220,7 +221,7 @@ export function Kiosk({ token, initial, embedded }: { token: string; initial: Ki
     touch: t => `${base}/screen?device=${encodeURIComponent(`${t.integrationId}:${t.deviceId}`)}`,
     vacuumMap: t => `${base}/map?device=${encodeURIComponent(`${t.integrationId}:${t.deviceId}`)}`,
     songs: t => `${base}/songs?device=${encodeURIComponent(`${t.integrationId}:${t.deviceId}`)}&`,
-    image: id => `${base}/image/${id}`,
+    image: id => `${base}/image/${id}`, planImage: id => `${base}/image/${id}`, plan: state.plan,
     videos, series, weather, zones: state.zones, onMap: state.onMap, editing: false, href: null,
   }), [state, base, videos, series, weather, done]);
 
@@ -240,7 +241,7 @@ export function Kiosk({ token, initial, embedded }: { token: string; initial: Ki
   } : {};
 
   const notAnswering = Object.values(state.failed);
-  const notices = Object.fromEntries(state.layout.pages.map(p => [p.id, noticesOf(p, state.devices)]));
+  const notices = Object.fromEntries(state.layout.pages.map(p => [p.id, noticesOf(p, state.devices, state.plan)]));
 
   // The page looks as in the editor, enlarged or reduced as a whole, never stretched: as wide as the screen, a bit smaller
   // when it is too long for it, and one much longer than the screen scrolls

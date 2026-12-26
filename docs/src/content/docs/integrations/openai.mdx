@@ -15,15 +15,6 @@ In ChatGPT, open [Settings → Security](https://chatgpt.com/#settings/Security)
 ## Add it
 
 <Tabs syncKey="way">
-<TabItem label="With settings">
-
-<Settings of="openai" />
-
-<Example of="openai" />
-
-Then run `docker compose up -d`.
-
-</TabItem>
 <TabItem label="In Tiberius">
 
 <Steps>
@@ -35,11 +26,19 @@ Then run `docker compose up -d`.
 </Steps>
 
 </TabItem>
+<TabItem label="In Docker">
+
+Add to `.env`:
+
+<Example of="openai" />
+
+<Settings of="openai" />
+
+Then run `docker compose up -d`, open the integration in Tiberius and press **Sign in with ChatGPT**. The sign-in itself can't be done here.
+
+</TabItem>
 </Tabs>
 
-The sign-in itself can't be a setting: do it once in Tiberius, as in the other tab.
-
-With Claude connected too, press **Use OpenAI** on this page to choose who answers in the chat.
-
+If Claude is connected too, press **Use OpenAI** on its page in Tiberius to let ChatGPT answer in the chat.
 
 <p class="checked">Checked December 2026: <a href="https://learn.chatgpt.com/docs/auth">OpenAI: Codex sign-in</a></p>

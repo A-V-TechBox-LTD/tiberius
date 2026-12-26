@@ -1,15 +1,72 @@
 ---
-title: HTTPS address
-description: Open Tiberius from outside, with a certificate.
-tableOfContents: false
+title: Open it from anywhere
+description: Reach Tiberius from outside your home, with a valid certificate, through Cloudflare.
 ---
+import { Steps, Aside } from '@astrojs/starlight/components';
 
-Notifications, a phone's location, Spotify sign-in and Microsoft sign-in only work on an address that starts with `https://`.
+An address that starts with `https://` lets you open Tiberius from anywhere. Notifications, your phone's location, and signing in with Spotify or Microsoft need one too.
 
-Put a reverse proxy or a tunnel with a certificate in front of port 8028. It must pass on these headers:
+## With Cloudflare
 
-| Header | Why |
+Free, with a certificate that renews itself. You don't open any port on your router. You need a [Cloudflare account](https://dash.cloudflare.com/sign-up) and a domain of your own.
+
+<Steps>
+
+1. **Add your domain to Cloudflare.** Open **Domains → Onboard a domain**, enter it, and choose the free plan. Then, where you bought the domain, replace its nameservers with the two that Cloudflare shows. Skip this if you bought it at Cloudflare.
+
+2. **Create a tunnel.** Open **Networking → Tunnels → Create Tunnel**, name it `tiberius`, and press **Create Tunnel**.
+
+3. **Copy its token.** Under **Setup Environment** choose **Docker**. In the command it shows, copy the long text after `--token`.
+
+4. **Start the tunnel next to Tiberius.** Add this at the end of `docker-compose.yml`, with the spaces in front:
+
+   ```yaml
+     cloudflared:
+       image: cloudflare/cloudflared
+       container_name: cloudflared
+       restart: unless-stopped
+       network_mode: host
+       command: tunnel --no-autoupdate run
+       environment:
+         TUNNEL_TOKEN: ${TUNNEL_TOKEN}
+   ```
+
+   And the token to `.env`:
+
+   ```ini
+   TUNNEL_TOKEN=token
+   ```
+
+   Then run `docker compose up -d`.
+
+5. **Give it an address.** Back at Cloudflare, press **Continue** once the tunnel is connected. Under **Routes** choose **Add route → Published application**, and enter:
+
+   | Field | Value |
+   |:--|:--|
+   | Subdomain | `tiberius` |
+   | Domain | your domain |
+   | Service URL | `http://localhost:8028` |
+
+   Press **Add route**.
+
+6. **Open it.** Go to `https://tiberius.example.com`, with your own domain, and sign in.
+
+</Steps>
+
+<Aside type="tip" title="It doesn't open?">
+The tunnel must be **Healthy** in **Networking → Tunnels**. If it isn't, `docker compose logs cloudflared` says why. If the browser warns about the certificate, the domain is new at Cloudflare and its certificate isn't ready yet, or the address has more than one part before your domain: `tiberius.example.com` works, `tiberius.home.example.com` doesn't.
+</Aside>
+
+At home you can keep using `http://192.0.2.10:8028`. Both addresses open the same Tiberius.
+
+## With your own reverse proxy
+
+Send your address to port 8028 of the server, and pass on these headers:
+
+| Header | What Tiberius uses it for |
 |:--|:--|
-| `Host` | Tiberius knows its own address |
-| `X-Forwarded-Proto` | It knows the address is HTTPS |
-| `X-Forwarded-For` | It knows who is on your network and who is outside |
+| `Host` | Its own address, in links and sign-ins |
+| `X-Forwarded-Proto` | Whether the address is `https` |
+| `X-Forwarded-For` | Who is at home and who is outside |
+
+<p class="checked">Checked December 2026: <a href="https://developers.cloudflare.com/tunnel/get-started/">Cloudflare Tunnel</a> · <a href="https://developers.cloudflare.com/fundamentals/manage-domains/add-site/">Add a domain</a> · <a href="https://developers.cloudflare.com/ssl/edge-certificates/universal-ssl/">Certificates</a></p>

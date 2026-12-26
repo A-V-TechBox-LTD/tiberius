@@ -10,7 +10,7 @@ import { importFile, preview, readFile } from "@/lib/transfer/import";
 
 const MOST = 100 * 1024 * 1024;
 const ids = z.array(z.number().int().positive()).max(2000);
-const body = z.object({ file: z.unknown(), take: z.object({ zones: ids, areas: ids, scenes: ids, flows: ids, dashboards: ids }).optional() });
+const body = z.object({ file: z.unknown(), take: z.object({ zones: ids, areas: ids, scenes: ids, flows: ids, dashboards: ids, floorplans: ids }).optional() });
 
 // An exported file: what is in it and what is here already; with `take`, imports those
 export async function POST(req: NextRequest) {

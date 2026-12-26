@@ -72,10 +72,10 @@ function Chooser({ areas, onAdd, onWeather }: { areas: Area[]; onAdd: (d: Draft[
   const other = useMemo((): Offer[] => {
     const some = all.slice(0, 4).map(x => x.options[0].ref);
     return ([
-      ["Clock and date", { type: "clock", show: "both", seconds: false }], ["Weather forecast", { type: "weather", days: 5 }],
+      ["Floorplan", { type: "floorplan" }], ["Clock and date", { type: "clock", show: "both", seconds: false }], ["Weather forecast", { type: "weather", days: 5 }],
       ["Heading", { type: "text", text: "Heading", size: "heading" }], ["Text", { type: "text", text: "A note", size: "text" }],
       [LIST, { type: "entities", entities: some }], ["Graph of several values", { type: "history", entities: [], hours: 24 }],
-      ["Picture or floor plan", { type: "picture", badges: [] }], ["Map of your zones", { type: "map" }],
+      ["Picture", { type: "picture", badges: [] }], ["Map of your zones", { type: "map" }],
     ] as [string, Draft][]).map(([label, draft]) => ({ key: label, label, draft }));
   }, [all]);
 
@@ -111,7 +111,7 @@ function Chooser({ areas, onAdd, onWeather }: { areas: Area[]; onAdd: (d: Draft[
     ...wants.map(({ w, found }) => ({ key: w.key, name: w.name, Icon: ICONS[w.icon] as React.ElementType, count: found.length })),
     ...(scenes.length ? [{ key: "scenes", name: "Scenes", Icon: Sparkles, count: scenes.length }] : []),
     ...(people.length ? [{ key: "people", name: "People", Icon: ICONS.users as React.ElementType, count: people.length }] : []),
-    { key: "other", name: "Clock, weather, text", Icon: Clock },
+    { key: "other", name: "Floorplan, clock, weather", Icon: Clock },
   ];
   const extra = EXTRA.includes(kind);
   const wide = !list.length;   // scenes, clock…: no device to choose first

@@ -4,7 +4,7 @@
 // - kiosks: one /api/kiosk/<token>/events stream per wall screen, with only what its dashboard shows.
 interface LiveClient { send: (chunk: string) => void; userId: number | null }   // userId: who is signed in
 // told: integration → whether the screen was told that it isn't answering
-export interface KioskClient { dashboardId: number; devices: Set<string>; peopleMap: boolean; graphs: Set<string>; told: Map<number, boolean>; send: (chunk: string) => void }
+export interface KioskClient { dashboardId: number; devices: Set<string>; peopleMap: boolean; plan: boolean; graphs: Set<string>; told: Map<number, boolean>; send: (chunk: string) => void }
 interface LiveState { clients: Set<LiveClient>; kiosks: Set<KioskClient>; stopping: boolean }
 
 const g = globalThis as { __webappLive?: LiveState };
@@ -30,6 +30,13 @@ export function sendToSignedIn(event: string, data: unknown) {
 export function sendToUser(userId: number, event: string, data: unknown) {
   const chunk = sse(event, data);
   for (const c of live.clients) if (c.userId === userId) c.send(chunk);
+}
+
+// The floorplan was saved: the wall screens that show it read it again, and so do the pages of who is signed in (from: the
+// page it was changed on)
+export function floorplanChanged(from?: string) {
+  sendToSignedIn("floorplan", { from: from ?? null });
+  for (const k of live.kiosks) if (k.plan) k.send(sse("layout", {}));
 }
 
 // A dashboard was saved or removed: its wall screens read it again

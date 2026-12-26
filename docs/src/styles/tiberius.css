@@ -2,6 +2,7 @@
 	--sl-content-width: 64rem;
 	--sl-text-h1: var(--sl-text-3xl);
 	--sl-text-h2: var(--sl-text-2xl);
+	--sl-text-h3: var(--sl-text-xl);
 	--sl-color-accent-low: #1f2050;
 	--sl-color-accent: #6b6ef9;
 	--sl-color-accent-high: #c6c8ff;

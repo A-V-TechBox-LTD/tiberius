@@ -20,11 +20,15 @@ You need an administrator of your Microsoft Entra ID, and Tiberius on an [HTTPS 
 
 </Steps>
 
-## Settings
+## In Tiberius
+
+Open **Configuration → Connectivity → Microsoft 365** and enter what you copied. Or in Docker, add to `.env`:
+
+<Example of="m365" />
 
 <Settings of="m365" />
 
-<Example of="m365" />
+Then run `docker compose up -d`.
 
 ## Add people
 

@@ -48,13 +48,15 @@ Look for "SMTP" in your provider's help. You need the server's name, its port, a
 </TabItem>
 </Tabs>
 
-## Settings
+## Add it
 
-<Settings of="smtp" />
+In Tiberius, open **Configuration → Connectivity → Email Settings**. In Docker, add to `.env`:
 
 <Example of="smtp" />
 
-A value set here is locked in **Configuration → Connectivity → Email Settings**. Test it there.
+<Settings of="smtp" />
+
+Then run `docker compose up -d`. Send a test in **Email Settings**.
 
 
 <p class="checked">Checked December 2026: <a href="https://support.google.com/accounts/answer/185833">Google</a> · <a href="https://learn.microsoft.com/en-us/exchange/clients-and-mobile-in-exchange-online/authenticated-client-smtp-submission">Microsoft SMTP AUTH</a> · <a href="https://techcommunity.microsoft.com/blog/exchange/reminder-smtp-auth-basic-authentication-will-be-disabled-by-default-soon/4583078">Microsoft's timeline</a></p>

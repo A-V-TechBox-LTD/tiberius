@@ -13,27 +13,28 @@ docker compose logs --tail 100 tiberius
 
 | What you see | What to do |
 |:--|:--|
-| `[db] Database setup failed` | Check the `TIBERIUS_DB_` settings, and that the database is running |
-| A line with `[variables]` | `added` and `updated` are normal. Anything else: that setting is wrong or missing |
+| `[db] Database setup failed` | Check the `TIBERIUS_DB_` variables, and that the database server accepts connections from this server |
+| A line with `[variables]` | `added` and `updated` are normal. Anything else names the variable that is wrong or missing |
 | `saved with another TIBERIUS_ENCRYPTION_KEY` | Put the old key back, or enter that password again |
 
-## Settings
+## Variables
 
 | What you see | What to do |
 |:--|:--|
-| A changed setting does nothing | It must be in both files. Then run `docker compose up -d` |
+| A changed variable does nothing | Run `docker compose up -d`. If your `docker-compose.yml` has a list under `environment:`, the variable must be there too |
 | A changed admin password does nothing | The account is created once. Change it in **Configuration → Security** |
-| A field in Tiberius is locked | It is set in `.env`. Press its lock to see by which setting |
+| A field in Tiberius is locked | It is set in `.env`. Press its lock to see by which variable |
 
 ## Devices and services
 
 | What you see | What to do |
 |:--|:--|
 | Devices aren't found | The server must be on the same network, with `network_mode: host` |
+| Only some cameras play at once | Browsers limit how many videos an `http://` address can play. Open Tiberius at its [HTTPS address](../../guides/https/) and all of them play |
 | A device was found, then lost | Give it a fixed IP address in your router |
 | Spotify refuses the address | The Redirect URI must match exactly, and be [HTTPS](../../guides/https/) |
 | Spotify answers 403 | Add that person under [User Management](../../integrations/spotify/#other-peoples-accounts) |
 | Tuya stopped after some months | [Extend the free trial](../../integrations/tuya/#if-something-is-wrong) |
-| Shelly stopped after a new password | [Get the new key](../../integrations/shelly/#get-your-cloud-key) |
+| Shelly stopped after a new password | [Get the new key](../../integrations/shelly/), under **In Docker**. If you signed in to Shelly, sign in again |
 | A flow says **Stopped: what flows do keeps starting this flow** | It starts itself, alone or through another flow. Change what starts it, or what it does |
 | No notifications | [Check the steps](../../guides/notifications/) |

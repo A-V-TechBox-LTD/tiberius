@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useDateTime } from "@/components/DateTimeProvider";
 import type { Series } from "@/lib/dashboards/samples";
 import { bandAt, type Bands } from "@/lib/dashboards/types";
@@ -29,26 +29,6 @@ function Lines({ lines, start, end, lo, hi }: { lines: { color?: string; pieces:
   );
 }
 
-// A value that counts up from nothing when it appears, and to its next one when it changes. Only the text on the screen
-// runs; the value itself is in the page at once
-export function Count({ value }: { value: string }) {
-  const text = useRef<HTMLSpanElement>(null), at = useRef(0);
-  useLayoutEffect(() => {
-    const el = text.current, to = Number(value);
-    if (!el || !/^-?\d+(\.\d+)?$/.test(value)) return;
-    const from = at.current, digits = value.split(".")[1]?.length ?? 0;
-    if (from === to || matchMedia("(prefers-reduced-motion: reduce)").matches) { at.current = to; return; }
-    let frame = 0, began: number | null = null;
-    const show = (part: number) => { at.current = part === 1 ? to : from + (to - from) * (1 - (1 - part) ** 3); el.textContent = part === 1 ? value : at.current.toFixed(digits); };
-    const step = (now: number) => { began ??= now; const part = Math.min(1, (now - began) / GAUGE_MS); show(part); if (part < 1) frame = requestAnimationFrame(step); };
-    show(0);
-    frame = requestAnimationFrame(step);
-    return () => { cancelAnimationFrame(frame); el.textContent = value; };
-  }, [value]);
-  return <span ref={text}>{value}</span>;
-}
-
-const GAUGE_MS = 1000;       // as .gauge-in in globals.css
 const GAP_MS = 35 * 60_000;   // a steady value is saved every 15 minutes
 const SLOTS = 120;           // a longer time comes averaged into this many (seriesOf)
 const fmt = (v: number) => String(Math.round(v * 10) / 10);
@@ -114,16 +94,26 @@ export function LineChart({ series, hours, className }: { series: { name: string
 export const BAND_COLORS = { red: "var(--color-destructive)", yellow: "light-dark(#f2a600, #d28e05)", green: "var(--color-success)" };
 
 const HALF_RING = "M 10 50 A 40 40 0 0 1 90 50";
+// What is filled comes from below the ring's left end, out of sight, so that it grows from nothing with a round tip
+const BELOW = 12, FILLED = `M 10 ${50 + BELOW} L 10 50 A 40 40 0 0 1 90 50`, LONG = BELOW + 40 * Math.PI;
 
-// A half ring from min to max, coloured by the band the value is in (bandAt)
+// A half ring from min to max, coloured by the band the value is in (bandAt). It is empty until the page around it is drawn,
+// then fills calmly, and glides to each new value; while the page is still being built it would jerk
 export function GaugeArc({ value, min, max, bands, color }: { value: number | null; min: number; max: number; bands?: Bands; color?: string | null }) {
-  const f = value === null ? 0 : Math.min(1, Math.max(0, (value - min) / ((max - min) || 1)));
+  const [drawn, setDrawn] = useState(false), shape = useId();
+  useEffect(() => {
+    let later: ReturnType<typeof setTimeout>;
+    const frame = requestAnimationFrame(() => { later = setTimeout(() => setDrawn(true)); });
+    return () => { cancelAnimationFrame(frame); clearTimeout(later); };
+  }, []);
+  const f = value === null || !drawn ? 0 : Math.min(1, Math.max(0, (value - min) / ((max - min) || 1)));
   const band = value === null || !bands ? null : BAND_COLORS[bandAt(bands, value)];
   return (
     <svg viewBox="0 0 100 56" className="h-full w-full" aria-hidden>
+      <clipPath id={shape}><path d="M 0 0 H 100 V 50 H 94.5 A 4.5 4.5 0 0 1 85.5 50 H 14.5 A 4.5 4.5 0 0 1 5.5 50 H 0 Z" /></clipPath>
       <path d={HALF_RING} fill="none" stroke="var(--color-muted)" strokeWidth={9} strokeLinecap="round" />
-      {/* The part that is filled, as a dash: it sweeps up when it appears and on to each new value */}
-      <path d={HALF_RING} pathLength={1} fill="none" strokeWidth={9} strokeLinecap="round" className="gauge-in" style={{ stroke: band ?? color ?? "var(--color-primary)", strokeDasharray: `${f.toFixed(4)} 2`, opacity: f > 0 ? 1 : 0 }} />
+      <path d={FILLED} clipPath={`url(#${shape})`} fill="none" strokeWidth={9} strokeLinecap="round" strokeDasharray={`${LONG} ${2 * LONG}`} className="gauge"
+        style={{ stroke: band ?? color ?? "var(--color-primary)", strokeDashoffset: f > 0 ? (LONG - BELOW) * (1 - f) : LONG }} />
     </svg>
   );
 }

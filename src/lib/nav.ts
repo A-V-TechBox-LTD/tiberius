@@ -1,4 +1,4 @@
-import { Bell, Cable, ClipboardList, Clock, DatabaseBackup, Cpu, House, LayoutDashboard, MonitorSmartphone, MapPin, Palette, PlugZap, Settings, ShieldCheck, SunMoon, Stamp, UsersRound, Workflow } from "lucide-react";
+import { Bell, Cable, ClipboardList, Clock, DatabaseBackup, Cpu, House, LayoutDashboard, Map, MonitorSmartphone, MapPin, Palette, PlugZap, Settings, ShieldCheck, SunMoon, Stamp, UsersRound, Workflow } from "lucide-react";
 
 export interface NavItem { href: string; label: string; icon: React.ElementType; exact?: boolean; admin?: boolean }   // admin: only administrators see it, and its page lets in nobody else
 
@@ -34,6 +34,7 @@ const SECTIONS: { title: string; items: NavItem[] }[] = [
     title: "Configuration", items: [
       { href: "/configuration/audit", label: "Audit", icon: ClipboardList, admin: true },
       { href: "/configuration/connectivity", label: "Connectivity", icon: Cable, admin: true },
+      { href: "/configuration/floorplan", label: "Floorplan", icon: Map },
       { href: "/configuration/security", label: "Security", icon: ShieldCheck, admin: true },
       { href: "/configuration/settings", label: "Settings", icon: Settings },
     ],

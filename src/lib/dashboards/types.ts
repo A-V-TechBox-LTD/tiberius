@@ -2,6 +2,7 @@
 // webapp_dashboards.layout. Cards follow Home Assistant's: each shows one entity (a device's control or reading) or
 // several, with a name, icon and colour of its own when wanted.
 import { z } from "zod";
+import type { Floorplan } from "@/lib/floorplan/types";
 import { ALERT_RULES, type AlertRule } from "@/lib/integrations/state";
 
 export const PEOPLE = 0;
@@ -20,7 +21,7 @@ export const refKey = (r: EntityRef) => `${r.integrationId}:${r.deviceId}`;
 export const entityKey = (r: EntityRef) => `${refKey(r)}${r.control ? `:c:${r.control}` : r.reading ? `:r:${r.reading}` : ""}`;
 
 export const CARD_TYPES = [
-  "tile", "device", "button", "entities", "sensor", "history", "gauge", "thermostat", "camera", "vacuum", "media", "picture", "map", "weather", "clock", "text",
+  "tile", "device", "button", "entities", "sensor", "history", "gauge", "thermostat", "camera", "vacuum", "media", "picture", "floorplan", "map", "weather", "clock", "text",
 ] as const;
 export type CardType = (typeof CARD_TYPES)[number];
 
@@ -141,11 +142,16 @@ export function startBands(low: boolean, min: number, max: number): Bands {
 export const MAX_VIDEOS = 2;
 export const MAX_VIDEOS_WALL = 4;   // a wall screen has one page open and one other connection (its live events)
 
-// Every entity a card shows (to check a wall screen only touches its own devices, and to read them)
-export function refsOf(c: Card): EntityRef[] {
+export const planRefs = (plan: Floorplan | null | undefined): EntityRef[] => plan?.items.flatMap(i => i.entity ? [i.entity] : []) ?? [];
+
+// Every entity a card shows (to check a wall screen only touches its own devices, and to read them). plan: the floorplan,
+// whose devices a Floorplan card shows
+export function refsOf(c: Card, plan: Floorplan | null | undefined): EntityRef[] {
+  if (c.type === "floorplan") return planRefs(plan);
   return [c.entity, c.current, ...(c.entities ?? []), ...(c.badges ?? []).map(b => b.entity)].filter((r): r is EntityRef => !!r);
 }
-export const layoutRefs = (l: Layout) => l.pages.flatMap(p => p.cards.flatMap(refsOf));
+export const layoutRefs = (l: Layout, plan: Floorplan | null | undefined) => l.pages.flatMap(p => p.cards.flatMap(c => refsOf(c, plan)));
+export const showsPlan = (l: Layout) => l.pages.some(p => p.cards.some(c => c.type === "floorplan"));
 
 // Cards with a graph read their entities' history
 export const graphRefs = (c: Card): EntityRef[] => c.type === "history" ? c.entities ?? [] : c.type === "sensor" ? (c.graph !== false && c.entity ? [c.entity] : [])
@@ -160,7 +166,7 @@ export function freePlace(cards: Card[], w: number, h: number) {
 
 const SIZES: Record<Exclude<CardType, "tile">, [number, number]> = {
   device: [6, 5], button: [3, 3], entities: [6, 7], sensor: [5, 4], history: [10, 7], gauge: [4, 4], thermostat: [6, 6],
-  camera: [10, 9], vacuum: [10, 12], media: [10, 6], picture: [12, 14], map: [10, 9], weather: [10, 5], clock: [7, 4], text: [12, 2],
+  camera: [10, 9], vacuum: [10, 12], media: [10, 6], picture: [12, 14], floorplan: [18, 14], map: [10, 9], weather: [10, 5], clock: [7, 4], text: [12, 2],
 };
 const PART_ROWS: Record<Part, number> = { toggle: 0, slider: 1, buttons: 1, presets: 1, graph: 3 };
 
@@ -185,7 +191,7 @@ export const isEmpty = (c: Card) => c.type === "picture" ? !c.imageId : (c.type 
 
 // When a card counts on its page's button. Until v0.1.217 cameras, sensors, vacuums… were saved as "never" without anyone
 // choosing it: on those it means automatic. A "Never" that was chosen is saved as "silent"
-const CHOSEN = ["tile", "device", "button", "entities", "picture"];
+const CHOSEN = ["tile", "device", "button", "entities", "picture", "floorplan"];
 export const ruleOf = (c: Pick<Card, "type" | "alert">): AlertRule => c.alert === "silent" ? "never" : c.alert === "never" && !CHOSEN.includes(c.type) ? "auto" : c.alert as AlertRule;
 export const savedRule = (rule: AlertRule) => rule === "never" ? "silent" : rule;
 

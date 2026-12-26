@@ -1412,3 +1412,11 @@ Check: `docker buildx build --platform linux/amd64,linux/arm64 .` without binfmt
 - Backup's note was squeezed into four broken lines beside the tabs at 1280 px: a text that must be read never shares the row of the tabs.
 - Notifications and Backup use CSS columns instead of `Pack`: they have a line between them of the full height, and `Pack` places cards absolutely.
 - Test pitfall: with twelve pages loading at once, headless Chromium photographed the switches with a black outline. Loaded one after the other they are right; look twice before changing styles.
+
+## Floorplan, calmer gauges, documentation for beginners (v0.1.239)
+
+- Floorplan: asked for by the user after four drawings. See conventions, "Floorplan".
+- Gauges: compared with Home Assistant's `ha-gauge` source. The difference was not the length (both 1 s) but when it starts (after the first draw), its curve (`ease` instead of fastest first) and the number, which doesn't run.
+- Documentation: the example files listed every variable, so a first installation looked like 120 lines. `env_file: .env` needs none of them named; seven values start it. `TIBERIUS_DB_HOST=127.0.0.1` read as a database inside Tiberius: the example is another server now.
+- HomePod sounds need `user: "0"` with host networking (UDP 319 and 320), said on that page only.
+- Test pitfall: two runs of a browser test at once share the one floorplan and undo each other. Stop the first one before starting again.

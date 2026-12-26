@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { getClientIp } from "@/lib/client-ip";
 import { getIntegration } from "@/lib/integrations/store";
 import { touchScreen } from "@/lib/integrations/screen";
-import { kioskBy, kioskDevice, kioskDashboard } from "@/lib/dashboards/kiosk";
+import { kioskDevice } from "@/lib/dashboards/allowed";
+import { kioskBy, kioskDashboard } from "@/lib/dashboards/kiosk";
 
 // A touch on a wall display shown on this dashboard (?device=integrationId:deviceId)
 export async function POST(req: NextRequest, ctx: { params: Promise<{ token: string }> }) {

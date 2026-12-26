@@ -6,6 +6,7 @@ import type { DeviceMap } from "@/lib/dashboards/entities";
 import type { Series } from "@/lib/dashboards/samples";
 import type { Weather } from "@/lib/integrations/types";
 import { refKey, type EntityRef, type OnMap } from "@/lib/dashboards/types";
+import type { Floorplan } from "@/lib/floorplan/types";
 import type { Zone } from "@/lib/location/zone-types";
 import type { Device, DeviceControl } from "@/lib/integrations/types";
 import type { Videos } from "./use-videos";
@@ -25,6 +26,8 @@ export interface Dash {
   videos: Videos;                         // the cameras that play video now
   vacuumMap: (target: Target) => string;   // the map's address, with ?device=
   image: (id: number) => string;
+  plan: Floorplan | null;                 // the floorplan; null: not read yet
+  planImage: (id: number) => string;
   series: Record<string, Series>;         // "entityKey@hours"
   weather: { data: Weather | null; error?: string } | undefined;
   zones: Zone[];

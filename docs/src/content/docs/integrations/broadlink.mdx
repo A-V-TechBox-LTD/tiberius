@@ -21,15 +21,6 @@ Controlled on your own network. RM remotes learn the buttons of your infrared re
 ## Add it
 
 <Tabs syncKey="way">
-<TabItem label="With settings">
-
-<Settings of="broadlink" />
-
-<Example of="broadlink" />
-
-Then run `docker compose up -d`.
-
-</TabItem>
 <TabItem label="In Tiberius">
 
 <Steps>
@@ -39,6 +30,17 @@ Then run `docker compose up -d`.
 3. Paste the IP addresses, one per line.
 
 </Steps>
+
+</TabItem>
+<TabItem label="In Docker">
+
+Add to `.env`:
+
+<Example of="broadlink" />
+
+<Settings of="broadlink" />
+
+Then run `docker compose up -d`.
 
 </TabItem>
 </Tabs>

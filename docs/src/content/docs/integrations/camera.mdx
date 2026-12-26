@@ -2,7 +2,7 @@
 title: Camera
 description: Any camera with an RTSP address.
 ---
-import { Steps, Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import { Steps, Tabs, TabItem } from '@astrojs/starlight/components';
 import Settings from '../../../components/Settings.astro';
 import Example from '../../../components/Example.astro';
 
@@ -21,15 +21,6 @@ Live video straight from the camera, without a camera server.
 ## Add it
 
 <Tabs syncKey="way">
-<TabItem label="With settings">
-
-<Settings of="camera" />
-
-<Example of="camera" />
-
-Then run `docker compose up -d`.
-
-</TabItem>
 <TabItem label="In Tiberius">
 
 <Steps>
@@ -42,8 +33,15 @@ Then run `docker compose up -d`.
 </Steps>
 
 </TabItem>
+<TabItem label="In Docker">
+
+Add to `.env`, with a new number for each camera:
+
+<Example of="camera" />
+
+<Settings of="camera" />
+
+Then run `docker compose up -d`.
+
+</TabItem>
 </Tabs>
-
-For more cameras, go on with `TIBERIUS_CAMERA_2_NAME`, `TIBERIUS_CAMERA_2_URL` and so on.
-
-<Aside>Over plain `http`, a browser shows 2 of these videos at once on a dashboard, and 4 on a wall screen. Over [HTTPS](../../guides/https/) there is no limit.</Aside>

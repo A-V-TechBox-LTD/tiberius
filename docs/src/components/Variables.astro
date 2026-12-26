@@ -1,7 +1,8 @@
 ---
+// Every optional variable, a tab for each subject; the needed ones are in the .env of the Install page
 import settings from '../data/settings.json';
 import Settings from './Settings.astro';
-import type { Group } from '../data/files';
+import { needed, type Group } from '../data/files';
 import { TabItem, Tabs } from '@astrojs/starlight/components';
 const sets: [string, Group[]][] = [
 	['General', ['basics', 'db', 'home']],
@@ -15,7 +16,10 @@ const sets: [string, Group[]][] = [
 <Tabs>
 	{sets.map(([label, groups]) => (
 		<TabItem label={label}>
-			{groups.map(g => <><p class="settings-title"><a href={`../../${settings[g].page}/`}>{settings[g].title}</a></p><Settings of={g} /></>)}
+			{groups.map(g => {
+				const { title, page } = settings[g] as { title: string; page?: string };
+				return <><p class="settings-title">{page ? <a href={`../../${page}/`}>{title}</a> : title}</p><Settings of={g} without={needed} /></>;
+			})}
 		</TabItem>
 	))}
 </Tabs>

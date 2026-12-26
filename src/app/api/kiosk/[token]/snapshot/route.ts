@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getIntegration } from "@/lib/integrations/store";
 import { cameraSnapshot } from "@/lib/integrations/camera";
-import { kioskDevice, kioskDashboard } from "@/lib/dashboards/kiosk";
+import { kioskDevice } from "@/lib/dashboards/allowed";
+import { kioskDashboard } from "@/lib/dashboards/kiosk";
 
 // A camera on the wall screen (?device=integrationId:deviceId)
 export async function GET(req: NextRequest, ctx: { params: Promise<{ token: string }> }) {

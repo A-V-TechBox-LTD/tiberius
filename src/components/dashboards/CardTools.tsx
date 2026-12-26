@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { createPortal } from "react-dom";
-import { AlignCenter, AlignLeft, ArrowDown, ArrowUp, Bell, Check, Clock, Copy, Cpu, Ellipsis, Gauge, GripVertical, ImageUp, LayoutGrid, Minus, Palette, Pencil, Plus, Sparkles, Thermometer, Trash2, UsersRound, X } from "lucide-react";
+import { AlignCenter, AlignLeft, ArrowDown, ArrowUp, Bell, Check, Clock, Copy, Cpu, Ellipsis, Gauge, GripVertical, ImageUp, LayoutGrid, Map as MapIcon, Minus, Palette, Pencil, Plus, Sparkles, Thermometer, Trash2, UsersRound, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -74,12 +75,12 @@ export function CardTools({ card, grid, areas, phone, full, uploadImage, onChang
   const set = (patch: Partial<Card>) => onChange({ ...card, ...patch });
   const listed = card.type === "entities" || card.type === "history";
   const scene = card.type === "button" && card.action === "scene";
-  const single = !listed && !scene && !["picture", "map", "weather", "clock", "text"].includes(card.type);
+  const single = !listed && !scene && !["picture", "floorplan", "map", "weather", "clock", "text"].includes(card.type);
   const r = resolve(card.entity, devices);
   const styles = single ? stylesOf(card.entity, devices) : [];
 
   const options: Partial<Record<Card["type"], [string, React.ElementType]>> = {
-    gauge: ["Colours", Gauge], map: ["People", UsersRound], clock: ["Shows", Clock], weather: ["Days", Clock], picture: ["Picture", ImageUp], history: ["Time", Clock],
+    gauge: ["Colours", Gauge], map: ["People", UsersRound], clock: ["Shows", Clock], weather: ["Days", Clock], picture: ["Picture", ImageUp], floorplan: ["Floorplan", MapIcon], history: ["Time", Clock],
     ...(card.type === "sensor" && card.graph !== false ? { sensor: ["Time", Clock] } : {}), ...(card.parts?.includes("graph") ? { tile: ["Time", Clock] } : {}),
   };
   const option = options[card.type];
@@ -411,6 +412,7 @@ function OptionsPanel({ card, areas, set, uploadImage }: { card: Card; areas: Ar
     </div>
   );
   if (card.type === "gauge") return <GaugeColours card={card} set={set} />;
+  if (card.type === "floorplan") return <Button asChild variant="outline" className="self-start"><Link href="/configuration/floorplan"><Pencil className="mr-1.5 h-4 w-4" />Edit the floorplan</Link></Button>;
   if (card.type === "picture") return <PicturePanel card={card} areas={areas} set={set} uploadImage={uploadImage} />;
   return <div className="flex flex-col">{HOURS.map(([h, label]) => <Choice key={h} on={(card.hours ?? 24) === h} onClick={() => set({ hours: h })}>{label}</Choice>)}</div>;
 }

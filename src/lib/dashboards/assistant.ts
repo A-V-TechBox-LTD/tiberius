@@ -22,7 +22,7 @@ A card shows one thing. It is one of these:
 - A device or one of its values: ref, and value for one of its values (from read_devices). show is the way it looks, one of those read_devices gives for it; left out, a good one is chosen. A person (kind person) is a ref like a device: their card says where they are and since when, and a list of all of them is "who is home". A device's own card already has its switch, slider, player, live picture or map.
 - type "heading": a title above the cards that follow it, with text. "text": a note, with text.
 - type "list": several devices or values in one card, one line each (values). "graph": several numbers in one graph (values, hours).
-- type "clock"; "weather" (days: 0 to 7 days ahead); "map" (the household's zones; people: true also shows where people are on it); "scene": a button that starts a scene (scene: its id).
+- type "clock"; "weather" (days: 0 to 7 days ahead); "map" (the household's zones; people: true also shows where people are on it); "floorplan" (the picture of the home with its devices on it, made in Configuration → Floorplan); "scene": a button that starts a scene (scene: its id).
 
 Any card can also have: name (instead of its own), icon (${Object.keys(ICONS).join(", ")}), color (${Object.keys(COLORS).join(", ")}, or state: by what it is now), alert (when it counts on its page's button: ${ALERT_RULES.map(r => r.value).join(", ")}), hours (a graph's length, up to 168), min and max (a gauge), warn (a gauge turns yellow and red when it is low, such as a battery, or high; yellow and red are where; a battery's gauge already warns when low). Leave them out unless they add something: the defaults are good.
 

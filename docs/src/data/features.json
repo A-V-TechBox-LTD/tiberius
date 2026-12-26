@@ -66,11 +66,15 @@
 			},
 			{
 				"name": "Cards",
-				"text": "Tiles, switches, blinds, gauges, graphs, history, thermostat, camera, vacuum map, media player, floor plan, map, people, weather, clock and text."
+				"text": "Tiles, switches, blinds, gauges, graphs, history, thermostat, camera, vacuum map, media player, floorplan, map, people, weather, clock and text."
 			},
 			{
 				"name": "Pages",
 				"text": "Up to 20 pages, with buttons that count lights on, open blinds and alerts."
+			},
+			{
+				"name": "Floorplan",
+				"text": "Your devices on a picture of your home. Press a light and its room lights up; blinds, cameras and vacuums open their controls."
 			},
 			{
 				"name": "Wall screens",

@@ -18,18 +18,19 @@ See and control what plays, whoever started it. Flows can play doorbell and aler
 
 </Steps>
 
+## For sounds and Spotify
+
+HomePods need two network ports that only the root user may open. To play on them, add this line under `tiberius` in `docker-compose.yml` and run `docker compose up -d`:
+
+```yaml
+    user: "0"
+```
+
+Without it you still see and control what plays.
+
 ## Add it
 
 <Tabs syncKey="way">
-<TabItem label="With settings">
-
-<Settings of="homepod" />
-
-<Example of="homepod" />
-
-Then run `docker compose up -d`.
-
-</TabItem>
 <TabItem label="In Tiberius">
 
 <Steps>
@@ -41,11 +42,21 @@ Then run `docker compose up -d`.
 </Steps>
 
 </TabItem>
+<TabItem label="In Docker">
+
+Add to `.env`:
+
+<Example of="homepod" />
+
+<Settings of="homepod" />
+
+Then run `docker compose up -d`.
+
+</TabItem>
 </Tabs>
 
-<Aside type="tip" title="No sound?">Press **Test sound** on the HomePod's page. If it says the clock couldn't start, another program on the server uses UDP port 319 or 320. If it says the HomePod isn't following the clock, the HomePod can't reach the server: allow UDP ports 319 and 320 in the server's firewall.</Aside>
+<Aside type="tip" title="No sound?">Press **Test sound** on the HomePod's page. If it says the clock couldn't start, the line above is missing, or another program on the server uses UDP port 319 or 320. If it says the HomePod isn't following the clock, allow UDP ports 319 and 320 in the server's firewall.</Aside>
 
 To play Spotify on a HomePod, see [Spotify](../spotify/#play-on-homepods).
-
 
 <p class="checked">Checked December 2026: <a href="https://support.apple.com/guide/homepod/let-others-play-audio-apdb68d3dec5/homepod">Apple: let others play audio on HomePod</a></p>

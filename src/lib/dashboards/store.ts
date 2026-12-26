@@ -4,9 +4,10 @@ import { deleteTalk } from "@/lib/ai-chat/talks";
 import { db } from "@/lib/db";
 import { dashboard_images, dashboard_numbers, dashboard_old_numbers, dashboards } from "@/lib/db/schema";
 import { dashboardChanged } from "@/lib/live";
+import type { Floorplan } from "@/lib/floorplan/types";
 import { COLS, EMPTY_LAYOUT, readLayout, type Layout } from "./types";
 
-export interface Dashboard { id: number; name: string; token: string; layout: Layout; updatedAt: string | null }
+export interface Dashboard { id: number; name: string; token: string; layout: Layout; updatedAt: string | null; plan?: Floorplan }   // plan: for a wall screen that shows the floorplan
 
 export const newToken = () => crypto.randomBytes(32).toString("base64url");
 export const stored = (layout: Layout) => JSON.stringify({ ...layout, grid: COLS });
@@ -83,7 +84,7 @@ export async function createDashboard(name: string, bar = true) {
   return res.insertId;
 }
 
-const UNDO_MS = 24 * 3600_000;
+export const UNDO_MS = 24 * 3600_000;
 
 // Saves the name and layout; pictures no card uses any more are removed after a day (Undo may bring the card back)
 export async function saveDashboard(id: number, data: { name?: string; layout?: Layout }) {
@@ -119,6 +120,15 @@ export function imageType(data: Buffer): (typeof IMAGE_TYPES)[number] | null {
   if (data[0] === 0xff && data[1] === 0xd8 && data[2] === 0xff) return "image/jpeg";
   if (data.subarray(0, 4).toString("latin1") === "RIFF" && data.subarray(8, 12).toString("latin1") === "WEBP") return "image/webp";
   return null;
+}
+
+// A picture sent by a form (field "file"), or what is wrong with it
+export async function uploadedImage(req: Request): Promise<{ type: string; data: Buffer } | string> {
+  const file = (await req.formData().catch(() => null))?.get("file");
+  if (!(file instanceof File)) return "Choose a picture";
+  if (file.size > IMAGE_MAX) return "The picture is larger than 5 MB";
+  const data = Buffer.from(await file.arrayBuffer()), type = imageType(data);
+  return type ? { type, data } : "Use a PNG, JPEG or WebP picture";
 }
 
 export async function addImage(dashboardId: number, type: string, data: Buffer) {

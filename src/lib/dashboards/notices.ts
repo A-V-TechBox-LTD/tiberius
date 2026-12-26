@@ -2,6 +2,7 @@
 // many lights (amber) and outlets or other switches (blue) are on, and blinds (teal) not closed.
 import { attentionOf, faultOf, isLight, isOpenCover, powerSwitchesOf, trackedOf } from "@/lib/integrations/state";
 import type { Reading } from "@/lib/integrations/types";
+import type { Floorplan } from "@/lib/floorplan/types";
 import { entityAlerting, type DeviceMap } from "./entities";
 import { refKey, refsOf, ruleOf, type Page } from "./types";
 
@@ -12,12 +13,12 @@ const many = (n: number, one: string, more: string) => `${n} ${n === 1 ? one : m
 
 // Each thing once, however many cards show it. A card's alert rule decides: automatic counts everything here, any other
 // only what it says, never nothing
-export function noticesOf(page: Page, devices: DeviceMap): Notice[] {
+export function noticesOf(page: Page, devices: DeviceMap, plan: Floorplan | null): Notice[] {
   const alerts = new Map<string, Notice["icon"]>(), lights = new Set<string>(), outlets = new Set<string>(), covers = new Set<string>();
   for (const card of page.cards) {
     const rule = ruleOf(card);
     if (rule === "never") continue;
-    for (const ref of refsOf(card)) {
+    for (const ref of refsOf(card, plan)) {
       const key = refKey(ref), entry = devices[key];
       if (!entry || entry.device.person) continue;
       const d = entry.device;

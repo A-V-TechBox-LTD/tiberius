@@ -1,5 +1,5 @@
 // Shared by the server and the page (no Node imports): the file of Configuration → Settings → Backup. Readable JSON: the zones, areas,
-// scenes, flows and dashboards as they are saved, with their own numbers, and under "uses" the name of everything those
+// scenes, flows, dashboards and floorplan as they are saved, with their own numbers, and under "uses" the name of everything those
 // numbers stand for, so that another Tiberius can find its own. Never a password, key or token.
 import { z } from "zod";
 import { areaInput } from "@/lib/location/area-types";
@@ -7,11 +7,12 @@ import { zoneInput } from "@/lib/location/zone-types";
 import { flowInput, type FlowGraph } from "@/lib/automations/flow-types";
 import { sceneInput } from "@/lib/automations/scene-input";
 import type { SceneAction } from "@/lib/automations/scene-types";
+import { floorplan } from "@/lib/floorplan/types";
 import { PEOPLE, gridLayout, type Card, type EntityRef } from "@/lib/dashboards/types";
 
-export const KINDS = ["zones", "areas", "scenes", "flows", "dashboards"] as const;   // in the order they are imported
+export const KINDS = ["zones", "areas", "scenes", "flows", "dashboards", "floorplans"] as const;   // in the order they are imported
 export type Kind = (typeof KINDS)[number];
-export const KIND_NAMES: Record<Kind, string> = { zones: "Zones", areas: "Areas", scenes: "Scenes", flows: "Flows", dashboards: "Dashboards" };
+export const KIND_NAMES: Record<Kind, string> = { zones: "Zones", areas: "Areas", scenes: "Scenes", flows: "Flows", dashboards: "Dashboards", floorplans: "Floorplan" };
 export type Taken = Record<Kind, number[]>;
 
 const id = z.number().int().positive();
@@ -24,6 +25,7 @@ export const ITEMS = {
   scenes: sceneInput.extend({ id }),
   flows: flowInput.extend({ id }),
   dashboards: gridLayout.extend({ id, name: z.string().trim().min(1).max(100) }),
+  floorplans: floorplan.extend({ id, name: z.string().max(100) }),   // there is one
 } satisfies Record<Kind, z.ZodType>;
 
 export const usesSchema = z.object({
@@ -37,8 +39,8 @@ const list = z.array(z.unknown()).max(2000).default([]);
 export const fileSchema = z.object({
   format: z.literal("tiberius"), version: z.number().int().positive(), exported: z.string().max(40).optional(),
   uses: usesSchema.prefault({}),
-  zones: list, areas: list, scenes: list, flows: list, dashboards: list,
-  images: z.array(z.object({ id, dashboard: id, data: z.string().max(8_000_000) })).max(500).default([]),   // the pictures on dashboards (base64)
+  zones: list, areas: list, scenes: list, flows: list, dashboards: list, floorplans: list,
+  images: z.array(z.object({ id, dashboard: z.number().int().nonnegative(), data: z.string().max(8_000_000) })).max(500).default([]),   // the pictures on dashboards (base64); dashboard 0: on the floorplan
 });
 export const VERSION = 1;
 
@@ -48,6 +50,7 @@ export interface Item {
   scenes: z.infer<typeof ITEMS.scenes>;
   flows: Omit<z.infer<typeof ITEMS.flows>, "graph"> & { graph: FlowGraph };
   dashboards: z.infer<typeof ITEMS.dashboards>;
+  floorplans: z.infer<typeof ITEMS.floorplans>;
 }
 
 // Everything an item refers to, one by one: what `to` answers takes its place
@@ -92,6 +95,10 @@ export const REWRITE: { [K in Kind]: (item: Item[K], to: To) => Item[K] } = {
   scenes: (s, to) => ({ ...s, actions: s.actions.map((x: SceneAction) => ({ ...x, ...to.device(x.integrationId, x.deviceId, x.deviceName) })) }),
   flows: (f, to) => ({ ...f, graph: { ...f.graph, cards: f.graph.cards.map(c => ({ ...c, params: rewriteParams(c.params, to) })) } }),
   dashboards: (d, to) => ({ ...d, pages: d.pages.map(p => ({ ...p, cards: p.cards.map(c => rewriteCard(c, to)) })) }),
+  floorplans: (p, to) => ({
+    ...p, imageId: p.imageId && (to.image(p.imageId) ?? null),
+    items: p.items.map(i => ({ ...i, ...(i.entity ? { entity: entity(i.entity, to) } : {}), ...(i.sceneId ? { sceneId: to.scene(i.sceneId) } : {}), ...(typeof i.light === "number" ? { light: to.image(i.light) } : {}) })),
+  }),
 };
 
 // What the page shows before an import. there: one with that name is here already; lost: things it uses that aren't here

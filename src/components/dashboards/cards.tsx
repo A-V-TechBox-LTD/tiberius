@@ -27,12 +27,16 @@ import type { Song } from "@/lib/integrations/types";
 import type { AlertRule } from "@/lib/integrations/state";
 import { formatWeekday } from "@/lib/datetime";
 import { cn } from "@/lib/utils";
+import { Plan } from "@/components/floorplan/Plan";
 import { CardIcon } from "./icons";
-import { Count, GaugeArc, LineChart } from "./charts";
+import { GaugeArc, LineChart } from "./charts";
 import { Fit, FitList, FitRow, Scaled } from "./Fit";
 import { setNumber, setSwitch, useDash, type Dash } from "./context";
 
 const MapView = dynamic(() => import("./MapView").then(m => m.MapView), { ssr: false, loading: () => <div className="h-full w-full bg-muted" /> });
+
+// Loaded when first opened; it draws cards itself
+const PlanMenu = dynamic(() => import("@/components/floorplan/PlanMenu").then(m => m.PlanMenu), { ssr: false });
 
 const NOBODY: OnMap[] = [];
 
@@ -298,7 +302,7 @@ function SensorCard({ card, dash }: { card: Card; dash: Dash }) {
           <Fit>{card.name || r.name}</Fit>
         </div>
         <Fit className="text-[2.3em] font-bold leading-none tabular-nums [@container(max-height:2.25rem)]:text-[min(60cqh,26cqi)]">
-          {off ? <span className="text-destructive">Offline</span> : now.number === null || now.number === undefined ? r.state : <Count value={String(now.number)} />}{!off && now.number !== null && now.unit && <span className="ml-1 text-[0.45em] font-medium text-muted-foreground">{now.unit}</span>}
+          {off ? <span className="text-destructive">Offline</span> : now.number === null || now.number === undefined ? r.state : now.number}{!off && now.number !== null && now.unit && <span className="ml-1 text-[0.45em] font-medium text-muted-foreground">{now.unit}</span>}
         </Fit>
         {graph && <div data-part="graph" className="flex min-h-0 w-full flex-1 flex-col [@container(max-height:5rem)]:hidden"><LineChart className="w-full flex-1 text-left" hours={hours} series={[{ name: card.name || r.name, unit: r.unit, points, color: color ?? undefined }]} /></div>}
       </div>
@@ -328,7 +332,7 @@ function GaugeCard({ card, dash }: { card: Card; dash: Dash }) {
         <div className="relative w-[min(100%,132cqh)]">
           <GaugeArc value={off ? null : r.number} min={card.min ?? 0} max={card.max ?? 100} bands={card.bands} color={card.color && card.color !== "state" ? colorOf(card, r) : null} />
           <p className="absolute inset-x-0 bottom-0 text-center text-[min(17cqi,24cqh)] font-bold leading-none tabular-nums">
-            {off ? <span className="text-[0.7em] text-destructive">Offline</span> : <>{now.number === null || now.number === undefined ? "—" : <Count value={String(now.number)} />}<span className="text-[0.5em] font-medium text-muted-foreground">{now.unit ? ` ${now.unit}` : ""}</span></>}
+            {off ? <span className="text-[0.7em] text-destructive">Offline</span> : <>{now.number === null || now.number === undefined ? "—" : now.number}<span className="text-[0.5em] font-medium text-muted-foreground">{now.unit ? ` ${now.unit}` : ""}</span></>}
           </p>
         </div>
         <Fit className="w-full shrink-0 pt-[0.2em] text-center text-[clamp(0.625rem,min(8cqi,13cqh),1.75rem)] leading-tight text-muted-foreground [@container(max-height:3rem)]:hidden">{card.name || r.name}</Fit>
@@ -553,7 +557,7 @@ function PictureCard({ card, dash }: { card: Card; dash: Dash }) {
     <Shell className="items-center justify-center bg-muted">
       {card.imageId ? (
         <div className="relative" style={ratio ? { aspectRatio: ratio, width: `min(100cqw, calc(100cqh * ${ratio}))` } : { width: "100%", height: "100%" }}>
-          {/* An uploaded floor plan; not a logo or icon, so no BrandMark */}
+          {/* An uploaded picture; not a logo or icon, so no BrandMark */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img ref={measure} src={dash.image(card.imageId)} alt={card.name || "Picture"} className="h-full w-full object-contain"
             onLoad={e => measure(e.currentTarget)} />
@@ -581,6 +585,14 @@ function Badge({ at, dash, rule }: { at: { entity: EntityRef; x: number; y: numb
   );
 }
 
+// The household's floorplan (Configuration → Floorplan): a press works as on its own page
+function FloorplanCard({ dash, natural }: { dash: Dash; natural?: boolean }) {
+  const [open, setOpen] = useState<string | null>(null);
+  if (!dash.plan) return <Shell><div className="h-full animate-pulse bg-muted/50" /></Shell>;
+  if (!dash.plan.imageId) return <Shell className={natural ? "h-40" : undefined}><p className={cn("m-auto text-center text-xs text-muted-foreground", pad)}>Add your floorplan in Configuration → Floorplan</p></Shell>;
+  const plan = <Plan plan={dash.plan} dash={dash} fit={natural ? "width" : "box"} open={open} onOpen={setOpen} panel={item => <PlanMenu item={item} onClose={() => setOpen(null)} />} />;
+  return natural ? plan : <Shell>{plan}</Shell>;
+}
 
 function WeatherCard({ card, dash }: { card: Card; dash: Dash }) {
   const { prefs } = useDateTime();
@@ -696,7 +708,8 @@ function unchanged(a: Drawn, b: Drawn) {
   return was.editing === now.editing && was.still === now.still && was.scenes === now.scenes
     && (c.type !== "weather" || was.weather === now.weather) && (c.type !== "map" || (was.zones === now.zones && (!c.people || was.onMap === now.onMap)))
     && (c.type !== "camera" || was.videos.playing.includes(c.id) === now.videos.playing.includes(c.id))
-    && refsOf(c).every(r => was.devices[refKey(r)] === now.devices[refKey(r)])
+    && (c.type !== "floorplan" || was.plan === now.plan)
+    && refsOf(c, now.plan).every(r => was.devices[refKey(r)] === now.devices[refKey(r)])
     && graphRefs(c).every(r => { const key = `${entityKey(r)}@${c.hours ?? 24}`; return was.series[key] === now.series[key]; });
 }
 
@@ -719,6 +732,7 @@ const CardOf = memo(function CardOf({ card, natural, dash }: Drawn) {
     case "vacuum": return <VacuumMapCard card={card} dash={dash} />;
     case "media": return <MediaCard card={card} dash={dash} />;
     case "picture": return <PictureCard card={card} dash={dash} />;
+    case "floorplan": return <FloorplanCard dash={dash} natural={natural} />;
     case "map": return <Shell><MapView zones={dash.zones} people={card.people ? dash.onMap : NOBODY} interactive={!dash.editing} /></Shell>;
     case "weather": return <WeatherCard card={card} dash={dash} />;
     case "clock": return <ClockCard card={card} />;

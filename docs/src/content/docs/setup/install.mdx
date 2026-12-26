@@ -1,31 +1,87 @@
 ---
 title: Install
 description: Install Tiberius with Docker.
-tableOfContents: false
 ---
 import { Steps, Aside } from '@astrojs/starlight/components';
-import Files from '../../../components/Files.astro';
+import Variables from '../../../components/Variables.astro';
 
-You need a Linux server with [Docker](https://docs.docker.com/engine/install/) on the same network as your devices, and a MySQL database.
+You need:
+
+- a Linux server with [Docker](https://docs.docker.com/engine/install/), on the same network as your devices
+- a MySQL or MariaDB server, with an empty database and a user for Tiberius
+
+<details>
+<summary>How to create the database and its user</summary>
+
+Run this in your database server, with your own password:
+
+```sql
+CREATE DATABASE tiberius;
+CREATE USER 'tiberius'@'%' IDENTIFIED BY 'password';
+GRANT ALL PRIVILEGES ON tiberius.* TO 'tiberius'@'%';
+```
+
+</details>
+
+## Start Tiberius
 
 <Steps>
 
-1. **Make a folder with these two files.** Press the copy button, then replace the placeholders.
+1. Make a folder, and in it a file named `docker-compose.yml`:
 
-   <Files />
+   ```yaml
+   services:
+     tiberius:
+       image: ghcr.io/claudeailab/tiberius
+       container_name: tiberius
+       restart: unless-stopped
+       network_mode: host
+       env_file: .env
+   ```
 
-   Only the first lines are needed to start. Remove the integrations you don't have, or add them later. [What each setting does](../settings/)
+2. In the same folder, make a file named `.env`:
 
-2. **Start it.**
+   ```ini
+   TIBERIUS_DB_HOST=192.0.2.5
+   TIBERIUS_DB_NAME=tiberius
+   TIBERIUS_DB_USER=tiberius
+   TIBERIUS_DB_PASSWORD='password'
+
+   TIBERIUS_ENCRYPTION_KEY=token
+
+   TIBERIUS_ADMIN_USERNAME=admin
+   TIBERIUS_ADMIN_PASSWORD='password'
+   ```
+
+   | Variable | What to enter |
+   |:--|:--|
+   | `TIBERIUS_DB_HOST` | The IP address of your database server. `127.0.0.1` only if it runs on the same server as Tiberius. |
+   | `TIBERIUS_DB_…` | The database, its user and that user's password. |
+   | `TIBERIUS_ENCRYPTION_KEY` | What `openssl rand -hex 32` prints. It protects saved passwords, so keep a copy. |
+   | `TIBERIUS_ADMIN_…` | The account you will sign in with. You choose both. |
+
+3. Start it:
 
    ```bash
    docker compose up -d
    ```
 
-3. **Open** `http://your-server:8028` and sign in with the admin username and password.
+4. Open `http://192.0.2.10:8028`, with your server's IP address, and sign in.
 
 </Steps>
 
-<Aside type="tip" title="Database in the same file?">
-Add `depends_on` with your database service, so that Tiberius waits for it. With `network_mode: host`, Tiberius reaches it at `127.0.0.1`, so publish its port there: `127.0.0.1:3306:3306`.
-</Aside>
+Next: [add your devices](../../integrations/), or [open Tiberius from anywhere](../../guides/https/).
+
+## Variables
+
+All of these are optional. Add the ones you want to `.env`, then run `docker compose up -d`. Integrations can also be added in Tiberius, without variables.
+
+<Variables />
+
+### Good to know
+
+- Put a password with `$`, `#` or spaces in single quotes.
+- `ENABLED=true` adds an integration. To remove it, remove it in Tiberius.
+- For a second one, add a number: `TIBERIUS_REOLINK_2_ENABLED`, `TIBERIUS_REOLINK_2_HOST` and so on. This works for Shelly, Tuya, Reolink, Frigate, UniFi, MQTT and Spotify.
+- The accounts are created once. Change their passwords later in **Configuration → Security**.
+- If your `docker-compose.yml` has a list under `environment:` instead of `env_file`, add the variable there too. Full examples: [docker-compose.yml](https://github.com/claudeailab/Tiberius/blob/main/docker-compose.yml) and [.env](https://github.com/claudeailab/Tiberius/blob/main/.env.example).

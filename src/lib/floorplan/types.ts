@@ -1,0 +1,48 @@
+// Shared by the server and the pages (no Node imports): the household's floorplan, one picture with the devices and scenes
+// placed on it. Made in Configuration → Floorplan; a dashboard's Floorplan card shows the same one.
+import { z } from "zod";
+import { isLight, powerSwitchesOf } from "@/lib/integrations/state";
+import type { Resolved } from "@/lib/dashboards/entities";
+import { switchOf } from "@/lib/dashboards/styles";
+import { entityRef, type EntityRef } from "@/lib/dashboards/types";
+
+export const MAX_PLACED = 200;
+const percent = z.number().min(0).max(100), id = z.number().int().positive();
+
+// A device (or one of its outlets) or a scene, where it is on the picture (percent from its left and top).
+// press: what a press does, when it isn't what is usual for it (pressOf). light: what is lit while a light is on: a picture
+// of the same plan with that light on, or nothing ("none"); left out, a glow around it
+export const placed = z.object({
+  id: z.string().min(1).max(40),
+  entity: entityRef.optional(), sceneId: id.optional(),
+  x: percent, y: percent,
+  press: z.enum(["switch", "menu"]).optional(),
+  light: z.union([z.literal("none"), id]).optional(),
+}).refine(p => !p.entity !== !p.sceneId, "A device or a scene");
+export type Placed = z.infer<typeof placed>;
+
+// ratio: the picture's width by its height, so that its place is known before it has loaded
+export const floorplan = z.object({ imageId: id.nullable(), ratio: z.number().min(0.05).max(20), items: z.array(placed).max(MAX_PLACED) });
+export type Floorplan = z.infer<typeof floorplan>;
+export const EMPTY_PLAN: Floorplan = { imageId: null, ratio: 1.5, items: [] };
+
+export const planImages = (p: Floorplan) => [p.imageId, ...p.items.map(i => i.light)].filter(x => typeof x === "number");
+
+// Whether what is placed is a light that is on, also a relay named after one
+export const isLamp = (r: Resolved) => !!r.entry && isLight(r.entry.device, r.control?.label);
+export const isLit = (r: Resolved) => r.online && r.on === true && isLamp(r);
+
+// What a press does: a scene or a single button runs, a light or an outlet is switched, all else opens its menu. A garage
+// door has a switch too, but one touch must not open it unless that was chosen
+export function pressOf(item: Placed, r: Resolved): "scene" | "button" | "switch" | "menu" {
+  if (item.sceneId) return "scene";
+  if (r.control?.type === "button") return "button";
+  if (!switchOf(r)) return "menu";
+  return item.press ?? (r.entry!.device.kind === "cover" ? "menu" : "switch");
+}
+
+// What a device puts in the list of what can be placed: itself, or each of its outlets
+export function placesOf(ref: EntityRef, r: Resolved): EntityRef[] {
+  const switches = r.entry ? powerSwitchesOf(r.entry.device) : [];
+  return switches.length > 1 ? switches.map(s => ({ ...ref, control: s.key })) : [ref];
+}

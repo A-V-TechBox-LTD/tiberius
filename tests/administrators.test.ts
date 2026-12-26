@@ -9,8 +9,8 @@ const files = (dir: string, name: string) => (readdirSync(dir, { recursive: true
 const configuration = (admin: boolean) => [...sectionsFor(admin).find(s => s.title === "Configuration")!.items, ...settingsFor(admin)].map(i => i.href);
 
 test("the menu shows the administrators' pages only to them", () => {
-  assert.deepEqual(configuration(false).map(h => h.split("/").at(-1)), ["settings", "visual", "notifications", "backup"]);
-  assert.deepEqual(configuration(true).map(h => h.split("/").at(-1)), ["audit", "connectivity", "security", "settings", "visual", "notifications", "backup", "branding", "timezone"]);
+  assert.deepEqual(configuration(false).map(h => h.split("/").at(-1)), ["floorplan", "settings", "visual", "notifications", "backup"]);
+  assert.deepEqual(configuration(true).map(h => h.split("/").at(-1)), ["audit", "connectivity", "floorplan", "security", "settings", "visual", "notifications", "backup", "branding", "timezone"]);
 });
 
 test("each of the administrators' pages, and those under it, asks for one", () => {

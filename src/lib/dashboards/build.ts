@@ -7,7 +7,7 @@ import { entitiesOf, parseNumber, resolve, titleOf, type DeviceMap, type EntityO
 import { TYPE_ONLY, inStyle, startCard, stylesOf } from "./styles";
 import { buttonSize, commonSize, COLORS, COLS, MAX_CARDS, MAX_PAGES, MAX_ROWS, freePlace, newCard, refKey, restyle, ruleOf, savedRule, sizeOf, startBands, type Card, type ColorKey, type Draft, type EntityRef, type Layout } from "./types";
 
-export const PLAIN = ["heading", "text", "clock", "weather", "map", "list", "graph", "scene"] as const;
+export const PLAIN = ["heading", "text", "clock", "weather", "map", "floorplan", "list", "graph", "scene"] as const;
 
 const value = z.object({ ref: z.string(), value: z.string().optional() });
 const spec = z.object({

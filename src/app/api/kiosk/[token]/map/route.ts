@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getIntegration } from "@/lib/integrations/store";
 import { vacuumMapResponse } from "@/lib/integrations/vacuum-map";
-import { kioskDevice, kioskDashboard } from "@/lib/dashboards/kiosk";
+import { kioskDevice } from "@/lib/dashboards/allowed";
+import { kioskDashboard } from "@/lib/dashboards/kiosk";
 
 // A vacuum's map on the wall screen (?device=integrationId:deviceId; &info=1: its rooms)
 export async function GET(req: NextRequest, ctx: { params: Promise<{ token: string }> }) {

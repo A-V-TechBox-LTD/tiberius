@@ -348,6 +348,44 @@ const editUser = async (p, name) => {
 };
 const addFrom = async (p, what, from) => { await p.getByRole("button", { name: `Add ${what}` }).click(); await p.getByRole("menuitem", { name: from }).click(); };
 
+// A flat seen from above, drawn: nobody's home. floors, then furniture with a shadow, then the walls
+const PLAN = (() => {
+  const box = (x, y, w, h, fill, r = 8, more = "") => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}" ${more}/>`;
+  const wood = "url(#wood)", tile = "url(#tile)", soft = "#7b8796", cloth = "#9aa5b3", oak = "#8d6f52", white = "#d5dae0";
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="800" viewBox="0 0 1400 800"><defs>
+    <pattern id="wood" width="120" height="28" patternUnits="userSpaceOnUse"><rect width="120" height="28" fill="#8a7059"/><path d="M0 0H120M0 14H120M40 0V14M95 14V28" stroke="#7a624d" stroke-width="1.5"/></pattern>
+    <pattern id="tile" width="40" height="40" patternUnits="userSpaceOnUse"><rect width="40" height="40" fill="#7d8792"/><path d="M0 0H40M0 0V40" stroke="#6c7681" stroke-width="2"/></pattern>
+    <filter id="up" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="5" dy="7" stdDeviation="7" flood-opacity=".45"/></filter></defs>
+    <rect width="1400" height="800" fill="#5f7a5c"/>${box(20, 20, 1360, 760, "#3b424b", 4)}
+    ${box(40, 40, 640, 400, wood, 0)}${box(40, 460, 400, 300, wood, 0)}${box(460, 460, 220, 300, tile, 0)}${box(700, 40, 380, 300, tile, 0)}${box(700, 360, 380, 400, wood, 0)}${box(1100, 40, 260, 720, "#a39a8c", 0)}
+    <g filter="url(#up)">
+      ${box(70, 70, 330, 95, soft, 18)}${box(70, 70, 95, 280, soft, 18)}${box(175, 85, 100, 70, cloth, 12)}${box(285, 85, 100, 70, cloth, 12)}${box(85, 175, 70, 160, cloth, 12)}${box(220, 215, 150, 95, oak, 10)}${box(600, 110, 50, 260, "#2f353d", 6)}<circle cx="490" cy="350" r="52" fill="#4f7a55"/><circle cx="490" cy="350" r="24" fill="#6b9a70"/>
+      ${box(70, 500, 200, 230, white, 14)}${box(80, 510, 180, 60, "#f1f3f5", 12)}${box(70, 590, 200, 140, "#6f86a8", 14)}${box(285, 500, 50, 50, oak, 6)}${box(385, 570, 40, 170, oak, 4)}
+      ${box(480, 480, 90, 180, white, 26)}${box(494, 494, 62, 152, "#b9d0dd", 20)}${box(600, 480, 60, 60, white, 12)}<ellipse cx="630" cy="690" rx="26" ry="36" fill="${white}"/>
+      ${box(720, 60, 340, 62, white, 4)}${box(1000, 122, 60, 150, white, 4)}${box(760, 72, 74, 38, "#5b6570", 6)}${box(900, 70, 70, 42, "#23282e", 4)}${box(780, 190, 170, 90, oak, 10)}${[790, 850, 910].map(x => `<circle cx="${x}" cy="172" r="16" fill="${cloth}"/><circle cx="${x}" cy="298" r="16" fill="${cloth}"/>`).join("")}
+      ${box(870, 510, 190, 230, white, 14)}${box(1000, 520, 50, 210, "#f1f3f5", 12)}${box(870, 510, 120, 230, "#a87f7f", 14)}${box(720, 380, 220, 55, oak, 6)}${box(790, 440, 60, 50, "#2f353d", 14)}
+      ${box(1160, 90, 150, 130, "#c4b49a", 14)}${box(1175, 105, 120, 50, "#e4d8c2", 10)}<circle cx="1230" cy="420" r="58" fill="#c4b49a"/><circle cx="1165" cy="650" r="42" fill="#4f7a55"/><circle cx="1290" cy="690" r="34" fill="#4f7a55"/></g>
+    <g fill="#e8e5df">${[[20, 20, 1360, 20], [20, 760, 1360, 20], [20, 20, 20, 760], [1360, 20, 20, 760], [40, 440, 420, 20], [540, 440, 160, 20], [440, 460, 20, 300], [680, 40, 20, 90], [680, 230, 20, 230], [680, 560, 20, 200], [700, 340, 150, 20], [940, 340, 160, 20], [1080, 40, 20, 240], [1080, 360, 20, 400]].map(([x, y, w, h]) => `<rect x="${x}" y="${y}" width="${w}" height="${h}"/>`).join("")}</g>
+    <g fill="#9fd0e8">${[[150, 24, 200, 12], [780, 24, 200, 12], [24, 560, 12, 130], [860, 764, 160, 12]].map(([x, y, w, h]) => `<rect x="${x}" y="${y}" width="${w}" height="${h}"/>`).join("")}</g></svg>`;
+})();
+// Draws it and gives it to Tiberius
+const drawPlan = async () => {
+  const page = await b.newPage({ viewport: { width: 1400, height: 800 } });
+  await page.setContent(`<body style="margin:0">${PLAN}`);
+  const file = { name: "plan.png", mimeType: "image/png", buffer: await page.screenshot() };
+  await page.close();
+  return (await auth.request.post(base + "/api/management/floorplan/images", { multipart: { file } })).json();
+};
+// What stands on it: [id, name, kind, x, y, on or its state]
+const ON_PLAN = [["l1", "Living Room Light", "light", 27, 34, true], ["l2", "Kitchen Light", "light", 62, 20, true], ["l3", "Bedroom Light", "light", 25, 80, false], ["l4", "Bathroom Light", "light", 42, 76, false], ["l5", "Office Light", "light", 60, 68, true],
+  ["p1", "TV", "plug", 45, 30, true], ["p2", "Coffee Machine", "plug", 74, 26, false], ["p3", "Desk", "plug", 53, 52, true], ["p4", "Bedside", "plug", 20, 62, false], ["b1", "Living Room Blinds", "cover", 18, 6, "Open"], ["b2", "Bedroom Blinds", "cover", 4.5, 77, "Closed"],
+  ["c1", "Terrace Camera", "camera", 94, 9, null], ["v1", "Vacuum", "vacuum", 36, 51, "Charging"], ["s1", "Living Room Sensor", "sensor", 36, 13, "21.6 °C"], ["d1", "Terrace Door", "sensor", 77.8, 40, "Open"], ["m1", "Kitchen Speaker", "media", 54, 9, null]];
+const planGroup = () => ({ integration: { id: 900, number: 1, provider: "shelly", name: "Home", method: "key", status: "connected", statusMessage: null, hosts: [], checkedAt: null }, devices: ON_PLAN.map(([id, name, kind, , , now]) => ({
+  id, name, kind, online: true, via: "local", model: "Sample", details: [], changedAt: null,
+  readings: kind === "sensor" ? [{ key: "r", label: id === "d1" ? "Door" : "Temperature", value: now, ...(id === "d1" ? { track: true } : {}) }] : kind === "cover" || kind === "vacuum" ? [{ key: "state", label: "State", value: now, track: true, quiet: true }] : [],
+  controls: ["light", "plug"].includes(kind) ? [{ type: "switch", key: "on", label: "Power", on: now }] : kind === "cover" ? [["open", "Open"], ["stop", "Stop"], ["close", "Close"]].map(([k, label]) => ({ type: "button", key: `cover:0:${k}`, label })).concat({ type: "number", key: "cover:0:position", label: "Position", value: now === "Open" ? 70 : 0, min: 0, max: 100, step: 1, unit: "%" }) : [],
+  ...(kind === "camera" ? { live: "mp4" } : {}), ...(kind === "media" ? { media: { state: "playing", title: "Morning", supports: [] } } : {}) })) });
+
 const scenes = [
   { image: "iphone-navigation", path: "/api/health", admin: true, run: p => phones(p, ["/", "/management", "/account"]) },
   { image: "iphone-native", path: "/api/health", admin: true, ...people, run: p => phones(p, [
@@ -1547,6 +1585,18 @@ const scenes = [
       await p.getByRole("button", { name: "Copy local link of Hallway Panel" }).click();
       await p.getByText(/^http.*kiosk\/1$/).evaluate(e => { e.textContent = "http://192.0.2.10:8028/kiosk/1"; });
     } },
+  { image: "floorplan", path: "/api/health", admin: true,
+    before: async () => {
+      const { id } = await drawPlan();
+      await auth.request.put(base + "/api/management/floorplan", { data: { plan: { imageId: id, ratio: 1.75, items: ON_PLAN.map(([d, , , x, y]) => ({ id: d, entity: { integrationId: 900, deviceId: d }, x, y })) } } });
+    },
+    async run(p) {
+      await p.route("**/api/management/devices**", r => r.fulfill({ json: { groups: [planGroup()] } }));
+      await p.setViewportSize({ width: 1440, height: 900 });
+      await p.goto(base + "/configuration/floorplan", { waitUntil: "networkidle" });
+      await p.locator('[data-item="b2"]').click();
+    },
+    after: () => sql("DELETE FROM webapp_settings WHERE \\`key\\`='floorplan'; DELETE FROM webapp_dashboard_images WHERE dashboard_id=0") },
 ];
 
 const b = await chromium.launch({ executablePath: process.env.CHROMIUM ?? "/opt/pw-browsers/chromium" });
